@@ -492,11 +492,12 @@ function sfxStep(left){
    slides down, a fast vibrato swells in as it falls (a real throat
    wobbling under strain), and the volume surges then breaks off.
    Pitch is per person: female voices start ~1020–1400 Hz, male
-   ~640–890 Hz. A hit only SOMETIMES draws a cry (about 1 in 3 —
-   screaming on every hit is unbearable); a death always does,
+   ~640–890 Hz. EVERY hit draws a cry (David: scream on every
+   single hit, no probability roll); a death always does too,
    longer and louder, with a mid-cry second surge. One shared
-   clock keeps overlapping cries from stacking into noise, and
-   every node disconnects itself when the cry ends, like beep(). */
+   clock (0.3 s) still keeps overlapping cries from stacking into
+   noise under automatic fire, and every node disconnects itself
+   when the cry ends, like beep(). */
 var lastScreamAt = -9;
 function sfxScream(female, death){
   if (!AC || muted || !noiseBuf) return;
@@ -1657,7 +1658,7 @@ function damagePed(p, dmg, ang, attacker){
   sfx('hit');
   /* On a lethal hit, no pain cry at all: killPed below plays the
      death cry, and the two must never race for the same moment. */
-  if (p.hp>0 && Math.random()<0.3) sfxScream(p.voice==='f', false);   /* a cry only sometimes — one on every hit is unbearable */
+  if (p.hp>0) sfxScream(p.voice==='f', false);   /* EVERY hit cries out (David: 100%, no roll) — the 0.3 s throttle inside sfxScream still stops auto-fire stacking into noise */
   if (p.kind==='civ' && attacker){
     /* Pedestrian reaction, by personality (see spawnPed):
        BRAVE + attacker on foot → he fights back (target set; the
@@ -1748,7 +1749,7 @@ function damagePlayer(dmg, sx, sy){
   var hitAng = (typeof sx==='number' && typeof sy==='number') ? Math.atan2(player.y-sy, player.x-sx) : undefined;
   bloodBurst(player.x, player.y, 24, dmg>25, hitAng);
   sfx('hurt');
-  if (Math.random()<0.35) sfxScream(false, false);   /* David's own pain cry — male voice, only sometimes */
+  if (player.hp>0) sfxScream(false, false);   /* David's own pain cry — male voice, EVERY hit (100%, no roll); a lethal hit skips this so playerDie's death cry stands alone */
   /* The red damage flash used to allocate a setTimeout on EVERY hit
      (dozens per second under automatic fire). One reused timer now:
      the flash simply stays up while hits keep coming. */
