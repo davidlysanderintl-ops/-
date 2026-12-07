@@ -469,6 +469,20 @@ function noiseBurst(dur, vol, freq){
   src.start(AC.currentTime, Math.random()*0.4, dur+0.05);
   src.onended = function(){ try { src.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
 }
+/* Footsteps (David): the old 'step' blip was 0.03 s at volume
+   0.05 — buried under the ambient bed, effectively silent. A real
+   footstep is a short shoe scuff (filtered noise, ~0.09 s, loud
+   enough to hear over the street bed) plus a soft heel thump.
+   Left and right feet alternate and sit at slightly different
+   pitches, and updatePlayer fires one exactly on each footfall
+   of the gait cycle, so the rhythm the player hears IS the
+   stride the player sees. The 'step' case in sfx() stays as the
+   quiet dialogue page-turn blip, which is its only other use. */
+function sfxStep(left){
+  if (!AC || muted || !noiseBuf) return;
+  noiseBurst(0.09, 0.30, left ? 520 : 660);
+  beep(left ? 82 : 96, 0.07, 'sine', 0.20, 52);
+}
 function sfx(name){
   if (!AC || muted) return;
   switch(name){
@@ -832,7 +846,7 @@ var flags = {};
 var RELNAMES = {michael:{en:'Michael Romano',zh:'迈克尔·罗曼诺'}, victor:{en:'Victor Moretti',zh:'维克多·莫雷蒂'}, anthony:{en:'Anthony Moretti',zh:'安东尼·莫雷蒂'}, richard:{en:'Richard Hayes',zh:'理查德·海斯'}, victoria:{en:'Victoria Hayes',zh:'维多利亚·海斯'}, walker:{en:'Detective Walker',zh:'沃克警探'}};
 var gameOn = false, paused = false, inInterior = null, interiorPed = null;
 var missionIdx = 0, mission = null, sweet = null;
-var warTimer = 60, copSpawnT = 0, trafficT = 0, stepT = 0;
+var warTimer = 60, copSpawnT = 0, trafficT = 0;
 var timeOfDay = 0.32; /* 0..1 fraction of a day — a full day lasts 300 s of play */
 var dayCount = 1;      /* Day 1, Day 2, … — increments at midnight, saved */
 var bustedMeter = 0;
@@ -851,7 +865,7 @@ function newPlayer(){
        the guest slot); loading an old save still restores exactly
        what that save holds. */
     weapon: 'smg', owned: {fist:true, smg:true}, ammo: {smg:64}, mag: {smg:32},
-    fireCd: 0, reloadT: 0, inCar: null, dead: false, stepPh: 0
+    fireCd: 0, reloadT: 0, inCar: null, dead: false, vx: 0, vy: 0, stepPh: 0, stepIdx: 0
   };
 }
 WEAPONS.forEach(function(w){ });
@@ -1570,7 +1584,7 @@ function doEnterCar(){
   if (player.inCar){
     var c = player.inCar;
     if (c.vtype==='plane' && (c.z||0)>42){ toast(TL({en:'You can\u2019t get out mid-air — land first!', zh:'空中不能下飞机——先降落！'}), '#e5484d'); return; }
-    player.inCar = null; c._steer = 0; c._thr = 0;
+    player.inCar = null; c._steer = 0; c._thr = 0; player.vx = 0; player.vy = 0;
     player.x = c.x + Math.cos(c.a+Math.PI/2)*34; player.y = c.y + Math.sin(c.a+Math.PI/2)*34;
     var pos = collideBuildings(player.x, player.y, player.r); player.x = pos.x; player.y = pos.y;
     buzzTap(); sfx('door'); return;
@@ -1597,7 +1611,7 @@ function enterInterior(b){
     interiorPed.x = def.w/2; interiorPed.y = 108; interiorPed.a = Math.PI/2;
     interiorPed.name = TL(b.name)+' · '+TL({en:'Clerk',zh:'店员'});
   }
-  player.x = def.w/2; player.y = def.h-56; player.a = -Math.PI/2;
+  player.x = def.w/2; player.y = def.h-56; player.a = -Math.PI/2; player.vx = 0; player.vy = 0;
   fireHeld = false;
   if (b.type==='safehouse'){ player.hp = player.maxHp; toast(TL({en:'Home — health restored. Walk to the bed to sleep (+6h)',zh:'到家了，血回满了。走到床边可以睡觉（+6 小时）'}), '#8fd06a'); }
 }
@@ -1606,7 +1620,7 @@ function exitInterior(){
   sfx('door');
   var b = inInterior;
   if (interiorPed){ var i = peds.indexOf(interiorPed); if (i>=0) peds.splice(i,1); interiorPed = null; }
-  player.x = b.doorX; player.y = b.doorY + 30; player.a = Math.PI/2;
+  player.x = b.doorX; player.y = b.doorY + 30; player.a = Math.PI/2; player.vx = 0; player.vy = 0;
   inInterior = null;
 }
 
@@ -2881,7 +2895,7 @@ function movePedToward(p, tx, ty, dt){
   var d = Math.hypot(tx-p.x, ty-p.y);
   if (d<8) return;
   var a = Math.atan2(ty-p.y, tx-p.x); p.a = a;
-  p.walkPh += dt*11;
+  p.walkPh += dt*p.speed*0.0628;   /* phase ∝ speed (π per ~50 px travelled): feet track the ground instead of skating */
   var nx = p.x + Math.cos(a)*p.speed*dt, ny = p.y + Math.sin(a)*p.speed*dt;
   if (!inInterior){ var pos = collideBuildings(nx, ny, p.r); nx = pos.x; ny = pos.y; }
   p.x = nx; p.y = ny;
@@ -3029,7 +3043,7 @@ function updatePed(p, dt){
   if (dd>14 && p.kind!=='keeper'){
     var sp = p.kind==='civ' ? p.speed : p.speed*0.45;
     var a2 = Math.atan2(p.ty-p.y, p.tx-p.x); p.a = a2;
-    p.walkPh += dt*10;
+    p.walkPh += dt*sp*0.0628;   /* same distance-tied gait as movePedToward */
     var nx = p.x+Math.cos(a2)*sp*dt, ny = p.y+Math.sin(a2)*sp*dt;
     if (!pointInBuilding(nx, ny)){ p.x = nx; p.y = ny; }
   }
@@ -3405,10 +3419,42 @@ function updatePlayer(dt){
     return;
   }
   if (AC && engGain) engGain.gain.value = 0;
-  if (mv.x||mv.y){
-    player.a = Math.atan2(mv.y, mv.x);
-    var sp = inInterior ? 165 : 185;
-    var nx2 = player.x + mv.x*sp*dt, ny2 = player.y + mv.y*sp*dt;
+  /* --- On foot: real velocity, so walking never teleports ---
+     The old code copied the stick straight into the position
+     every frame: full speed the instant you pushed, a dead stop
+     the instant you let go, facing snapped to the stick in one
+     frame, and the leg phase advanced on a fixed clock whatever
+     the body was doing — that's the "floating / teleporting"
+     feel David reported. Now the player carries a velocity:
+     · it RAMPS toward the stick's target velocity — ~1250 px/s²
+       accelerating, ~1700 px/s² braking — so starting and
+       stopping take a fraction of a second instead of one frame;
+     · facing TURNS toward the direction of travel at a capped
+       ~13 rad/s by the shortest arc — no instant about-face;
+     · the gait phase advances by the distance ACTUALLY travelled
+       this frame (π of phase per ~50 px = one step), so the feet
+       keep up with the ground at any speed — no skating — and
+       slow down and stop together with the body;
+     · a footstep fires exactly when the phase crosses a footfall,
+       alternating feet (see sfxStep). */
+  if (typeof player.vx!=='number'){ player.vx = 0; player.vy = 0; player.stepIdx = 0; }
+  var maxSp = inInterior ? 165 : 185;
+  var tvx = mv.x*maxSp, tvy = mv.y*maxSp;
+  var accel = (mv.x||mv.y) ? 1250 : 1700;
+  var dvx = tvx-player.vx, dvy = tvy-player.vy;
+  var dvl = Math.hypot(dvx, dvy), dvMax = accel*dt;
+  if (dvl>dvMax){ var dsc = dvMax/dvl; player.vx += dvx*dsc; player.vy += dvy*dsc; }
+  else { player.vx = tvx; player.vy = tvy; }
+  var curSp = Math.hypot(player.vx, player.vy);
+  if (curSp>1){
+    var wantA = Math.atan2(player.vy, player.vx);
+    var da = wantA-player.a;
+    while (da>Math.PI) da -= Math.PI*2;
+    while (da<-Math.PI) da += Math.PI*2;
+    var turnMax = 13*dt;
+    player.a += Math.max(-turnMax, Math.min(turnMax, da));
+    var ox2 = player.x, oy2 = player.y;
+    var nx2 = player.x + player.vx*dt, ny2 = player.y + player.vy*dt;
     if (inInterior){
       var def = inInterior.def;
       player.x = Math.max(26, Math.min(def.w-26, nx2)); player.y = Math.max(26, Math.min(def.h-26, ny2));
@@ -3421,10 +3467,10 @@ function updatePlayer(dt){
     } else {
       var p2 = collideBuildings(nx2, ny2, player.r); player.x = p2.x; player.y = p2.y;
     }
-    player.stepPh += dt*9;
-    stepT -= dt;
-    if (stepT<=0){ stepT = 0.34; sfx('step'); }
-  }
+    player.stepPh += Math.hypot(player.x-ox2, player.y-oy2)*0.0628;
+    var sIdx = Math.floor(player.stepPh/Math.PI);
+    if (sIdx!==player.stepIdx){ player.stepIdx = sIdx; sfxStep(sIdx%2===0); }
+  } else if (!(mv.x||mv.y)){ player.vx = 0; player.vy = 0; }
   /* near checks */
   nearDoor = null; nearCar = null; nearCounter = false; nearBed = false;
   if (inInterior){
@@ -3477,21 +3523,38 @@ function updatePlayer(dt){
    arms (bare for tank tops, sleeved otherwise), head with hair/cap. */
 function drawPerson(x, y, a, shirt, skin, scale, flash, walkPh, style, armed, hairCol){
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(scale||1, scale||1);
-  var sw = Math.sin(walkPh||0)*4.2;           /* leg/arm swing */
-  var moving = Math.abs(sw)>0.4 || ((walkPh||0)%6.28)>0.05;
+  /* --- Gait (David): a real stride, not two dots wobbling ---
+     Callers advance walkPh in proportion to the distance actually
+     travelled (π of phase ≈ one step), so the feet track the
+     ground instead of skating over it. From the phase:
+     · stride — the feet swing ±7.2 px along the facing axis, one
+       planted ahead while the other trails behind, swapping every
+       half cycle (the old swing was ±2.3 px, all but invisible);
+     · lift — the foot currently swinging forward is drawn a touch
+       larger (lifted toward the viewer, in top-down terms);
+     · bob — everything above the shadow pulses gently, twice per
+       cycle, once per footfall, so the body rides the steps;
+     · arms swing against the same-side leg at ~60% of the leg
+       swing — except the weapon arm, which stays raised. */
+  var ph = walkPh||0;
+  var sw = Math.sin(ph);
+  var stride = sw*7.2;
+  var liftA = Math.max(0, Math.cos(ph)), liftB = Math.max(0, -Math.cos(ph));
   /* shadow */
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.beginPath(); ctx.ellipse(1, 4, 13, 10, 0, 0, 6.29); ctx.fill();
-  /* legs / shoes (peek out on each step) */
+  ctx.save();                                    /* bob layer: everything above the shadow */
+  ctx.scale(1 + Math.abs(sw)*0.05, 1 + Math.abs(sw)*0.05);
+  /* legs / shoes — a full alternating stride */
   ctx.fillStyle = style==='suit' ? '#2a2a30' : '#33506e';   /* suit trousers vs jeans */
-  ctx.beginPath(); ctx.ellipse(sw*0.55, -5.5, 4.6, 3.1, 0, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(-sw*0.55, 5.5, 4.6, 3.1, 0, 0, 6.29); ctx.fill();
-  ctx.fillStyle = '#e8e8e8';                                 /* sneakers */
-  ctx.beginPath(); ctx.ellipse(sw*0.55+2.6, -5.5, 2.6, 2.4, 0, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(-sw*0.55+2.6, 5.5, 2.6, 2.4, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(stride, -5.4, 5.6+liftA*1.1, 3.5, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-stride, 5.4, 5.6+liftB*1.1, 3.5, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#e8e8e8';                                 /* sneakers at the toe of each stride */
+  ctx.beginPath(); ctx.ellipse(stride+3.6, -5.4, 3.0, 2.5, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-stride+3.6, 5.4, 3.0, 2.5, 0, 0, 6.29); ctx.fill();
   /* arms */
   var armCol = (style==='tank') ? skin : (flash ? '#ff5a5a' : shirt);
-  var armF = armed ? 7 : -sw*0.5, armB = sw*0.5;
+  var armF = armed ? 7 : -stride*0.62, armB = stride*0.62;
   ctx.fillStyle = armCol;
   ctx.beginPath(); ctx.arc(armF, -11.5, 3.6, 0, 6.29); ctx.fill();   /* front arm (weapon side) */
   ctx.beginPath(); ctx.arc(armB, 11.5, 3.6, 0, 6.29); ctx.fill();    /* back arm */
@@ -3542,6 +3605,7 @@ function drawPerson(x, y, a, shirt, skin, scale, flash, walkPh, style, armed, ha
     ctx.fillStyle = hairCol || '#191410';
     ctx.beginPath(); ctx.arc(1.4, 0, 6.2, Math.PI*0.42, Math.PI*1.58); ctx.closePath(); ctx.fill();
   }
+  ctx.restore();   /* bob layer */
   ctx.restore();
 }
 /* Every weapon has its own in-hand silhouette — shape, length and
