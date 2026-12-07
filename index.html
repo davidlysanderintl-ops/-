@@ -19,20 +19,32 @@
       #sysBtns { display: flex; gap: 5px; margin-top: 6px; pointer-events: auto; }
       .sysBtn { flex: 1; min-height: 38px; min-width: 0; padding: 0 2px; border: 2px solid rgba(0,0,0,.6); border-radius: 8px; background: rgba(18,22,16,.82); color: #ffe9a8; font-size: 15px; font-weight: 700; cursor: pointer; }
       .sysBtn:active { background: rgba(60,70,40,.9); }
-      #stats { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 10px; text-align: right; }
-      #money { font-size: 24px; font-weight: 800; color: #7dd069; text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.7); letter-spacing: 1px; }
+      /* Top bar is THREE fixed columns that can never overlap:
+         minimap (left, ≤142px) · title/credit/story line (centre) ·
+         stats (right, fixed 204px). The story line used to be a
+         nowrap line centred on the whole screen, so it ran the full
+         width UNDER the clock pill — and the clock, an unsized
+         inline-block inside an unsized #stats, stretched left as far
+         as its text wanted, covering the story line (the circled bug
+         in the user's screenshot). Now #stats has a fixed width and
+         the clock is a block INSIDE it that wraps within the column;
+         the centre column is fenced between the other two and its
+         lines wrap inside it instead of overflowing. */
+      #stats { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 10px; text-align: right; width: 204px; }
+      #money { font-size: 24px; font-weight: 800; color: #7dd069; text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.7); letter-spacing: 1px; white-space: nowrap; }
       #stars { font-size: 20px; letter-spacing: 2px; color: #3a3f35; text-shadow: 0 1px 0 #000; min-height: 24px; }
       #stars .on { color: #ffd83d; }
-      #heroNameBox { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; max-width: 44vw; }
-      #heroName { display: inline-block; font-size: clamp(11px, 2vw, 14px); font-weight: 600; letter-spacing: 3px; color: rgba(245,242,223,.92); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.55); white-space: nowrap; }
-      #heroCredit { margin-top: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; color: rgba(207,214,196,.88); text-shadow: 0 1px 2px rgba(0,0,0,.9); white-space: nowrap; }
-      #heroSub { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #ffe9a8; text-shadow: 0 1px 0 #000; white-space: nowrap; }
+      #heroNameBox { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 154px; right: 224px; text-align: center; }
+      #heroName { display: block; font-size: clamp(11px, 2vw, 14px); font-weight: 600; letter-spacing: 3px; color: rgba(245,242,223,.92); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #heroCredit { margin-top: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; color: rgba(207,214,196,.88); text-shadow: 0 1px 2px rgba(0,0,0,.9); line-height: 1.3; }
+      #heroSub { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #ffe9a8; text-shadow: 0 1px 0 #000; line-height: 1.35; overflow-wrap: break-word; }
       #hpWrap { margin-top: 4px; width: 168px; margin-left: auto; }
       #hpLabel { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #ffb3ab; text-shadow: 0 1px 0 #000; text-align: left; }
       #hpBarBg { height: 13px; background: rgba(0,0,0,.65); border: 2px solid rgba(0,0,0,.8); border-radius: 3px; overflow: hidden; }
       #hpBar { height: 100%; width: 100%; background: linear-gradient(#e5484d, #a11d21); transition: width .15s; }
-      #weapBox { margin-top: 5px; background: rgba(0,0,0,.55); border-radius: 6px; padding: 3px 8px; display: inline-block; }
-      #clock { margin-top: 5px; background: rgba(0,0,0,.55); border-radius: 6px; padding: 3px 8px; display: inline-block; font-size: 14.5px; font-weight: 800; color: #ffe9a8; letter-spacing: .5px; text-shadow: 0 1px 0 #000; }
+      #weapBox { margin-top: 5px; background: rgba(0,0,0,.55); border-radius: 6px; padding: 3px 8px; display: inline-block; max-width: 100%; }
+      #clock { margin-top: 5px; background: rgba(0,0,0,.55); border-radius: 6px; padding: 3px 8px; display: block; font-size: 13.5px; font-weight: 800; color: #ffe9a8; letter-spacing: .5px; text-shadow: 0 1px 0 #000; text-align: center; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
+      #gfBox { max-width: 100%; overflow-wrap: break-word; }
       #sleepFade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s ease; z-index: 34; display: flex; align-items: center; justify-content: center; }
       #sleepTxt { color: #cfd6c4; font-size: 19px; font-weight: 800; letter-spacing: 2px; }
       #weapName { font-size: 14px; font-weight: 800; color: #ffe9a8; letter-spacing: 1px; }
@@ -44,7 +56,7 @@
          is pointer-events:none, so it can never block a tap either. */
       #objBox { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 178px); left: 8px; max-width: min(62vw, 290px); text-align: left; pointer-events: none; }
       #objText { display: inline-block; background: rgba(10,12,8,.52); border: 1px solid rgba(255,232,168,.22); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; line-height: 1.35; font-weight: 700; color: #ffe9a8; text-shadow: 0 1px 0 #000; }
-      #toast { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 238px); left: 8px; max-width: min(62vw, 290px); font-size: 13.5px; line-height: 1.35; font-weight: 800; letter-spacing: .5px; color: #ffd83d; text-shadow: 0 1px 0 #000; background: rgba(10,12,8,.52); border: 1px solid rgba(255,216,61,.22); border-radius: 6px; padding: 5px 9px; opacity: 0; transition: opacity .3s; text-align: left; white-space: normal; pointer-events: none; }
+      #toast { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 254px); left: 8px; max-width: min(62vw, 290px); font-size: 13.5px; line-height: 1.35; font-weight: 800; letter-spacing: .5px; color: #ffd83d; text-shadow: 0 1px 0 #000; background: rgba(10,12,8,.52); border: 1px solid rgba(255,216,61,.22); border-radius: 6px; padding: 5px 9px; opacity: 0; transition: opacity .3s; text-align: left; white-space: normal; pointer-events: none; }
       #toast:empty { background: none; border: none; padding: 0; }
       #dmgFlash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(200,0,0,.45) 100%); opacity: 0; z-index: 6; }
 
@@ -66,7 +78,14 @@
       /* ---------- Touch controls ---------- */
       #touchUI { position: fixed; inset: 0; pointer-events: none; z-index: 7; display: none; }
       body.touch #touchUI { display: block; }
-      #stick { position: absolute; left: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); pointer-events: auto; }
+      /* FLOATING joystick: no fixed home position at all. It is
+         hidden until a finger presses the left half of the screen,
+         then it appears centred exactly under that finger, follows
+         it, and vanishes on release — so it can never sit on top of
+         buttons or text when it isn't being used. left/top are set
+         from JS on every activation. */
+      #stick { position: fixed; left: -200px; top: -200px; width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); pointer-events: none; display: none; z-index: 7; }
+      #stick.on { display: block; }
       #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.4); }
       .actBtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(0,0,0,.55); color: #fff; font-weight: 800; cursor: pointer; text-shadow: 0 1px 0 #000; }
       .actBtn:active { filter: brightness(1.35); }
@@ -74,7 +93,11 @@
       #btnEnter { right: 118px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 62px; height: 62px; background: rgba(46,110,52,.8); font-size: 14px; }
       #btnAct { right: 26px; bottom: calc(126px + env(safe-area-inset-bottom)); width: 62px; height: 62px; background: rgba(38,90,160,.8); font-size: 14px; }
       #btnWeap { right: 122px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 62px; height: 62px; background: rgba(90,90,90,.8); font-size: 14px; }
-      #interactBtn { position: fixed; left: 50%; bottom: calc(168px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; pointer-events: auto; min-height: 52px; padding: 10px 26px; font-size: 18px; font-weight: 800; color: #1c2416; background: linear-gradient(#ffe066, #f5b921); border: 3px solid #7a5200; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.55); display: none; cursor: pointer; }
+      /* Interact sits ABOVE the whole right-hand button cluster
+         (highest top edge there is 188px from the bottom) and is
+         width-capped, so a long label can never reach the FIRE /
+         USE / CAR buttons sideways either. */
+      #interactBtn { position: fixed; left: 50%; bottom: calc(198px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; pointer-events: auto; min-height: 52px; max-width: 72vw; padding: 10px 22px; font-size: 17px; font-weight: 800; color: #1c2416; background: linear-gradient(#ffe066, #f5b921); border: 3px solid #7a5200; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.55); display: none; cursor: pointer; }
 
       /* ---------- Dialogue ---------- */
       #dlg { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(94vw, 640px); background: rgba(8,10,7,.92); border: 2px solid #55663f; border-radius: 10px; padding: 12px 16px 10px; z-index: 20; display: none; cursor: pointer; }
@@ -140,7 +163,7 @@
       #endTitle.busted { color: #e8e8e8; }
       #endSub { color: #d8d8d8; font-size: 16px; margin: 10px 0 20px; }
       #endBtn { min-height: 54px; padding: 10px 40px; font-size: 19px; font-weight: 900; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
-      @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 266px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #heroName { font-size: 10.5px; letter-spacing: 1.5px; } #heroCredit { font-size: 9px; letter-spacing: 1px; } #heroSub { font-size: 9.5px; } }
+      @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 274px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #stats { width: 152px; } #money { font-size: 20px; } #clock { font-size: 11.5px; padding: 3px 5px; } #heroNameBox { left: 124px; right: 170px; } #heroName { font-size: 10px; letter-spacing: 0; } #heroCredit { font-size: 9px; letter-spacing: .5px; } #heroSub { font-size: 9.5px; letter-spacing: 0; } }
     </style>
   </head>
   <body>
@@ -277,7 +300,7 @@ var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: left stick to move, FIRE to shoot, CAR to enter vehicles, USE to interact.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload<br>✈️ Planes wait on both airstrips — hold forward on the runway to take off, ease off to land. The desert tank crushes cars.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.',zh:'📱 手机：左摇杆移动，「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹<br>✈️ 两个机场都有飞机——在跑道上按住前进加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。'},
+  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload<br>✈️ Planes wait on both airstrips — hold forward on the runway to take off, ease off to land. The desert tank crushes cars.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹<br>✈️ 两个机场都有飞机——在跑道上按住前进加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。'},
   health:{en:'HEALTH',zh:'生命'},
   tapNext:{en:'tap to continue ▸',zh:'点一下继续 ▸'},
   chooseHint:{en:'choose a response ▾',zh:'选择一句回应 ▾'},
@@ -483,23 +506,32 @@ function addBuilding(x,y,w,h,type,name,enterable,color){
 }
 var B = {};
 /* --- Los Puertos --- */
-B.cjHouse  = addBuilding(6650, 6850, 170, 120, 'safehouse', {en:"David's Apartment", zh:'David 的公寓'}, true, '#8a6f4d');
-B.cluckin  = addBuilding(5560, 5120, 230, 150, 'food',  {en:'Golden Hen · San Vesper', zh:'金母鸡餐厅 · 圣维斯珀'}, true, '#c9a227');
+/* Named buildings MUST sit inside a city block — never on a road.
+   Roads run at every ROADL coordinate with width ROADW (band ±65),
+   so a building is only legal when its whole rectangle fits between
+   two neighbouring road bands (block interior: road+75 … next-75).
+   Several shops used to be placed straight onto road bands (the
+   apartment sat on the 6900 road, the All-Night Mart straddled two
+   roads, Victoria's house sat in an intersection…) — traffic drives
+   on those roads, so cars drove and spawned straight "inside" the
+   shops. Every placement below was re-checked against the grid. */
+B.cjHouse  = addBuilding(6650, 6680, 170, 120, 'safehouse', {en:"David's Apartment", zh:'David 的公寓'}, true, '#8a6f4d');
+B.cluckin  = addBuilding(5560, 5050, 230, 150, 'food',  {en:'Golden Hen · San Vesper', zh:'金母鸡餐厅 · 圣维斯珀'}, true, '#c9a227');
 B.binco    = addBuilding(5720, 6320, 210, 150, 'clothes',{en:'Vesto Clothing · San Vesper', zh:'Vesto 服装店 · 圣维斯珀'}, true, '#7a4a8c');
-B.ammu     = addBuilding(7180, 5220, 230, 150, 'gun',   {en:'Ironworks · San Vesper', zh:'铁匠武器店 · 圣维斯珀'}, true, '#5a6068');
+B.ammu     = addBuilding(7180, 5050, 230, 150, 'gun',   {en:'Ironworks · San Vesper', zh:'铁匠武器店 · 圣维斯珀'}, true, '#5a6068');
 B.burger   = addBuilding(5380, 7060, 220, 150, 'food',  {en:'Big Bite · San Vesper', zh:'大口汉堡 · 圣维斯珀'}, true, '#b8452e');
-B.store247 = addBuilding(6920, 5960, 200, 140, 'food', {en:'All-Night Mart · San Vesper', zh:'夜夜便利店 · 圣维斯珀'}, true, '#2e7d5b');
-B.gfHouse  = addBuilding(6050, 6900, 160, 115, 'deco', {en:"Victoria's House", zh:'维多利亚的家'}, false, '#8c5a6e');
+B.store247 = addBuilding(7020, 5560, 200, 140, 'food', {en:'All-Night Mart · San Vesper', zh:'夜夜便利店 · 圣维斯珀'}, true, '#2e7d5b');
+B.gfHouse  = addBuilding(6220, 7020, 160, 115, 'deco', {en:"Victoria's House", zh:'维多利亚的家'}, false, '#8c5a6e');
 /* --- San Marco --- */
 B.sfFood   = addBuilding(820, 820, 230, 150, 'food',  {en:'Big Bite · Harbor', zh:'大口汉堡 · 港区'}, true, '#b8452e');
 B.sfVesto  = addBuilding(1520, 1820, 210, 150, 'clothes',{en:'Vesto · Harbor', zh:'Vesto 服装店 · 港区'}, true, '#7a4a8c');
 B.sfAmmu   = addBuilding(2280, 760, 230, 150, 'gun',   {en:'Ironworks · Harbor', zh:'铁匠武器店 · 港区'}, true, '#5a6068');
-B.sfSafe   = addBuilding(1180, 2380, 170, 120, 'safehouse', {en:'Harbor Safehouse', zh:'港区安全屋'}, true, '#8a6f4d');
+B.sfSafe   = addBuilding(1020, 2380, 170, 120, 'safehouse', {en:'Harbor Safehouse', zh:'港区安全屋'}, true, '#8a6f4d');
 /* --- Golden Sands --- */
 B.lvFood   = addBuilding(5560, 820, 230, 150, 'food',  {en:'Golden Hen · West Hills', zh:'金母鸡餐厅 · 西山'}, true, '#c9a227');
 B.lvAmmu   = addBuilding(6980, 1420, 230, 150, 'gun',   {en:'Ironworks · West Hills', zh:'铁匠武器店 · 西山'}, true, '#5a6068');
-B.lvVesto  = addBuilding(5880, 2020, 210, 150, 'clothes',{en:'Vesto · West Hills', zh:'Vesto 服装店 · 西山'}, true, '#7a4a8c');
-B.lvSafe   = addBuilding(6560, 560, 170, 120, 'safehouse', {en:'West Hills Safehouse', zh:'西山安全屋'}, true, '#8a6f4d');
+B.lvVesto  = addBuilding(5750, 1850, 210, 150, 'clothes',{en:'Vesto · West Hills', zh:'Vesto 服装店 · 西山'}, true, '#7a4a8c');
+B.lvSafe   = addBuilding(6560, 580, 170, 120, 'safehouse', {en:'West Hills Safehouse', zh:'西山安全屋'}, true, '#8a6f4d');
 /* decorative blocks */
 var decoColors = ['#6b5b45','#5d6b52','#746250','#5a5f6e','#6e5548','#66705a'];
 var decoNames = [{en:'Office',zh:'办公楼'},{en:'Apartments',zh:'公寓'},{en:'Warehouse',zh:'仓库'},{en:'Motel',zh:'汽车旅馆'},{en:'Liquor Store',zh:'酒铺'},{en:'Barber',zh:'理发店'},{en:'Gym',zh:'健身房'},{en:'Pawn Shop',zh:'当铺'}];
@@ -536,8 +568,49 @@ var mesaSpots = [[3300,900],[4100,900],[3300,1700],[4100,1700],[3650,1300]];
 mesaSpots.forEach(function(ms){ peaks.push({x:ms[0], y:ms[1], r:78+rnd()*44, snow:false, mesa:true}); });
 var hillSpots = [[900,3400],[1500,3950],[2350,3400],[900,4600],[5600,3400],[6400,3950],[7200,3400],[3600,5450],[1500,5600]];
 hillSpots.forEach(function(hs){ peaks.push({x:hs[0], y:hs[1], r:44+rnd()*26, snow:false, mesa:false, hill:true}); });
-/* Eastside houses */
-for (var gi=0; gi<4; gi++) addBuilding(6230+gi*230, 7330, 165, 115, 'deco', {en:'Eastside House',zh:'东区民宅'}, false, '#77683f');
+/* Eastside houses — the row used to run straight across the 6900
+   road band; it now steps across the road in two legal pairs */
+[6230, 6460, 6980, 7210].forEach(function(hx){ addBuilding(hx, 7330, 165, 115, 'deco', {en:'Eastside House',zh:'东区民宅'}, false, '#77683f'); });
+/* Safety net for EVERY building (named, decorative, farmhouses):
+   if a rectangle still overlaps a road band, nudge it to the
+   nearest block interior that is free. A shop on a road is a shop
+   full of traffic — this makes that class of bug impossible even
+   if a future placement is eyeballed wrong. */
+function buildingOnRoad(b){
+  for (var i=0;i<ROADL.length;i++){
+    if (b.x < ROADL[i]+ROADW/2 && b.x+b.w > ROADL[i]-ROADW/2) return 'v';
+    if (b.y < ROADL[i]+ROADW/2 && b.y+b.h > ROADL[i]-ROADW/2) return 'h';
+  }
+  return null;
+}
+(function keepBuildingsOffRoads(){
+  for (var bi2=0; bi2<buildings.length; bi2++){
+    var b = buildings[bi2], guard = 0;
+    while (buildingOnRoad(b) && guard++<8){
+      var axis = buildingOnRoad(b), moved = false;
+      /* candidate nudges: just clear of each nearby road band, both ways */
+      var cands = [];
+      for (var i=0;i<ROADL.length;i++){
+        if (axis==='v'){ cands.push({x:ROADL[i]+ROADW/2+10, y:b.y}); cands.push({x:ROADL[i]-ROADW/2-10-b.w, y:b.y}); }
+        else { cands.push({x:b.x, y:ROADL[i]+ROADW/2+10}); cands.push({x:b.x, y:ROADL[i]-ROADW/2-10-b.h}); }
+      }
+      cands.sort(function(p,q){ return (Math.abs(p.x-b.x)+Math.abs(p.y-b.y)) - (Math.abs(q.x-b.x)+Math.abs(q.y-b.y)); });
+      for (var ci=0; ci<cands.length; ci++){
+        var cx2 = cands[ci].x, cy2 = cands[ci].y;
+        if (cx2<20 || cy2<20 || cx2+b.w>WORLD-20 || cy2+b.h>WORLD-20) continue;
+        var trial = {x:cx2, y:cy2, w:b.w, h:b.h};
+        if (buildingOnRoad(trial)) continue;
+        var clash = false;
+        for (var j=0;j<buildings.length;j++){ if (j===bi2) continue; var o = buildings[j];
+          if (cx2<o.x+o.w+8 && cx2+b.w>o.x-8 && cy2<o.y+o.h+8 && cy2+b.h>o.y-8){ clash = true; break; } }
+        if (clash) continue;
+        b.x = cx2; b.y = cy2; moved = true; break;
+      }
+      if (!moved) break;
+    }
+    b.doorX = b.x + b.w/2; b.doorY = b.y + b.h;
+  }
+})();
 
 function isRoad(x,y){
   for (var i=0;i<ROADL.length;i++){ if (Math.abs(x-ROADL[i])<ROADW/2) return true; if (Math.abs(y-ROADL[i])<ROADW/2) return true; }
@@ -597,7 +670,7 @@ var bustedMeter = 0;
 
 function newPlayer(){
   return {
-    x: 6735, y: 7060, a: -Math.PI/2, r: 15, hp: 100, maxHp: 100,
+    x: 6735, y: 6850, a: -Math.PI/2, r: 15, hp: 100, maxHp: 100,
     gifts: 0, giftPts: 0,
     money: 120, shirt: '#e8e4da', style: 'tank', skin: '#f0c8a0', name: 'David Lysander',
     weapon: 'fist', owned: {fist:true}, ammo: {}, mag: {},
@@ -683,7 +756,15 @@ function spawnCar(x,y,a,traffic,isCop,vtype){
   else if (vt==='bus') col = ['#2e7d8c','#8c2e3a','#3a6e46'][Math.floor(Math.random()*3)];
   var c = {x:x,y:y,a:a||0, spd:0, r:Math.round(VT.l*0.42), w:VT.w, l:VT.l, hp:VT.hp, maxHp:VT.hp,
            color: col, traffic:!!traffic, isCop:!!isCop, vtype:vt, driver:null, dead:false, smokeT:0,
-           kind: Math.floor(Math.random()*4), wpT:0, stuckT:0, z:0, riderShirt: carColors[Math.floor(Math.random()*carColors.length)]};
+           kind: Math.floor(Math.random()*4), wpT:0, stuckT:0, z:0, kx:0, ky:0, riderShirt: carColors[Math.floor(Math.random()*carColors.length)]};
+  /* A car must NEVER spawn inside a building. Parked spots, traffic
+     spawns and cop spawns used to be raw coordinates with no check —
+     any spot that landed inside a shop footprint put a car "inside
+     the shop", stuck there for good. Every spawn now goes through
+     the building collider: a spawn point inside a building is pushed
+     out to the nearest wall (the kerb in front of the shop). */
+  var sp = collideBuildings(c.x, c.y, 6);
+  c.x = sp.x; c.y = sp.y;
   cars.push(c); return c;
 }
 /* ---------------- Traffic / crowd helpers ----------------
@@ -741,9 +822,16 @@ var pedNamesCiv = [{en:'Pedestrian',zh:'路人'}];
 function spawnPed(x,y,kind){
   var p = {x:x,y:y,a:Math.random()*6.28, r:12, hp:100, maxHp:100, kind:kind,
            shirt:'#888', skin:['#8a5a34','#6e4525','#a06a3c','#54331c'][Math.floor(Math.random()*4)],
-           state:'idle', tx:x, ty:y, waitT:Math.random()*2, fireCd:0, target:null,
+           state:'idle', tx:x, ty:y, waitT:Math.random()*2, fireCd:0, target:null, threat:null, rageT:0, temper:'timid',
            dead:false, name:'', barT:0, hitFlash:0, fleeT:0, wpn:'fist', speed:120, walkPh:Math.random()*6, style:'tee'};
-  if (kind==='civ'){ p.shirt = civShirts[Math.floor(Math.random()*civShirts.length)]; p.speed = 85; p.style = ['tee','denim','jacket','tank','hoodie'][Math.floor(Math.random()*5)]; }
+  /* Civilian personality: about 2 in 5 pedestrians are BRAVE — attack
+     one and he turns and fights back with his fists. The rest are
+     TIMID — they run, and keep running until they are well clear of
+     whoever hurt them before they calm down. Brave ones are a bit
+     quicker on their feet, or they'd never catch anyone. */
+  if (kind==='civ'){ p.shirt = civShirts[Math.floor(Math.random()*civShirts.length)]; p.speed = 85; p.style = ['tee','denim','jacket','tank','hoodie'][Math.floor(Math.random()*5)];
+    p.temper = Math.random()<0.4 ? 'brave' : 'timid';
+    if (p.temper==='brave') p.speed = 118; }
   if (kind==='grove'){ p.shirt = '#3f9e4d'; p.style = 'hoodie'; p.wpn = 'pistol'; p.name = TL({en:'Lysander Family',zh:'莱桑德家族'}); p.speed = 130; }
   if (kind==='balla'){ p.shirt = '#7a3a8c'; p.style = 'tee'; var bw = Math.random(); p.wpn = bw<0.34?'pistol' : bw<0.58?'smg' : bw<0.78?'tec9' : bw<0.92?'mp5' : 'shotgun'; p.name = TL({en:'Morettis',zh:'莫雷蒂家族'}); p.speed = 130; }
   if (kind==='cop'){ p.shirt = '#22355e'; p.style = 'cop'; p.wpn = 'pistol'; p.hp = 120; p.maxHp = 120; p.name = TL({en:'police',zh:'警察'}); p.speed = 142; }
@@ -783,9 +871,43 @@ function stickPos(t){
   knobEl.style.transform = 'translate('+dx+'px,'+dy+'px)';
   joy.dx = dx/max; joy.dy = dy/max;
 }
-stickEl.addEventListener('touchstart', function(e){ e.preventDefault(); initAudio(); var t = e.changedTouches[0]; joy.id = t.identifier; joy.active = true; stickPos(t); }, {passive:false});
+/* FLOATING joystick activation: a press anywhere on the LEFT HALF
+   of the game view summons the stick centred under that finger.
+   The old fixed stick sat permanently in the bottom-left corner,
+   on top of the world and near the objective text. Exclusions:
+   the top-left HUD block (minimap, system buttons, objective and
+   toast all live in a ~302×292 corner — a press there never summons
+   the stick, so it can't cover them), the right half (aim/fire
+   buttons), and any moment a dialogue / panel / map is open. The
+   stick is pointer-events:none itself, so it never swallows a tap
+   meant for a button, and it disappears the moment the finger lifts. */
+function showStickAt(x, y){
+  stickEl.style.left = (x-64)+'px';
+  stickEl.style.top = (y-64)+'px';
+  stickEl.classList.add('on');
+}
+function hideStick(){
+  stickEl.classList.remove('on');
+  knobEl.style.transform = '';
+}
+cv.addEventListener('touchstart', function(e){
+  if (joy.active || !gameOn || paused) return;
+  if (typeof dlgOpen!=='undefined' && dlgOpen) return;
+  if (typeof mapOpen!=='undefined' && mapOpen) return;
+  for (var i=0;i<e.changedTouches.length;i++){
+    var t = e.changedTouches[i];
+    if (t.clientX >= window.innerWidth/2) continue;          /* left half only */
+    if (t.clientX < 302 && t.clientY < 292) continue;        /* HUD block: minimap/buttons/objective/toast */
+    e.preventDefault(); initAudio();
+    joy.id = t.identifier; joy.active = true;
+    showStickAt(t.clientX, t.clientY);
+    stickPos(t);
+    break;
+  }
+}, {passive:false});
 window.addEventListener('touchmove', function(e){ if (!joy.active) return; for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id) stickPos(e.changedTouches[i]); } }, {passive:true});
-window.addEventListener('touchend', function(e){ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; knobEl.style.transform=''; } } });
+window.addEventListener('touchend', function(e){ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; hideStick(); } } });
+window.addEventListener('touchcancel', function(e){ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; hideStick(); } } });
 function bindBtn(id, down, up){
   var el = document.getElementById(id);
   el.addEventListener('touchstart', function(e){ e.preventDefault(); initAudio(); down(); }, {passive:false});
@@ -1051,11 +1173,25 @@ function damagePed(p, dmg, ang, attacker){
   p.hp -= dmg; p.barT = 4; p.hitFlash = 0.12;
   bloodBurst(p.x, p.y, 7, dmg>40);
   sfx('hit');
-  if (p.kind==='civ'){ p.state='flee'; p.fleeT = 2.5; }
+  if (p.kind==='civ' && attacker){
+    /* Pedestrian reaction, by personality (see spawnPed):
+       BRAVE + attacker on foot → he fights back (target set; the
+       civ-fight branch in updatePed closes in and punches, and his
+       punches really damage the player). BRAVE but the attacker is
+       in a car → nobody fist-fights a car: he runs, like everyone.
+       TIMID → always runs, from whoever hurt him (p.threat), for
+       several seconds and until he's clear (see the flee branch). */
+    p.threat = attacker;
+    if (p.temper==='brave' && !(attacker===player && player.inCar)){
+      p.state = 'fight'; p.target = attacker; p.rageT = 12;
+    } else {
+      p.state = 'flee'; p.fleeT = 3 + Math.random()*1.5; p.target = null;
+    }
+  }
   if (attacker===player){
     if (p.kind==='balla' || p.kind==='grove' || p.kind==='cop') { p.target = player; p.state='fight'; }
     if (p.kind==='cop') addHeat(1.6);
-  } else if (attacker && attacker.kind){
+  } else if (attacker && attacker.kind && p.kind!=='civ'){
     p.target = attacker; p.state = 'fight';
   }
   if (p.hp<=0) killPed(p, attacker);
@@ -1115,7 +1251,11 @@ function damagePlayer(dmg, sx, sy){
 var nearDoor = null, nearCar = null, nearCounter = false, nearBed = false;
 function currentInteract(){
   if (dlgOpen) return {label:'', fn:null};
-  if (player.inCar) return {label: TL({en:'🚗 Get out',zh:'🚗 下车'}), fn:doEnterCar};
+  /* In a car, the yellow centre bar offers NOTHING — getting out
+     lives only on the round CAR button (bottom right), whose label
+     itself switches to 下车. The bar used to duplicate that button
+     with a big yellow "🚗 上车 / 下车" strip in mid-screen. */
+  if (player.inCar) return {label:'', fn:null};
   if (inInterior){
     if (nearBed) return {label: TL({en:'🛏️ Sleep · +6 hours', zh:'🛏️ 睡觉 · 跳过 6 小时'}), fn:sleepSixHours};
     if (nearCounter) return {label: TL({en:'🛒 '+T('buy'), zh:'🛒 买东西'}), fn:function(){ openShop(inInterior.type); }};
@@ -1130,8 +1270,25 @@ function currentInteract(){
     return {label:'❤ Victoria · '+Math.floor(dating.progress)+'%', fn:function(){ toast(TL({en:'Victoria is busy — come back later',zh:'维多利亚现在没空——过会儿再来'}), '#ff9ec4'); }};
   }
   if (nearDoor) return {label: '🚪 '+T('enter')+' '+TL(nearDoor.name), fn:function(){ enterInterior(nearDoor); }};
-  if (nearCar) return {label: TL({en:'🚗 '+T('getInCar'), zh:'🚗 上车'}), fn:doEnterCar};
+  /* Near a car: NO yellow bar either — the round button bottom-right
+     is the one and only get-in control (its label reads 上车, and
+     flips to 下车 once you're in). Other prompts (talk / sleep /
+     buy / enter) still use the bar as before. */
   return {label:'', fn:null};
+}
+/* The round CAR button's label follows the state, always: 上车 when
+   you're on foot, 下车 when you're in a vehicle, back to 上车 the
+   moment you get out — however you got in or out (round button,
+   F key, car destroyed, respawn). updateHUD calls this every frame
+   and it only touches the DOM when the label actually changes. */
+var enterBtnEl = null, lastEnterTxt = null;
+function refreshEnterBtn(){
+  if (!player) return;
+  if (!enterBtnEl) enterBtnEl = document.getElementById('btnEnter');
+  var txt = player.inCar ? TL({en:'EXIT', zh:'下车'}) : TL({en:'ENTER', zh:'上车'});
+  if (txt === lastEnterTxt) return;
+  lastEnterTxt = txt;
+  enterBtnEl.textContent = txt;
 }
 var interactBtnEl = null, lastInteractKey = null;
 function refreshInteractBtn(){
@@ -1621,7 +1778,7 @@ document.getElementById('endBtn').onclick = function(){
     WEAPONS.forEach(function(w){ player.ammo[w.id] = 0; });
   }
   player.hp = player.maxHp; player.dead = false; player.inCar = null;
-  player.x = 6735; player.y = 7060; wanted = 0; heat = 0; bustedMeter = 0;
+  player.x = 6735; player.y = 6850; wanted = 0; heat = 0; bustedMeter = 0;
   peds = peds.filter(function(p){ return p.kind!=='cop'; });
   paused = false;
   if (mission && mission.failedRestart) mission.failedRestart();
@@ -1861,7 +2018,7 @@ var STORY = [
     L('David Lysander', 'One night a week.', '一周一晚。'),
     L('Michael Romano', 'That’s how everybody starts, brother. Come on — first we get you home, then we talk money.', '大家都是这么开始的，兄弟。走吧——先送你回家，再谈钱。')
   ]},
-  { t:'go', at:[6735,7005], r:95, obj:{en:'Head home — your apartment in Eastside', zh:'回家——你在东区的公寓'}, dlg:[
+  { t:'go', at:[6735,6830], r:95, obj:{en:'Head home — your apartment in Eastside', zh:'回家——你在东区的公寓'}, dlg:[
     L('David Lysander', 'Room 4B. Rent overdue, fridge empty, one suit that doesn’t fit anymore. Twenty-two years old and this is the whole empire.', '4B 房。房租逾期，冰箱空空，一套再也穿不下的西装。22 岁，这就是我的全部江山。'),
     L('Michael Romano', '(phone) Tomorrow, nine o’clock. Wear something dark. And David — welcome back to Eastside.', '（电话）明晚九点。穿深色的。还有，David——欢迎回东区。')
   ]}
@@ -2268,7 +2425,7 @@ STORY.push(
   }}
 ]},
 { t:{en:'28 · THE INVESTIGATION', zh:'28 · 调查'}, r:1400, steps:[
-  { t:'escape', at:[6735,7005], stars:4, obj:{en:'Walker raided the club — lose the police and get home', zh:'沃克抄了夜总会——甩掉警察，回家'}, dlg:[
+  { t:'escape', at:[6735,6830], stars:4, obj:{en:'Walker raided the club — lose the police and get home', zh:'沃克抄了夜总会——甩掉警察，回家'}, dlg:[
     L('Detective Walker', '(phone) David Lysander. James Walker, San Vesper PD. You’re wondering how I have this number. I have a great many of your numbers, David.', '（电话）David Lysander。我是詹姆斯·沃克，圣维斯珀警局。你在想我怎么有这个号码。我有很多你的号码，David。'),
     L('David Lysander', 'Detective. To what do I owe—', '警探。我何德何能——'),
     L('Detective Walker', 'I don’t want the crown, son. Crowns melt. I want the man wearing it, in a courtroom, in daylight, explaining forty trucks. I’ve waited out better men than you. But I’ll tell you a secret: I don’t think you’re the worst thing in this city anymore. I think you might be the only thing holding the roof up. Sleep on that.', '我不要王冠，孩子。王冠会化。我要戴王冠的人，站在法庭上，在白天，解释那四十辆卡车。比你强的人我都等倒过。但我告诉你一个秘密：我不觉得你是这座城市里最糟的东西了。我觉得你可能是唯一撑着屋顶的东西。好好想想这句话再睡。')
@@ -2451,7 +2608,7 @@ STORY.push(
   { t:'go', at:[6645,730], r:130, obj:{en:'The Moretti house, one last time', zh:'最后一次去莫雷蒂宅邸'}, dlg:[
     L('David Lysander', 'Victor’s chair is empty. Anthony’s name is clean and his road is long. The house that fed me, tested me, and nearly buried me is a museum now. Every king has a past. Mine has an address in West Hills.', '维克多的椅子空着。安东尼的名字干净了，他的路还长。这个喂养我、考验我、差点埋葬我的家，如今是一座博物馆。每个王都有过去。我的过去，在西山有个地址。')
   ]},
-  { t:'go', at:[6735,7005], r:95, obj:{en:'Home — your apartment in Eastside', zh:'回家——你在东区的公寓'}, dlg:[
+  { t:'go', at:[6735,6830], r:95, obj:{en:'Home — your apartment in Eastside', zh:'回家——你在东区的公寓'}, dlg:[
     L('David Lysander', 'Room 4B. The rent is paid a year in advance now. The fridge is full. The suit fits. — Twenty-two years old, and the empire is real, and the boy who couldn’t pay rent would not believe a word of it.', '4B 房。房租现在预付了一年。冰箱是满的。西装合身。——22 岁，帝国是真的，而那个付不起房租的男孩，一个字都不会信。'),
     L('David Lysander', 'Every man has a price. I paid mine in full — and I kept the receipt.', '每个人都有价码。我的，我全额付清了——收据我还留着。')
   ]}
@@ -2495,12 +2652,58 @@ function updatePed(p, dt){
   if (inInterior && p!==interiorPed) return;
   if (!inInterior && p===interiorPed) return;
   var distP = Math.hypot(player.x-p.x, player.y-p.y);
-  /* flee */
+  /* flee — run from whoever hurt him (p.threat; the player if that
+     is unknown), at a panic run faster than his stroll. He only
+     calms down once BOTH his panic timer has run out AND he is
+     240+ units clear of the threat; if the threat is still close
+     when the timer ends, he keeps running. Then he goes back to
+     his normal wander, unharmed routines and all. */
   if (p.state==='flee'){
     p.fleeT -= dt;
-    var fa = Math.atan2(p.y-player.y, p.x-player.x);
-    movePedToward(p, p.x+Math.cos(fa)*120, p.y+Math.sin(fa)*120, dt);
-    if (p.fleeT<=0) p.state = 'idle';
+    var tp = (p.threat && !p.threat.dead) ? p.threat : player;
+    var fa = Math.atan2(p.y-tp.y, p.x-tp.x);
+    var oldSp = p.speed; p.speed = Math.max(p.speed, 156);
+    movePedToward(p, p.x+Math.cos(fa)*150, p.y+Math.sin(fa)*150, dt);
+    p.speed = oldSp;
+    if (p.fleeT<=0){
+      if (Math.hypot(p.x-tp.x, p.y-tp.y) > 240){ p.state = 'idle'; p.threat = null; p.waitT = 0.8; }
+      else p.fleeT = 1.2;   /* still in danger — keep running */
+    }
+    return;
+  }
+  /* brave civilian fighting back: close to fist range and punch.
+     His punches are real melee hits (damagePlayer / damagePed),
+     on a human cadence with some misses built into the damage
+     spread — stand and trade blows with a brave pedestrian and
+     your health bar genuinely goes down. He gives up if his rage
+     burns out (~12 s), if you get in a car, or if you get far
+     away; then he runs off a little and calms down. */
+  if (p.kind==='civ' && p.state==='fight'){
+    var ct = p.target;
+    if (!ct || ct.dead){ p.state = 'idle'; p.target = null; return; }
+    if (ct===player && player.inCar){ p.state = 'flee'; p.fleeT = 2; p.threat = player; p.target = null; return; }
+    p.rageT -= dt;
+    var cd = Math.hypot(ct.x-p.x, ct.y-p.y);
+    if (p.rageT<=0 || cd>430){
+      p.target = null;
+      if (cd<200){ p.state = 'flee'; p.fleeT = 2; p.threat = ct; }
+      else { p.state = 'idle'; p.threat = null; }
+      return;
+    }
+    var oldSp2 = p.speed; p.speed = Math.max(p.speed, 142);
+    if (cd>44) movePedToward(p, ct.x, ct.y, dt);
+    else if (cd<26) movePedToward(p, p.x+(p.x-ct.x), p.y+(p.y-ct.y), dt);
+    else p.a = Math.atan2(ct.y-p.y, ct.x-p.x);
+    p.speed = oldSp2;
+    p.fireCd -= dt;
+    if (cd<58 && p.fireCd<=0){
+      p.fireCd = 0.55 + Math.random()*0.35;
+      p.a = Math.atan2(ct.y-p.y, ct.x-p.x);
+      sfx('punch');
+      sparks(p.x+Math.cos(p.a)*22, p.y+Math.sin(p.a)*22, 2, 'rgba(255,255,255,0.7)');
+      if (ct===player) damagePlayer(8 + Math.random()*8, p.x, p.y);
+      else damagePed(ct, 9 + Math.random()*7, p.a, p);
+    }
     return;
   }
   /* combat kinds */
@@ -2649,7 +2852,12 @@ function updateCar(c, dt){
   /* run over check */
   if (!player.inCar && Math.hypot(player.x-c.x, player.y-c.y)<30){ damagePlayer(18, c.x, c.y); player.x += hx*30; player.y += hy*30; }
   peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-c.x, p.y-c.y)<28){ damagePed(p, 60, c.a, null); } });
-  if (pointInBuilding(nx, ny)){
+  /* Buildings are solid for traffic too — and with the car's real
+     body radius, not just its centre point: the old centre-only
+     check let long vehicles nose half their body into a shopfront
+     before it triggered. */
+  var bpos = collideBuildings(nx, ny, 12);
+  if (Math.abs(bpos.x-nx)>0.5 || Math.abs(bpos.y-ny)>0.5){
     /* wedged against a block: wait a beat, then turn around */
     c.stuckT = (c.stuckT||0) + dt;
     if (c.stuckT>0.7){ c.a += Math.PI; c.stuckT = 0; }
@@ -2669,6 +2877,148 @@ function updateCar(c, dt){
     c.turnCd = 1.4;
   }
   if (c.x<30||c.x>WORLD-30||c.y<30||c.y>WORLD-30){ c.a += Math.PI; c.x = Math.max(30, Math.min(WORLD-30, c.x)); c.y = Math.max(30, Math.min(WORLD-30, c.y)); }
+}
+/* ---------------- Car–car physics: cars are SOLID ----------------
+   Cars used to be ghosts: the player's car drove straight through
+   traffic, traffic drove through parked cars, only a "stop if
+   something is ahead" probe kept any order at all. Now every car is
+   a capsule — a centre segment (front axle to rear axle) swept by
+   its half-width — and every frame, after all movement, overlapping
+   capsules are separated, the impact is turned into knock velocity,
+   forward-speed loss, damage, sparks and a crash sound. A car can
+   no longer pass through another car, ever: separation is positional
+   and runs twice per frame, so even pile-ups resolve. Heavier
+   vehicles (trucks, the tank) shove lighter ones aside. A plane
+   above 42 m is airborne and flies over traffic; on the ground it
+   is solid like everything else. Knock velocity (kx/ky) is what
+   lets a parked car be shoved sideways — it decays with friction
+   and is itself stopped by buildings. */
+var capA = {ax:0, ay:0, bx:0, by:0, r:0}, capB = {ax:0, ay:0, bx:0, by:0, r:0};
+var segHit = {px:0, py:0, qx:0, qy:0, dist:0, nx:0, ny:0};
+var carCrashSfxT = 0;
+function carCapsule(c, out){
+  var dx = Math.cos(c.a), dy = Math.sin(c.a);
+  var hs = Math.max(0, c.l/2 - c.w/2);
+  out.ax = c.x - dx*hs; out.ay = c.y - dy*hs;
+  out.bx = c.x + dx*hs; out.by = c.y + dy*hs;
+  out.r = c.w/2;
+  return out;
+}
+function carMass(c){
+  var m = c.l * c.w;
+  if (c.vtype==='tank') m *= 8;
+  else if (c.vtype==='truck' || c.vtype==='bus' || c.vtype==='firetruck') m *= 1.8;
+  return m;
+}
+function segSegClosest(ax, ay, bx, by, cx, cy, dx, dy, out){
+  var d1x = bx-ax, d1y = by-ay, d2x = dx-cx, d2y = dy-cy, rx = ax-cx, ry = ay-cy;
+  var a = d1x*d1x + d1y*d1y, e = d2x*d2x + d2y*d2y, f = d2x*rx + d2y*ry;
+  var s = 0, t = 0;
+  if (a>0.0001 || e>0.0001){
+    if (a<=0.0001){ t = Math.max(0, Math.min(1, f/e)); }
+    else if (e<=0.0001){ s = Math.max(0, Math.min(1, -(d1x*rx + d1y*ry)/a)); }
+    else {
+      var cc = d1x*rx + d1y*ry, bb = d1x*d2x + d1y*d2y, den = a*e - bb*bb;
+      s = den>0.0001 ? Math.max(0, Math.min(1, (bb*f - cc*e)/den)) : 0;
+      t = (bb*s + f)/e;
+      if (t<0){ t = 0; s = Math.max(0, Math.min(1, -cc/a)); }
+      else if (t>1){ t = 1; s = Math.max(0, Math.min(1, (bb - cc)/a)); }
+    }
+  }
+  out.px = ax + d1x*s; out.py = ay + d1y*s;
+  out.qx = cx + d2x*t; out.qy = cy + d2y*t;
+  out.nx = out.qx - out.px; out.ny = out.qy - out.py;
+  out.dist = Math.hypot(out.nx, out.ny);
+  return out;
+}
+function updateCarKnock(dt){
+  for (var i=0;i<cars.length;i++){ var c = cars[i];
+    if (c.dead || ((c.kx||0)===0 && (c.ky||0)===0)) continue;
+    c.x += c.kx*dt; c.y += c.ky*dt;
+    var pos = collideBuildings(c.x, c.y, 6); c.x = pos.x; c.y = pos.y;
+    var f = Math.max(0, 1 - 3.4*dt);
+    c.kx *= f; c.ky *= f;
+    if (Math.abs(c.kx)<2) c.kx = 0;
+    if (Math.abs(c.ky)<2) c.ky = 0;
+    if (c===player.inCar){ player.x = c.x; player.y = c.y; }
+  }
+}
+function resolveCarCollisions(dt){
+  if (inInterior) return;
+  /* Building ejection first: no car may sit inside a building —
+     whatever shoved it there, it comes back out to the wall. */
+  for (var ei=0; ei<cars.length; ei++){ var ec = cars[ei];
+    if (ec.dead || (ec.vtype==='plane' && (ec.z||0)>42)) continue;
+    var ep = collideBuildings(ec.x, ec.y, 6); ec.x = ep.x; ec.y = ep.y;
+  }
+  for (var iter=0; iter<2; iter++){
+    for (var i=0; i<cars.length; i++){ var A = cars[i];
+      if (A.dead || (A.vtype==='plane' && (A.z||0)>42)) continue;
+      for (var j=i+1; j<cars.length; j++){ var B = cars[j];
+        if (B.dead || (B.vtype==='plane' && (B.z||0)>42)) continue;
+        var cdx = B.x-A.x, cdy = B.y-A.y, reach = A.l/2 + B.l/2 + 6;
+        if (cdx*cdx + cdy*cdy > reach*reach) continue;
+        carCapsule(A, capA); carCapsule(B, capB);
+        segSegClosest(capA.ax, capA.ay, capA.bx, capA.by, capB.ax, capB.ay, capB.bx, capB.by, segHit);
+        var rSum = capA.r + capB.r;
+        if (segHit.dist >= rSum) continue;
+        var overlap = rSum - segHit.dist;
+        var nx, ny;
+        if (segHit.dist>0.01){ nx = segHit.nx/segHit.dist; ny = segHit.ny/segHit.dist; }
+        else if (Math.hypot(cdx, cdy)>0.01){ var cl = Math.hypot(cdx, cdy); nx = cdx/cl; ny = cdy/cl; }
+        else { nx = Math.cos(A.a+Math.PI/2); ny = Math.sin(A.a+Math.PI/2); }
+        var mA = carMass(A), mB = carMass(B), mSum = mA + mB;
+        /* positional separation — the solidity guarantee */
+        var pushA = overlap * (mB/mSum), pushB = overlap * (mA/mSum);
+        A.x -= nx*pushA; A.y -= ny*pushA;
+        B.x += nx*pushB; B.y += ny*pushB;
+        var pa = collideBuildings(A.x, A.y, 6); A.x = pa.x; A.y = pa.y;
+        var pb = collideBuildings(B.x, B.y, 6); B.x = pb.x; B.y = pb.y;
+        if (A===player.inCar){ player.x = A.x; player.y = A.y; }
+        if (B===player.inCar){ player.x = B.x; player.y = B.y; }
+        if (iter>0) continue;
+        /* impact: relative velocity along the contact normal */
+        var vAx = Math.cos(A.a)*(A.spd||0) + (A.kx||0), vAy = Math.sin(A.a)*(A.spd||0) + (A.ky||0);
+        var vBx = Math.cos(B.a)*(B.spd||0) + (B.kx||0), vBy = Math.sin(B.a)*(B.spd||0) + (B.ky||0);
+        var vn = (vBx-vAx)*nx + (vBy-vAy)*ny;
+        if (vn>=0) continue;
+        var impact = -vn;
+        /* shove: knock velocity shared out by mass */
+        A.kx = (A.kx||0) - nx*impact*0.85*(mB/mSum);
+        A.ky = (A.ky||0) - ny*impact*0.85*(mB/mSum);
+        B.kx = (B.kx||0) + nx*impact*0.85*(mA/mSum);
+        B.ky = (B.ky||0) + ny*impact*0.85*(mA/mSum);
+        /* a car driving into the crash loses forward speed */
+        if (Math.abs(A.spd||0)>10 && (Math.cos(A.a)*nx + Math.sin(A.a)*ny) * (A.spd>0?1:-1) > 0.3) A.spd *= (impact>150 ? 0.35 : 0.6);
+        if (Math.abs(B.spd||0)>10 && (Math.cos(B.a)*nx + Math.sin(B.a)*ny) * (B.spd>0?1:-1) < -0.3) B.spd *= (impact>150 ? 0.35 : 0.6);
+        if (impact>105){
+          var dmg = (impact-75)*0.17;
+          var cpx = (segHit.px+segHit.qx)/2, cpy = (segHit.py+segHit.qy)/2;
+          sparks(cpx, cpy, impact>200 ? 10 : 5);
+          if (A.vtype!=='tank') damageCar(A, dmg, null);
+          if (B.vtype!=='tank') damageCar(B, dmg, null);
+          if ((A===player.inCar || B===player.inCar) && impact>150) crimeWitness(cpx, cpy, 0.6);
+          var nowMs = performance.now();
+          if (nowMs-carCrashSfxT>110 && Math.hypot(cpx-player.x, cpy-player.y)<760){ carCrashSfxT = nowMs; sfx('crash'); }
+        }
+      }
+    }
+  }
+  /* the player on foot is solid against cars too — you walk around
+     a car, never through it */
+  if (!player.inCar && !player.dead){
+    for (var pi=0; pi<cars.length; pi++){ var pc = cars[pi];
+      if (pc.dead || (pc.vtype==='plane' && (pc.z||0)>42)) continue;
+      if (Math.abs(pc.x-player.x)>pc.l && Math.abs(pc.y-player.y)>pc.l) continue;
+      carCapsule(pc, capA);
+      segSegClosest(capA.ax, capA.ay, capA.bx, capA.by, player.x, player.y, player.x, player.y, segHit);
+      var prSum = capA.r + player.r;
+      if (segHit.dist>=prSum || segHit.dist<0.01) continue;
+      var pnx = (player.x-segHit.px)/segHit.dist, pny = (player.y-segHit.py)/segHit.dist;
+      var pp = collideBuildings(player.x + pnx*(prSum-segHit.dist), player.y + pny*(prSum-segHit.dist), player.r);
+      player.x = pp.x; player.y = pp.y;
+    }
+  }
 }
 function updatePlayer(dt){
   if (player.dead) return;
@@ -3451,6 +3801,7 @@ function updateHUD(){
     if (gfTxt){ gfEl.style.display = 'inline-block'; gfEl.textContent = gfTxt; }
     else gfEl.style.display = 'none';
   }
+  refreshEnterBtn();   /* round CAR button label: 上车 ⇄ 下车 with state */
   if (hudFrame % 4 === 0) drawMinimap();   /* radar at ~15 fps — plenty for a minimap, half the canvas cost */
 }
 
@@ -3757,6 +4108,10 @@ function loop(ts){
       updatePed(p, dt);
     });
     cars.forEach(function(c){ updateCar(c, dt); });
+    /* solid cars: knock drift + full car–car collision resolution,
+       every frame, after every car (player's included) has moved */
+    updateCarKnock(dt);
+    resolveCarCollisions(dt);
     updateCopSpawning(dt);
     /* heat decay & wanted shrink while hidden */
     var copNear = false;
@@ -3794,7 +4149,7 @@ function loop(ts){
         var recycled = false;
         for (var ri=0; ri<cars.length; ri++){ var rc = cars[ri];
           if (!rc.dead && rc.traffic && Math.hypot(rc.x-player.x, rc.y-player.y)>2400){
-            var rp = trafficSpawnNear(); rc.x = rp.x; rc.y = rp.y; rc.a = rp.a; rc.spd = 150; rc.turnCd = 0; recycled = true; break;
+            var rp = trafficSpawnNear(); var rpos = collideBuildings(rp.x, rp.y, 6); rc.x = rpos.x; rc.y = rpos.y; rc.a = rp.a; rc.spd = 150; rc.turnCd = 0; recycled = true; break;
           }
         }
         /* …or add one more stream car if the fleet is still small */
@@ -3943,7 +4298,7 @@ function saveGame(manual){
 function applySave(d){
   resetWorld();
   player.x = Math.max(30, Math.min(WORLD-30, d.x || 6735));
-  player.y = Math.max(30, Math.min(WORLD-30, d.y || 7060));
+  player.y = Math.max(30, Math.min(WORLD-30, d.y || 6850));
   var pos = collideBuildings(player.x, player.y, player.r); player.x = pos.x; player.y = pos.y;
   player.hp = Math.max(10, Math.min(player.maxHp, d.hp || 100));
   player.money = d.money || 0;
@@ -4117,7 +4472,7 @@ function applyLang(){
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
-  document.getElementById('btnEnter').textContent = lang==='zh' ? '上车' : 'CAR';
+  lastEnterTxt = null; refreshEnterBtn();   /* state-aware label: 上车/ENTER on foot, 下车/EXIT in a car */
   document.getElementById('btnAct').textContent = lang==='zh' ? '互动' : 'USE';
   document.getElementById('btnWeap').textContent = lang==='zh' ? '武器' : 'GUN';
   /* refresh every live surface so no text stays behind in the old language */
