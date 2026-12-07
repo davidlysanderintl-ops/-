@@ -174,8 +174,8 @@
       .wheelItem .wa { font-size: 12px; color: #aeb89c; }
 
       /* ---------- Start / end screens ---------- */
-      #startScr { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #2b3a1e 0%, #141a0e 55%, #0a0d07 100%); padding: 16px; overflow-y: auto; }
-      #startCard { width: min(94vw, 560px); text-align: center; }
+      #startScr { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; background: linear-gradient(180deg, #2b3a1e 0%, #141a0e 55%, #0a0d07 100%); padding: 16px; overflow-y: auto; }
+      #startCard { width: min(94vw, 560px); text-align: center; margin: auto 0; }
       #startCard .kicker { color: #8fd06a; font-weight: 800; letter-spacing: 4px; font-size: 13px; }
       #startCard h1 { margin: 6px 0 2px; font-size: clamp(38px, 9vw, 62px); font-weight: 900; letter-spacing: 2px; color: #f5f2df; text-shadow: 0 3px 0 #3c5a24, 0 6px 18px rgba(0,0,0,.6); }
       #startCard .credit { margin-top: 8px; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #cfd6c4; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
@@ -850,6 +850,13 @@ var warTimer = 60, copSpawnT = 0, trafficT = 0;
 var timeOfDay = 0.32; /* 0..1 fraction of a day — a full day lasts 300 s of play */
 var dayCount = 1;      /* Day 1, Day 2, … — increments at midnight, saved */
 var bustedMeter = 0;
+/* Street event — "Mara's newsstand robbery" (ambient, repeatable):
+   runtime-only state. NOT a save field (collectSave picks explicit
+   fields, so this never touches the save format), no map marker,
+   no mission slot. cd counts down in the 2.5 s ambient top-up
+   tick; the first chance comes ~75 s into a session, a helped
+   event cools down ~180 s, an ignored one ~120 s. */
+var maraEvt = {active:false, cd:75, t:0, mara:null, thief:null};
 
 function newPlayer(){
   return {
@@ -873,6 +880,7 @@ function resetWorld(){
   player = newPlayer();
   peds = []; cars = []; bullets = []; parts = []; decals = []; drops = []; corpses = []; projectiles = []; fires = []; gasZones = [];
   wanted = 0; heat = 0; bustedMeter = 0; inInterior = null; mission = null; missionIdx = 0; sweet = null;
+  maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 75;
   timeOfDay = 0.32; dayCount = 1;
   warTimer = 75; copSpawnT = 0;
   dating = {met:false, progress:15, cd:0, active:null, rewarded:false};
@@ -1007,6 +1015,64 @@ function spawnCivNear(){
     if (!pointInBuilding(x, y)) return spawnPed(x, y, 'civ');
   }
   return null;
+}
+/* ---------------- Street event: Mara's newsstand robbery ----------------
+   A small repeatable ambient event. Mara and the thief are ordinary
+   civ peds (no new weapons, vehicles, items or missions): the player
+   can walk up and chase the thief off for a thank-you and $25, can
+   attack the thief under the normal civilian combat rules, or can
+   simply walk away — the event then ends quietly with no penalty. */
+function tryStartMaraEvent(){
+  for (var t=0;t<7;t++){
+    var a = Math.random()*6.28, d = 430+Math.random()*230;
+    var x = Math.max(40, Math.min(WORLD-40, player.x+Math.cos(a)*d));
+    var y = Math.max(40, Math.min(WORLD-40, player.y+Math.sin(a)*d));
+    /* same sidewalk bias as spawnCivNear */
+    if (Math.abs(x-nearestRoadVal(x)) < Math.abs(y-nearestRoadVal(y))) x = nearestRoadVal(x) + (Math.random()<0.5?-1:1)*(ROADW/2+16);
+    else y = nearestRoadVal(y) + (Math.random()<0.5?-1:1)*(ROADW/2+16);
+    if (pointInBuilding(x, y)) continue;
+    var tx = x+26, ty = y+10;
+    if (pointInBuilding(tx, ty)){ tx = x-26; ty = y-10; }
+    var mara = spawnPed(x, y, 'civ'); if (!mara) return;
+    var thief = spawnPed(tx, ty, 'civ'); if (!thief){ return; }
+    /* Mara: warm rust jacket — a warm colour no faction wears (family
+       green / Moretti purple / police navy stay reserved). The thief
+       is in near-black. Both stand their ground while the event runs
+       (huge waitT pins the idle wander), facing each other. */
+    mara.name = 'Mara'; mara.shirt = '#b85c33'; mara.style = 'jacket'; mara.temper = 'timid';
+    mara.tx = x; mara.ty = y; mara.waitT = 9999; mara.a = Math.atan2(ty-y, tx-x);
+    thief.name = TL({en:'Thief', zh:'小偷'}); thief.shirt = '#26262b'; thief.style = 'jacket'; thief.temper = 'timid';
+    thief.tx = tx; thief.ty = ty; thief.waitT = 9999; thief.a = Math.atan2(y-ty, x-tx);
+    maraEvt.active = true; maraEvt.mara = mara; maraEvt.thief = thief; maraEvt.t = 60;
+    toast(TL({en:'📰 Someone is robbing the newsstand!', zh:'📰 有人在抢报摊！'}), '#ffd83d');
+    return;
+  }
+}
+function endMaraEventQuiet(){
+  /* Walked away / timed out / one of them died: the thief runs off
+     on his own, Mara stays behind as an ordinary pedestrian. No
+     penalty, no wanted level — just the shorter cooldown. */
+  var th = maraEvt.thief, ma = maraEvt.mara;
+  if (th && !th.dead && th.state!=='flee'){ th.state = 'flee'; th.fleeT = 6; th.threat = (ma && !ma.dead) ? ma : player; th.target = null; th.waitT = 1; }
+  if (ma && !ma.dead && ma.state==='idle') ma.waitT = 1.5;   /* back to normal wandering */
+  maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 120;
+}
+function chaseOffThief(){
+  var th = maraEvt.thief, ma = maraEvt.mara;
+  if (th && !th.dead){ th.state = 'flee'; th.fleeT = 6; th.threat = player; th.target = null; th.waitT = 1; }
+  /* Event is over the moment he runs — set the long cooldown now so
+     it can't re-trigger behind the thank-you dialogue. */
+  maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 180;
+  if (ma && !ma.dead && ma.state==='idle') ma.waitT = 2;
+  sfx('punch'); buzzShot();
+  showDlg([
+    {who:'Mara', en:'You — you actually stopped. He grabbed the cash box right out of my hands and nobody on this street even looked up.', zh:'你——你真的停下来帮忙了。他直接从我手里抢走钱盒，这条街上的人连头都没抬一下。'},
+    {who:'David Lysander', en:'Eastside looks out for its own, Mara. Keep the stand safe.', zh:'东区的人会互相照应，Mara。看好你的摊子。'},
+    {who:'Mara', en:'I\u2019m Mara — eleven years at this newsstand. Take this, please. It isn\u2019t much, but it\u2019s honest money.', zh:'我叫 Mara——这个报摊我开了十一年了。这个你拿着，不多，但是干净钱。'}
+  ], function(){
+    player.money += 25; sfx('cash');
+    toast(TL({en:'📰 Mara thanks you · +$25', zh:'📰 Mara 谢谢你 · +$25'}), '#7dd069');
+  });
 }
 /* Civilian colours are dull neutrals ONLY — grey, beige, brown,
    khaki, dark muted blue. The gang colours are reserved so each
@@ -1290,6 +1356,7 @@ function playerShoot(dt){
   if (!fireHeld || player.fireCd>0 || player.inCar || inInterior) return;
   if (w.melee){
     player.fireCd = w.rate; sfx('punch'); buzzShot();
+    startSwing(player, w.id);   /* the arm + weapon actually swing (see startSwing below) */
     var hit = null, hd = w.range+14;
     peds.forEach(function(p){ if (!p.dead){ var d = Math.hypot(p.x-player.x,p.y-player.y); if (d<hd){ hd=d; hit=p; } } });
     var px = player.x+Math.cos(player.a)*30, py = player.y+Math.sin(player.a)*30;
@@ -1381,6 +1448,7 @@ function pedShoot(p, target, dt){
   if (d > w.range || p.fireCd>0) return;
   p.fireCd = w.rate*(0.85+Math.random()*0.5);
   p.a = Math.atan2(ty-p.y, tx-p.x);
+  if (w.melee) startSwing(p, w.id);   /* NPC cold-weapon attacks swing too, same animation as the player's */
   sfx(w.sfx);
   var mx = p.x+Math.cos(p.a)*18, my = p.y+Math.sin(p.a)*18;
   addPart(mx, my, 0, 0, 0.06, '#ffdf6b', 4);
@@ -1523,6 +1591,8 @@ function currentInteract(){
     if (dating.cd<=0) return {label:'❤ '+TL({en:'Go on a date',zh:'去约会'}), fn:startDate};
     return {label:'❤ Victoria · '+Math.floor(dating.progress)+'%', fn:function(){ toast(TL({en:'Victoria is busy — come back later',zh:'维多利亚现在没空——过会儿再来'}), '#ff9ec4'); }};
   }
+  if (maraEvt.active && maraEvt.mara && !maraEvt.mara.dead && Math.hypot(maraEvt.mara.x-player.x, maraEvt.mara.y-player.y)<76)
+    return {label: TL({en:'📰 Chase off the thief', zh:'📰 帮 Mara 赶走小偷'}), fn:chaseOffThief};
   if (nearDoor) return {label: '🚪 '+T('enter')+' '+TL(nearDoor.name), fn:function(){ enterInterior(nearDoor); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
@@ -2920,6 +2990,7 @@ function updatePed(p, dt){
   if (p.dead) return;
   if (p.kind==='gf' && dating && dating.active) return; /* date logic drives her */
   p.hitFlash = Math.max(0, p.hitFlash-dt); p.barT = Math.max(0, p.barT-dt);
+  if (p.swT>0) p.swT = Math.max(0, p.swT-dt);   /* melee swing clock */
   if (inInterior && p!==interiorPed) return;
   if (!inInterior && p===interiorPed) return;
   var distP = Math.hypot(player.x-p.x, player.y-p.y);
@@ -2970,6 +3041,7 @@ function updatePed(p, dt){
     if (cd<58 && p.fireCd<=0){
       p.fireCd = 0.55 + Math.random()*0.35;
       p.a = Math.atan2(ct.y-p.y, ct.x-p.x);
+      startSwing(p, 'fist');   /* his fist visibly punches, not just a sound */
       sfx('punch');
       sparks(p.x+Math.cos(p.a)*22, p.y+Math.sin(p.a)*22, 2, 'rgba(255,255,255,0.7)');
       if (ct===player) damagePlayer(8 + Math.random()*8, p.x, p.y);
@@ -3303,6 +3375,7 @@ function resolveCarCollisions(dt){
 }
 function updatePlayer(dt){
   if (player.dead) return;
+  if (player.swT>0) player.swT = Math.max(0, player.swT-dt);   /* melee swing clock */
   playerShoot(dt);
   var mv = moveInput();
   if (player.inCar){
@@ -3519,9 +3592,68 @@ function updatePlayer(dt){
 }
 
 /* ---------------- Rendering ---------------- */
+/* ---------------- Melee swing animation (David) ----------------
+   Melee attacks used to be damage + sound only: the hand and the
+   weapon never moved. Now EVERY melee attack — the player's and a
+   melee NPC's alike — starts a swing, and the swing drives both
+   the weapon (drawWeaponInHand) and the arm holding it
+   (drawPerson), so the two move as one:
+   · swings ALTERNATE — one overhead chop (纵劈, the blade comes
+     down through the facing line with a forward lunge), then one
+     horizontal slash (横劈, a wide sweep across the body), then
+     back to the chop. Holding FIRE re-attacks on the weapon's
+     rate, and each attack starts the next swing, so holding the
+     button chops continuously, alternating as it goes.
+   · FISTS punch: the arm snaps out along the facing axis,
+     alternating a left/right hook angle each punch.
+   · The CHAINSAW doesn't sweep — it bites: while a swing is live
+     the whole saw buzzes with a fast jitter and its chain teeth
+     visibly run along the bar (see the chainsaw case below).
+   The swing state lives on the attacker (swT seconds remaining of
+   swDur, swKind, swAlt counter) and is ticked in updatePlayer /
+   updatePed. It is transient animation state only — collectSave()
+   picks explicit fields, so the save format is untouched. */
+function startSwing(ent, wid){
+  ent.swAlt = (ent.swAlt||0) + 1;
+  ent.swWpn = wid;
+  if (wid==='chainsaw'){ ent.swKind = 2; ent.swDur = 0.16; }
+  else if (wid==='fist'){ ent.swKind = 3; ent.swSide = (ent.swAlt%2) ? 1 : -1; ent.swDur = 0.22; }
+  else { ent.swKind = ent.swAlt % 2; ent.swDur = (wid==='knife' || wid==='nightstick') ? 0.26 : 0.32; }
+  ent.swT = ent.swDur;
+}
+/* Current swing pose for an entity, or null when not swinging.
+   Returns {ang, push, zoom, swoosh, a0, fist, saw}: ang is the
+   extra rotation (radians, facing space) applied to the weapon
+   and to the weapon arm; push is the forward lunge in px; swoosh
+   is the 0..1 swept fraction used to paint the motion arc (-1 =
+   no arc). The sweep curve is a short wind-back (anticipation),
+   a fast ease-out sweep through the target line, then a brief
+   settle — big, fast and readable, never a slow drift. */
+function swingOffset(ent){
+  if (!ent || !ent.swT || ent.swT<=0) return null;
+  var p = 1 - ent.swT/ent.swDur; if (p<0) p = 0; if (p>1) p = 1;
+  if (ent.swKind===2){   /* chainsaw bite: high-frequency buzz, no sweep */
+    var j = Math.sin(perfNow*0.11) + Math.sin(perfNow*0.043)*0.6;
+    return {ang: j*0.13, push: 3.5 + Math.sin(perfNow*0.09)*1.3, zoom: 1, swoosh: -1, a0: 0, fist: false, saw: true};
+  }
+  var s;
+  if (p<0.2) s = -0.16*(p/0.2);                                   /* wind back */
+  else if (p<0.62){ var q = (p-0.2)/0.42; s = 1-Math.pow(1-q, 3); }  /* the sweep */
+  else s = 1 - (p-0.62)/0.38*0.22;                               /* settle */
+  var arc = Math.max(0, Math.min(1, s));
+  if (ent.swKind===3){   /* fist: jab straight out, hook angle alternates */
+    var jab = Math.sin(arc*Math.PI);
+    return {ang: (ent.swSide||1)*0.55*s, push: jab*8.5, zoom: 1, swoosh: -1, a0: 0, fist: true, saw: false};
+  }
+  if (ent.swKind===0){   /* overhead chop: raised high behind, down through the front */
+    return {ang: -1.95 + 2.5*s, push: Math.sin(arc*Math.PI)*5.5, zoom: 1 + Math.sin(arc*Math.PI)*0.16, swoosh: arc, a0: -1.95, fist: false, saw: false};
+  }
+  /* horizontal slash: a wide sweep from one side to the other */
+  return {ang: -1.75 + 3.5*s, push: Math.sin(arc*Math.PI)*3, zoom: 1, swoosh: arc, a0: -1.75, fist: false, saw: false};
+}
 /* Detailed top-down human: legs (walk swing), torso by clothing style,
    arms (bare for tank tops, sleeved otherwise), head with hair/cap. */
-function drawPerson(x, y, a, shirt, skin, scale, flash, walkPh, style, armed, hairCol){
+function drawPerson(x, y, a, shirt, skin, scale, flash, walkPh, style, armed, hairCol, sw){
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(scale||1, scale||1);
   /* --- Gait (David): a real stride, not two dots wobbling ---
      Callers advance walkPh in proportion to the distance actually
@@ -3555,11 +3687,25 @@ function drawPerson(x, y, a, shirt, skin, scale, flash, walkPh, style, armed, ha
   /* arms */
   var armCol = (style==='tank') ? skin : (flash ? '#ff5a5a' : shirt);
   var armF = armed ? 7 : -stride*0.62, armB = stride*0.62;
+  var fArmX = armF, fArmY = -11.5, fHandX = armF+(armed?3.4:1.6), fHandY = -11.5;
+  if (sw){
+    /* Melee swing: the front arm leaves its rest pose and follows
+       the weapon — rotated about the shoulder (2,-9) by most of
+       the weapon's own swing angle, plus the forward lunge, so
+       arm and weapon read as one motion. A fist swing starts
+       from the raised guard pose, then snaps out as a punch. */
+    if (sw.fist){ fArmX = 7; fHandX = 10.4; }
+    var sAng = sw.ang*0.85, sCos = Math.cos(sAng), sSin = Math.sin(sAng);
+    var pax = fArmX-2, pay = fArmY+9, phx = fHandX-2;
+    var nArmX = 2 + pax*sCos - pay*sSin + sw.push*0.7, nArmY = -9 + pax*sSin + pay*sCos;
+    var nHandX = 2 + phx*sCos - pay*sSin + sw.push*0.7, nHandY = -9 + phx*sSin + pay*sCos;
+    fArmX = nArmX; fArmY = nArmY; fHandX = nHandX; fHandY = nHandY;
+  }
   ctx.fillStyle = armCol;
-  ctx.beginPath(); ctx.arc(armF, -11.5, 3.6, 0, 6.29); ctx.fill();   /* front arm (weapon side) */
+  ctx.beginPath(); ctx.arc(fArmX, fArmY, 3.6, 0, 6.29); ctx.fill();   /* front arm (weapon side) */
   ctx.beginPath(); ctx.arc(armB, 11.5, 3.6, 0, 6.29); ctx.fill();    /* back arm */
   ctx.fillStyle = skin;                                              /* hands */
-  ctx.beginPath(); ctx.arc(armF+(armed?3.4:1.6), -11.5, 2.1, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(fHandX, fHandY, 2.1, 0, 6.29); ctx.fill();
   ctx.beginPath(); ctx.arc(armB+1.6, 11.5, 2.1, 0, 6.29); ctx.fill();
   /* torso */
   ctx.fillStyle = flash ? '#ff5a5a' : shirt;
@@ -3613,9 +3759,27 @@ function drawPerson(x, y, a, shirt, skin, scale, flash, walkPh, style, armed, ha
    (or an NPC) are holding. Drawn in facing space: +x is forward,
    origin sits on the front (weapon-side) hand. Player and NPCs use
    this same function. */
-function drawWeaponInHand(x, y, a, wpnId){
+function drawWeaponInHand(x, y, a, wpnId, sw){
   if (!wpnId || wpnId==='fist') return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.translate(9, -11);
+  var sawRun = !!(sw && sw.saw);
+  if (sw){
+    /* Melee swing (see swingOffset): a translucent motion arc
+       trails the sweep so the chop / slash reads clearly even
+       mid-frame, then the weapon itself lunges forward and
+       rotates around the hand by the swing angle — the same
+       angle (at 85%) that drawPerson applies to the arm. */
+    if (sw.swoosh>=0){
+      var lo = Math.min(sw.a0, sw.ang), hi = Math.max(sw.a0, sw.ang);
+      if (hi-lo>0.15){
+        ctx.fillStyle = 'rgba(255,255,255,0.13)';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 27, lo, hi); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.translate(sw.push, 0);
+    ctx.rotate(sw.ang);
+    if (sw.zoom && sw.zoom!==1) ctx.scale(sw.zoom, sw.zoom);
+  }
   function R(rx, ry, rw, rh, col){ ctx.fillStyle = col; ctx.fillRect(rx, ry, rw, rh); }
   function C(cx, cy, cr, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.29); ctx.fill(); }
   function TRI(x1, y1, x2, y2, x3, y3, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
@@ -3742,8 +3906,9 @@ function drawWeaponInHand(x, y, a, wpnId){
       R(-3.8, -2.5, 3.8, 5, DK);         /* rear handle */
       R(0, -3.2, 12.5, 6.4, '#c8541e'); R(2, -3.2, 4.5, 6.4, '#e06a28');   /* engine body */
       R(12.2, -1.7, 13.5, 3.4, '#9aa0a8');                                 /* guide bar */
-      ctx.fillStyle = '#eef1f5';         /* chain teeth */
-      for (var ti=0; ti<6; ti++){ ctx.fillRect(13+ti*2.1, -2.5, 1.2, 1); ctx.fillRect(13+ti*2.1, 1.5, 1.2, 1); }
+      ctx.fillStyle = '#eef1f5';         /* chain teeth — while the saw is biting they RUN along the bar */
+      var tOff = sawRun ? (perfNow/13)%2.1 : 0;
+      for (var ti=0; ti<7; ti++){ var tx2 = 12.6+ti*2.1-tOff; if (tx2<12.4 || tx2>25) continue; ctx.fillRect(tx2, -2.5, 1.2, 1); ctx.fillRect(tx2, 1.5, 1.2, 1); }
       break;
     case 'nightstick':                   /* short black baton + side handle */
       R(0, -1.6, 13.5, 3.2, '#17171b');
@@ -4112,8 +4277,9 @@ function render(){
   peds.forEach(function(p){
     if (p.dead || p===interiorPed || (p.kind==='gf' && p.riding)) return;
     if (p.x<cam.x-60 || p.x>cam.x+W+60 || p.y<cam.y-60 || p.y>cam.y+H+60) return;
-    drawPerson(p.x, p.y, p.a, p.shirt, p.skin, 1, p.hitFlash>0, p.walkPh, p.style, p.wpn!=='fist');
-    drawWeaponInHand(p.x, p.y, p.a, p.wpn);
+    var pSw = swingOffset(p);
+    drawPerson(p.x, p.y, p.a, p.shirt, p.skin, 1, p.hitFlash>0, p.walkPh, p.style, p.wpn!=='fist', undefined, pSw);
+    drawWeaponInHand(p.x, p.y, p.a, p.wpn, pSw);
     {
       var baseCol = p.kind==='balla' ? '#c77dd6' : p.kind==='cop' ? '#7da2ff' : p.kind==='gf' ? '#ff7dab' : p.kind==='grove' || p.kind==='sweet' ? '#8fd06a' : '#d8e6b0';
       var frac = p.hp/p.maxHp;
@@ -4142,8 +4308,9 @@ function render(){
   });
   /* player — David Lysander always has an overhead health bar too (mirrors the HUD bar) */
   if (!player.inCar && !player.dead){
-    drawPerson(player.x, player.y, player.a, player.shirt, player.skin, 1.08, false, player.stepPh, player.style, player.weapon!=='fist', '#d9b45c');
-    drawWeaponInHand(player.x, player.y, player.a, player.weapon);
+    var plSw = swingOffset(player);
+    drawPerson(player.x, player.y, player.a, player.shirt, player.skin, 1.08, false, player.stepPh, player.style, player.weapon!=='fist', '#d9b45c', plSw);
+    drawWeaponInHand(player.x, player.y, player.a, player.weapon, plSw);
     var pFrac = player.hp/player.maxHp;
     hpBar(player.x, player.y-30, 52, pFrac, hpColor(pFrac, '#7dd069'));
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
@@ -4809,6 +4976,18 @@ function loop(ts){
     trafficT -= dt;
     if (trafficT<=0){
       trafficT = 2.5;
+      /* Mara newsstand event (see tryStartMaraEvent): ticked here on
+         the same 2.5 s ambient beat. While it runs, count down its
+         60 s window and watch for the player walking 900+ away; when
+         idle, count the cooldown down and roll a fresh event only
+         when the player is outdoors, on foot and not in dialogue. */
+      if (maraEvt.active){
+        maraEvt.t -= 2.5;
+        var mDead = !maraEvt.mara || maraEvt.mara.dead, tDead = !maraEvt.thief || maraEvt.thief.dead;
+        var mDist = maraEvt.mara ? Math.hypot(maraEvt.mara.x-player.x, maraEvt.mara.y-player.y) : 9999;
+        if (mDead || tDead || maraEvt.t<=0 || mDist>900) endMaraEventQuiet();
+      } else if (maraEvt.cd>0){ maraEvt.cd -= 2.5; }
+      else if (!inInterior && !player.inCar && !player.dead && !dlgOpen) tryStartMaraEvent();
       var civNear = 0, trafNear = 0, civTotalNow = 0;
       peds.forEach(function(p){ if (!p.dead && p.kind==='civ'){ civTotalNow++; if (Math.hypot(p.x-player.x, p.y-player.y)<1350) civNear++; } });
       cars.forEach(function(c){ if (!c.dead && c.traffic && Math.hypot(c.x-player.x, c.y-player.y)<1750) trafNear++; });
