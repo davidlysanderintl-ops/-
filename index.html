@@ -3569,6 +3569,77 @@ function resolveCarCollisions(dt){
     }
   }
 }
+/* ---------------- Person–person body collision ----------------
+   People are solid circles, resolved positionally exactly like
+   car–car: measure the overlap along the contact normal and share
+   it out until the circles just touch. Because the correction is
+   purely along the normal and adds NO velocity, nobody is ever
+   launched or bounced — you are simply stopped, and any sideways
+   (tangential) part of your movement survives untouched, so you
+   SLIDE around a person you brush against instead of sticking to
+   them or wedging in place. Two passes per frame settle small
+   crowds (three people in a doorway) without jitter.
+   · The player counts only on foot: while driving he is the car,
+     which already has its own collision and run-over rules.
+   · Dead peds never collide — a body on the ground (the `corpses`
+     list) is walked over, not walled off.
+   · The shop clerk is rooted behind his counter (weight ∞): he
+     never budges, the other party takes the whole push.
+   · Who yields follows who is moving: a player WALKING into
+     someone takes most of the push himself (he is the one who
+     gets stopped — shoving straight through a crowd creeps at
+     barely a third of walk speed, so going around is faster),
+     while a player standing still is rooted and a pedestrian
+     walking into HIM steps aside instead of shoving him around.
+   Contact distance is r+r (15+12=27 vs the player, 12+12=24
+   between peds) — well inside every interaction radius (talk /
+   Victoria / Mara ≈ 70–76, cop bust 44, shortest melee reach
+   48), so missions, shops and close conversations are untouched.
+   Runs after every mover has moved, outdoors and in interiors. */
+function resolvePeopleCollisions(){
+  if (!player || player.dead) return;
+  var folks = [];
+  if (!player.inCar) folks.push(player);
+  for (var i=0;i<peds.length;i++){ var p = peds[i];
+    if (p.dead) continue;
+    if (inInterior ? (p!==interiorPed) : (p===interiorPed)) continue;
+    folks.push(p);
+  }
+  if (folks.length<2) return;
+  var pSpeed = Math.hypot(player.vx||0, player.vy||0);
+  var wPlayer = pSpeed>30 ? 0.6 : 2.2;   /* mover yields, stander is rooted — see header */
+  for (var iter=0; iter<2; iter++){
+    for (var a=0; a<folks.length; a++){ var A = folks[a];
+      for (var b=a+1; b<folks.length; b++){ var B = folks[b];
+        var dx = B.x-A.x, dy = B.y-A.y, rSum = A.r + B.r;
+        var d2 = dx*dx + dy*dy;
+        if (d2>=rSum*rSum) continue;
+        var dist = Math.sqrt(d2), nx, ny;
+        if (dist>0.01){ nx = dx/dist; ny = dy/dist; }
+        else { var sa = A.a + 2.39996; nx = Math.cos(sa); ny = Math.sin(sa); }  /* exact overlap: pick a fixed separating direction, never NaN */
+        var overlap = rSum - dist;
+        var wA = (A===player) ? wPlayer : (A.kind==='keeper' ? 1e9 : 1);
+        var wB = (B===player) ? wPlayer : (B.kind==='keeper' ? 1e9 : 1);
+        var wSum = wA + wB;
+        var pushA = overlap * (wB/wSum), pushB = overlap * (wA/wSum);
+        if (pushA>0){ A.x -= nx*pushA; A.y -= ny*pushA; clampPerson(A); }
+        if (pushB>0){ B.x += nx*pushB; B.y += ny*pushB; clampPerson(B); }
+      }
+    }
+  }
+}
+function clampPerson(o){
+  /* keep a pushed body out of walls: outdoors that is the normal
+     building collider; indoors just the room bounds (building
+     coordinates are world-space and must not apply in a shop) */
+  if (inInterior){
+    var def = inInterior.def;
+    o.x = Math.max(22, Math.min(def.w-22, o.x));
+    o.y = Math.max(22, Math.min(def.h-22, o.y));
+  } else {
+    var cp = collideBuildings(o.x, o.y, o.r); o.x = cp.x; o.y = cp.y;
+  }
+}
 function updatePlayer(dt){
   if (player.dead) return;
   if (player.swT>0) player.swT = Math.max(0, player.swT-dt);   /* melee swing clock */
@@ -5162,6 +5233,9 @@ function loop(ts){
        every frame, after every car (player's included) has moved */
     updateCarKnock(dt);
     resolveCarCollisions(dt);
+    /* solid people: nobody walks through anybody (see
+       resolvePeopleCollisions) — after every ped has moved */
+    resolvePeopleCollisions();
     updateCopSpawning(dt);
     /* heat decay & wanted shrink while hidden */
     var copNear = false;
@@ -5261,6 +5335,7 @@ function loop(ts){
     }
   } else {
     if (interiorPed) { /* clerk idles behind counter */ }
+    resolvePeopleCollisions();   /* the clerk is solid indoors too */
     if (player.y>=inInterior.def.h-30 && Math.abs(player.x-inInterior.def.w/2)<40) exitInterior();
   }
   /* fx updates */
