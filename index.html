@@ -58,6 +58,20 @@
       #objText { display: inline-block; background: rgba(10,12,8,.52); border: 1px solid rgba(255,232,168,.22); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; line-height: 1.35; font-weight: 700; color: #ffe9a8; text-shadow: 0 1px 0 #000; }
       #toast { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 254px); left: 8px; max-width: min(62vw, 290px); font-size: 13.5px; line-height: 1.35; font-weight: 800; letter-spacing: .5px; color: #ffd83d; text-shadow: 0 1px 0 #000; background: rgba(10,12,8,.52); border: 1px solid rgba(255,216,61,.22); border-radius: 6px; padding: 5px 9px; opacity: 0; transition: opacity .3s; text-align: left; white-space: normal; pointer-events: none; }
       #toast:empty { background: none; border: none; padding: 0; }
+      /* Portrait only (David: landscape mode cancelled — it comes
+         back when the game ships as a store app). On a PHONE held
+         sideways this prompt covers the game and the world freezes
+         behind it; turn the phone upright and it lifts by itself.
+         The query needs a short viewport height AND a coarse
+         pointer, so desktop windows and tablets are never blocked —
+         only a phone in landscape trips it. */
+      #rotateHint { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(6,8,5,.94); text-align: center; padding: 20px; }
+      #rotateHint .rhIcon { font-size: 52px; margin-bottom: 12px; }
+      #rotateHint .rhTitle { font-size: 21px; font-weight: 900; letter-spacing: 2px; color: #ffe9a8; }
+      #rotateHint .rhSub { margin-top: 8px; font-size: 14.5px; line-height: 1.6; color: #cfd6c4; }
+      @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+        #rotateHint { display: flex; }
+      }
       #dmgFlash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(200,0,0,.45) 100%); opacity: 0; z-index: 6; }
 
       /* ---------- Full-screen map (mobile SA style) ---------- */
@@ -191,115 +205,12 @@
       #endBtn { min-height: 54px; padding: 10px 40px; font-size: 19px; font-weight: 900; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
       @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 274px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #stats { width: 152px; } #money { font-size: 20px; } #clock { font-size: 11.5px; padding: 3px 5px; } #heroNameBox { left: 124px; right: 170px; } #heroName { font-size: 10px; letter-spacing: 0; } #heroCredit { font-size: 9px; letter-spacing: .5px; } #heroSub { font-size: 9.5px; letter-spacing: 0; } }
       @media (max-width: 560px) { #navHud { top: calc(max(8px, env(safe-area-inset-top)) + 66px); font-size: 12px; padding: 4px 10px; } }
-
-      /* ---------- Orientation: portrait ⇄ landscape ---------- */
-      /* Both orientations are fully playable and the layout follows
-         the device automatically — no reload, no reset. These rules
-         key off ORIENTATION (not just width): portrait keeps the
-         stacked phone layout; landscape re-anchors every control to
-         the new edges and side safe areas (the notch moves to a
-         side), shrinks the top HUD so the short screen keeps its
-         play area, and sizes the pedals / dialogue / map to the
-         reduced height. JS mirrors this with body.landscape /
-         body.portrait and clears held inputs on a flip (see
-         resize()). margin:auto on the centred cards is the
-         safe-centring trick: they centre when they fit and scroll
-         from the top when they don't (short landscape screens). */
-      #startCard, .panelCard, #endCard { margin: auto; }
-      @media (orientation: portrait) {
-        #minimapWrap { left: max(8px, env(safe-area-inset-left)); }
-        #stats { right: max(10px, env(safe-area-inset-right)); }
-        #btnFire { right: max(20px, env(safe-area-inset-right)); }
-        #btnAct { right: max(26px, env(safe-area-inset-right)); }
-        #btnEnter { right: calc(98px + max(20px, env(safe-area-inset-right))); }
-        #btnWeap { right: calc(102px + max(20px, env(safe-area-inset-right))); }
-        #btnGas { right: max(18px, env(safe-area-inset-right)); }
-        #btnBrake { right: calc(94px + max(18px, env(safe-area-inset-right))); }
-        body.driving #btnEnter { right: calc(92px + max(20px, env(safe-area-inset-right))); }
-        #dlg { max-height: calc(100dvh - 20px); overflow-y: auto; }
-        .panelCard { max-height: calc(100dvh - 20px); }
-        #mapPanel { padding-left: calc(10px + env(safe-area-inset-left)); padding-right: calc(10px + env(safe-area-inset-right)); }
-      }
-      @media (orientation: landscape) {
-        /* top HUD goes compact: the screen is wide but SHORT, so
-           the minimap / stats shrink and the objective + toast move
-           up under them instead of eating the middle of the view */
-        #minimapWrap { width: 112px; left: max(8px, env(safe-area-inset-left)); top: max(6px, env(safe-area-inset-top)); }
-        #minimap { width: 92px; height: 92px; }
-        #sysBtns { flex-wrap: nowrap; gap: 4px; margin-top: 4px; }
-        .sysBtn { min-height: 32px; font-size: 13px; }
-        #stats { width: 172px; right: max(10px, env(safe-area-inset-right)); top: max(6px, env(safe-area-inset-top)); }
-        #money { font-size: 20px; }
-        #stars { font-size: 17px; min-height: 20px; }
-        #hpWrap { width: 140px; }
-        #weapBox { padding: 2px 6px; }
-        #clock { font-size: 12px; padding: 2px 6px; }
-        #heroNameBox { left: calc(max(8px, env(safe-area-inset-left)) + 122px); right: calc(max(10px, env(safe-area-inset-right)) + 182px); top: max(6px, env(safe-area-inset-top)); }
-        #heroName { font-size: 11px; letter-spacing: 1.5px; }
-        #heroCredit { font-size: 9.5px; }
-        #heroSub { font-size: 10px; }
-        #objBox { top: calc(max(6px, env(safe-area-inset-top)) + 140px); left: max(8px, env(safe-area-inset-left)); max-width: min(34vw, 250px); }
-        #objText { font-size: 11.5px; padding: 4px 7px; }
-        #toast { top: calc(max(6px, env(safe-area-inset-top)) + 198px); left: max(8px, env(safe-area-inset-left)); max-width: min(34vw, 250px); font-size: 12px; padding: 4px 7px; }
-        #navHud { top: calc(max(6px, env(safe-area-inset-top)) + 54px); font-size: 12px; padding: 4px 10px; }
-        /* touch cluster: smaller buttons, shifted clear of the
-           side notch; pedals sized to the short height but still
-           big thumb targets, in the same bottom-right cluster */
-        #btnFire { width: 74px; height: 74px; font-size: 15px; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
-        #btnAct { width: 56px; height: 56px; font-size: 13px; right: max(20px, env(safe-area-inset-right)); bottom: calc(102px + env(safe-area-inset-bottom)); }
-        #btnEnter { width: 56px; height: 56px; font-size: 13px; right: calc(86px + max(16px, env(safe-area-inset-right))); bottom: calc(80px + env(safe-area-inset-bottom)); }
-        #btnWeap { width: 56px; height: 56px; font-size: 13px; right: calc(96px + max(16px, env(safe-area-inset-right))); bottom: calc(16px + env(safe-area-inset-bottom)); }
-        #btnGas { width: 76px; height: 100px; font-size: 18px; right: max(14px, env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
-        #btnBrake { width: 68px; height: 88px; font-size: 16px; right: calc(84px + max(14px, env(safe-area-inset-right))); bottom: calc(14px + env(safe-area-inset-bottom)); }
-        body.driving #btnEnter { width: 64px; height: 64px; font-size: 15px; right: calc(84px + max(14px, env(safe-area-inset-right))); bottom: calc(112px + env(safe-area-inset-bottom)); }
-        #interactBtn { bottom: calc(136px + env(safe-area-inset-bottom)); }
-        /* dialogue becomes a wide, short sheet that can scroll
-           internally instead of covering the whole height */
-        #dlg { width: min(96vw, 780px); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 9px 14px 8px; max-height: calc(100dvh - 16px); overflow-y: auto; }
-        #dlgText { font-size: 15.5px; min-height: 34px; }
-        #dlgPortrait { width: 40px; height: 40px; font-size: 14px; }
-        .dlgChoice { min-height: 46px; padding: 9px 12px; font-size: 15px; }
-        /* full-screen map: tighter chrome so the map itself keeps
-           the height; side padding follows the notch */
-        #mapPanel { padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
-        #mapTitle { font-size: 16px; }
-        #mapClose { width: 38px; height: 38px; }
-        #mapInfo { font-size: 12.5px; margin-top: 6px; min-height: 18px; }
-        #mapBtns { margin-top: 6px; }
-        #mapBtns button { min-height: 40px; font-size: 14px; }
-        #mapLegend { margin-top: 6px; font-size: 11px; }
-        /* panels + start screen fit the short screen, scrolling
-           internally when they have to */
-        .panel { padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
-        .panelCard { width: min(94vw, 540px); max-height: calc(100dvh - 16px); padding: 14px 16px; }
-        #startScr { padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
-        #startCard { width: min(96vw, 620px); }
-        #startCard h1 { font-size: clamp(30px, 8vh, 46px); }
-        #startCard h1 .en { font-size: clamp(13px, 3.4vh, 18px); letter-spacing: 4px; }
-        #startCard p { font-size: 13.5px; line-height: 1.5; margin: 8px 0; }
-        #startCard .controls { font-size: 12.5px; line-height: 1.6; margin: 8px 0; padding: 8px 12px; }
-        #idBox { margin: 8px 0; padding: 10px 12px; }
-        #startBtn { min-height: 50px; font-size: 18px; padding: 10px 36px; }
-      }
-      @media (orientation: landscape) and (max-height: 430px) {
-        /* very short landscape screens (small phones): squeeze the
-           HUD and pedals one step further */
-        #minimap { width: 76px; height: 76px; }
-        #minimapWrap { width: 96px; }
-        .sysBtn { min-height: 28px; font-size: 12px; }
-        #objBox { top: calc(max(6px, env(safe-area-inset-top)) + 118px); }
-        #toast { top: calc(max(6px, env(safe-area-inset-top)) + 172px); }
-        #btnGas { height: 84px; }
-        #btnBrake { height: 74px; }
-        body.driving #btnEnter { bottom: calc(96px + env(safe-area-inset-bottom)); }
-        #interactBtn { bottom: calc(118px + env(safe-area-inset-bottom)); min-height: 46px; }
-        #dlgText { font-size: 14.5px; }
-      }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="dmgFlash"></div>
+    <div id="rotateHint"><div><div class="rhIcon">📱</div><div class="rhTitle" id="rhTitle">请把手机竖过来</div><div class="rhSub" id="rhSub">本游戏是竖屏的——转回竖屏就继续，进度不会丢。</div></div></div>
 
     <div id="hud" style="display:none">
       <div id="minimapWrap">
@@ -405,7 +316,7 @@
    ============================================================ */
 var cv = document.getElementById('game'), ctx = cv.getContext('2d');
 var W = 0, H = 0, DPR = 1;
-var dprCap = 1.5, forceResize = false, lastOrientation = null;
+var dprCap = 1.5, forceResize = false;
 function resize(){
   /* DPR capped (was 2): a full-screen canvas at DPR 2 on an iPhone
      holds ~45% more GPU backing-store memory for a look this chunky
@@ -427,59 +338,51 @@ function resize(){
   DPR = nd; W = nw; H = nh;
   cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  /* Orientation follows the device — portrait ⇄ landscape both
-     stay playable with NO reload and NO state reset: the canvas
-     simply takes the new size (above), game state lives in memory
-     and is never touched here, and every control is anchored in
-     CSS by orientation + safe-area insets, so the whole layout
-     (stick zone, pedals, buttons, HUD, dialogue, map) re-flows on
-     its own. On an actual FLIP — not a browser-chrome show/hide,
-     which keeps the same orientation — every held input is
-     cleared first: iOS can swallow the touchend of a finger that
-     was holding the gas / brake / stick through the rotation,
-     and without this the car would keep accelerating or steering
-     on its own afterwards. */
-  var ori = nw >= nh ? 'landscape' : 'portrait';
-  if (lastOrientation && ori !== lastOrientation) clearHeldInputs();
-  lastOrientation = ori;
-  if (document.body){
-    document.body.classList.toggle('landscape', ori==='landscape');
-    document.body.classList.toggle('portrait', ori!=='landscape');
-  }
 }
 window.addEventListener('resize', resize); resize();
-/* orientationchange fires BEFORE the new dimensions settle on
-   iOS — clear held inputs immediately (a pedal held through the
-   flip must not stick), then force-resize once the viewport has
-   caught up. screen.orientation covers Android / desktop Chrome;
-   visualViewport catches iOS URL-bar and split-view resizes that
-   never reach window.resize with new inner sizes. */
-window.addEventListener('orientationchange', function(){
-  clearHeldInputs();
-  setTimeout(function(){ forceResize = true; resize(); settleMapAfterFlip(); }, 60);
-  setTimeout(function(){ forceResize = true; resize(); settleMapAfterFlip(); }, 350);
-});
-if (window.screen && screen.orientation && screen.orientation.addEventListener){
-  screen.orientation.addEventListener('change', function(){
-    setTimeout(function(){ forceResize = true; resize(); settleMapAfterFlip(); }, 60);
-  });
+
+/* ---------------- Portrait only ----------------
+   Landscape mode is cancelled (David's call — it returns when the
+   game ships as a store app). The CSS above shows #rotateHint on a
+   phone held sideways; this gate is its other half: while that
+   prompt is up the world freezes, and every held input is released
+   the moment the phone tips over, so a car can never keep driving
+   on a stuck pedal or a wound-on wheel behind the prompt. The
+   check mirrors the CSS query exactly (landscape + short height +
+   coarse pointer), so desktop and tablet windows never trip it.
+   It polls on an interval as well as on resize, because some
+   browsers fire orientation changes without a usable resize. */
+var portraitBlock = false;
+function releaseAllInputs(){
+  if (typeof joy!=='undefined' && joy){ joy.active = false; joy.dx = 0; joy.dy = 0; }
+  if (typeof hideStick==='function') hideStick();
+  pedalHeld = false; brakeHeld = false; fireHeld = false; touchFire = false;
+  var g = document.getElementById('btnGas'); if (g) g.classList.remove('on');
+  var b = document.getElementById('btnBrake'); if (b) b.classList.remove('on');
+  if (typeof keys!=='undefined' && keys){ for (var k in keys) keys[k] = false; }
+  if (typeof player!=='undefined' && player && player.inCar){ player.inCar._steer = 0; player.inCar._thr = 0; }
 }
-if (window.visualViewport){
-  window.visualViewport.addEventListener('resize', function(){ resize(); });
+function checkPortrait(){
+  var blocked = false;
+  try {
+    blocked = window.innerWidth > window.innerHeight && window.innerHeight <= 540 &&
+      !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  } catch(e){ blocked = false; }
+  if (blocked === portraitBlock) return;
+  portraitBlock = blocked;
+  if (blocked) releaseAllInputs();
 }
-function settleMapAfterFlip(){
-  if (typeof mapOpen!=='undefined' && mapOpen && typeof sizeBigMap==='function'){
-    sizeBigMap();
-    if (typeof drawBigMap==='function') drawBigMap();
-  }
-}
+window.addEventListener('resize', checkPortrait);
+window.addEventListener('orientationchange', checkPortrait);
+setInterval(checkPortrait, 600);
+checkPortrait();
 
 /* ---------------- i18n ---------------- */
 var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>🚗 Driving: once you\u2019re in a car every other button hides — the stick steers LEFT / RIGHT only. Two pedals sit bottom-right: hold the GAS pedal to go, hold the BRAKE pedal to brake \u2014 and keep holding BRAKE once stopped to reverse. Only the EXIT button stays.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload · in a car: A/D steer, W gas, S brake / reverse<br>✈️ Planes wait on both airstrips — hold the gas on the runway to take off, ease off to land. The desert tank crushes cars.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.<br>🔄 Portrait and landscape both work — rotate your phone any time: the layout switches by itself, no reload, no progress lost.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：上车后其他按钮全部隐藏——摇杆只管左右方向；右下角两个踏板：按住「油门」前进，按住「刹车」刹车，停稳后继续按住「刹车」就倒车。只留一个「下车」按钮。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹 · 开车时 A/D 转向、W 油门、S 刹车/倒车<br>✈️ 两个机场都有飞机——在跑道上按住油门加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。<br>🔄 横屏竖屏都能玩：随时旋转手机，布局自动切换，不重载、不丢进度。'},
+  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>🚗 Driving: once you\u2019re in a car every other button hides — the stick steers LEFT / RIGHT only. Two pedals sit bottom-right: hold the GAS pedal to go, hold the BRAKE pedal to brake \u2014 and keep holding BRAKE once stopped to reverse. Only the EXIT button stays. Stopped or crawling? Push the stick left or right and the car pivots on the spot \u2014 no wide loops.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload · in a car: A/D steer, W gas, S brake / reverse<br>✈️ Planes wait on both airstrips — hold the gas on the runway to take off, ease off to land. The desert tank crushes cars.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：上车后其他按钮全部隐藏——摇杆只管左右方向；右下角两个踏板：按住「油门」前进，按住「刹车」刹车，停稳后继续按住「刹车」就倒车。只留一个「下车」按钮。停住或慢速时把摇杆推向左/右，车会原地转圈，不用绕大圈。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹 · 开车时 A/D 转向、W 油门、S 刹车/倒车<br>✈️ 两个机场都有飞机——在跑道上按住油门加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。'},
   health:{en:'HEALTH',zh:'生命'},
   tapNext:{en:'tap to continue ▸',zh:'点一下继续 ▸'},
   chooseHint:{en:'choose a response ▾',zh:'选择一句回应 ▾'},
@@ -1105,23 +1008,6 @@ function hideStick(){
   stickEl.classList.remove('on');
   knobEl.style.transform = '';
 }
-/* Is this screen point inside a HUD block the stick must never
-   summon over (minimap + system buttons, objective, toast, nav
-   pill, title, stats)? Measured from the elements' REAL rects,
-   so the exclusion follows the layout in BOTH orientations —
-   the old fixed 302×292 corner was sized for portrait and would
-   have blocked most of the left half of a short landscape
-   screen, where the HUD is far smaller. */
-function touchInHudBlock(x, y){
-  var ids = ['minimapWrap','objBox','toast','navHud','heroNameBox','stats'];
-  for (var i=0;i<ids.length;i++){
-    var el = document.getElementById(ids[i]);
-    if (!el || el.style.display==='none') continue;
-    var r = el.getBoundingClientRect();
-    if (r.width>0 && r.height>0 && x>=r.left-6 && x<=r.right+6 && y>=r.top-6 && y<=r.bottom+6) return true;
-  }
-  return false;
-}
 cv.addEventListener('touchstart', function(e){
   if (joy.active || !gameOn || paused) return;
   if (typeof dlgOpen!=='undefined' && dlgOpen) return;
@@ -1129,7 +1015,7 @@ cv.addEventListener('touchstart', function(e){
   for (var i=0;i<e.changedTouches.length;i++){
     var t = e.changedTouches[i];
     if (t.clientX >= window.innerWidth/2) continue;          /* left half only */
-    if (touchInHudBlock(t.clientX, t.clientY)) continue;     /* HUD blocks, either orientation */
+    if (t.clientX < 302 && t.clientY < 292) continue;        /* HUD block: minimap/buttons/objective/toast */
     e.preventDefault(); initAudio();
     joy.id = t.identifier; joy.active = true;
     showStickAt(t.clientX, t.clientY);
@@ -1140,38 +1026,12 @@ cv.addEventListener('touchstart', function(e){
 window.addEventListener('touchmove', function(e){ if (!joy.active) return; for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id) stickPos(e.changedTouches[i]); } }, {passive:true});
 window.addEventListener('touchend', function(e){ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; hideStick(); } } });
 window.addEventListener('touchcancel', function(e){ for (var i=0;i<e.changedTouches.length;i++){ if (e.changedTouches[i].identifier===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; hideStick(); } } });
-/* Release EVERY held touch input at once: floating stick, GAS
-   pedal, BRAKE pedal and the FIRE button, plus their lit-up
-   classes. Called on any orientation flip (resize() detects it,
-   orientationchange fires it early), on window blur and when the
-   page is backgrounded — all moments where the matching touchend
-   can be swallowed by the browser, which is exactly how a pedal
-   or the stick used to stick down. Game state (position, money,
-   mission, save) is never touched here — only live fingers. */
-function clearHeldInputs(){
-  if (typeof joy!=='undefined' && joy){ joy.active = false; joy.dx = 0; joy.dy = 0; joy.id = null; }
-  if (typeof hideStick==='function') hideStick();
-  pedalHeld = false; brakeHeld = false;
-  touchFire = false;
-  if (typeof mouse==='undefined' || !mouse.down) fireHeld = false;
-  var g = document.getElementById('btnGas'); if (g) g.classList.remove('on');
-  var b = document.getElementById('btnBrake'); if (b) b.classList.remove('on');
-  if ('ontouchstart' in window){ for (var k in keys) keys[k] = false; }
-}
-window.addEventListener('blur', clearHeldInputs);
-document.addEventListener('visibilitychange', function(){ if (document.hidden) clearHeldInputs(); });
 function bindBtn(id, down, up){
   var el = document.getElementById(id);
   el.addEventListener('touchstart', function(e){ e.preventDefault(); initAudio(); down(); }, {passive:false});
   el.addEventListener('touchend', function(e){ e.preventDefault(); if (up) up(); }, {passive:false});
-  /* touchcancel / mouseleave: the release paths a rotation (or a
-     finger sliding off the pedal) actually takes — without them
-     the pedal stayed held after the finger was gone. */
-  el.addEventListener('touchcancel', function(){ if (up) up(); }, {passive:true});
   el.addEventListener('mousedown', function(e){ e.preventDefault(); initAudio(); down(); });
   el.addEventListener('mouseup', function(){ if (up) up(); });
-  el.addEventListener('mouseleave', function(){ if (up) up(); });
-  el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 }
 bindBtn('btnFire', function(){ touchFire = true; fireHeld = true; }, function(){ touchFire = false; fireHeld = false; });
 bindBtn('btnEnter', function(){ doEnterCar(); });
@@ -3357,12 +3217,38 @@ function updatePlayer(dt){
        · LESS DRAG — rolling drag 0.45/s and coasting drag 0.55/s
          stay from the feel pass: lift off the pedal and the car
          rolls out smoothly instead of braking itself.
+       · PIVOT STEERING (David: "turning takes a huge loop — I want
+         to spin on the spot"): steering authority used to be
+         proportional to speed and ZERO at a standstill, so the
+         only way to change heading was to drive a wide arc. Now:
+         – at a crawl or standstill (|spd| under ~55) the car
+           PIVOTS — full stick swings the nose around in place at
+           up to ~2.6 rad/s, no throttle needed, like a tank turn.
+           The pivot eases in below 55 speed and is fully gone by
+           ~95, so it can never twitch the car at road pace;
+         – the rolling turn rate is much stronger at low and mid
+           speeds (authority reaches full by ~40 speed, base rate
+           up across the board), so normal corners take a fraction
+           of the old radius — no more looping around the block;
+         – at high speed the rate is progressively damped toward
+           ~55% and the wheel itself winds on slower, so flat-out
+           the car tracks straight and calm instead of darting —
+           authority is deliberately NOT raised up there.
+         The tank already turns like this in real life, so it just
+         gets the strongest pivot; the plane is excluded (it steers
+         with its rudder on the runway and banks in the air — a
+         ground pivot would look wrong and isn't needed).
        The smoothed values live on the car and are reset on entry
        (doEnterCar), so no car ever starts with a wound-on wheel. */
     if (typeof c._steer!=='number') c._steer = 0;
     if (typeof c._thr!=='number') c._thr = 0;
     var steerTgt = Math.abs(mv.x)<0.08 ? 0 : Math.max(-1, Math.min(1, mv.x));
-    var steerRate = Math.abs(steerTgt)>Math.abs(c._steer) ? 10 : 14;
+    /* The wheel winds on slower the faster you're going (10/s in
+       town, ~5.5/s at top speed) so a full-lock swipe at speed
+       can't snap the car sideways; recentring stays quick (14/s)
+       at every speed so you can always catch it. */
+    var spdNow01 = Math.min(1, Math.abs(c.spd)/((VTYPES[c.vtype]||VTYPES.sedan).max||330));
+    var steerRate = Math.abs(steerTgt)>Math.abs(c._steer) ? (10 - 4.5*spdNow01*spdNow01) : 14;
     c._steer += (steerTgt - c._steer) * Math.min(1, dt*steerRate);
     if (Math.abs(c._steer)<0.002 && steerTgt===0) c._steer = 0;
     var thrTgt = 0;
@@ -3379,10 +3265,32 @@ function updatePlayer(dt){
     if (!accel) c.spd -= c.spd*0.55*dt;
     c.spd = Math.max(-VT.max*0.38, Math.min(VT.max, c.spd));
     if (!accel && Math.abs(c.spd)<4) c.spd = 0;
-    var steerBase = c.vtype==='moto' ? 3.0 : (c.vtype==='truck'||c.vtype==='bus'||c.vtype==='tank') ? 1.65 : c.vtype==='plane' ? 1.25 : 2.55;
+    var steerBase = c.vtype==='moto' ? 3.6 : (c.vtype==='truck'||c.vtype==='bus') ? 2.3 : c.vtype==='tank' ? 2.0 : c.vtype==='plane' ? 1.25 : 3.2;
     var spdAbs = Math.abs(c.spd);
-    var steerAuthority = Math.min(1, spdAbs/75) * (1 - 0.30*Math.min(1, spdAbs/(VT.max||330)));
+    /* Rolling steering: full authority by ~40 speed (was ramping to
+       75 and peaking weaker), then a progressive high-speed damper
+       down to ~55% at top speed so the car stays planted flat-out.
+       (Old peak authority was ~1.0×2.55 ≈ 2.55 rad/s at 75 speed
+       fading to ~1.78 at top speed; the new curve is ~3.2 through
+       town speeds — roughly half the old turning radius — and ~1.76
+       at top speed, the same calm as before.) */
+    var spd01 = Math.min(1, spdAbs/(VT.max||330));
+    var steerAuthority = Math.min(1, spdAbs/40) * (1 - 0.45*spd01*spd01);
     var steer = c._steer * steerBase * (c.spd>=0?1:-1) * steerAuthority;
+    /* Pivot: at a standstill or crawl the car rotates in place.
+       Full strength under 55 speed, easing out to zero by 95.
+       Direction follows the stick alone while parked (push right,
+       nose swings right); once rolling backwards past the crawl
+       band the normal reversed-steering above takes over, and the
+       two never stack — the pivot weight is zero by then. */
+    if (c.vtype!=='plane'){
+      var pivotBase = c.vtype==='moto' ? 2.9 : c.vtype==='tank' ? 2.7 : (c.vtype==='truck'||c.vtype==='bus') ? 1.9 : 2.6;
+      var pivotW = Math.max(0, Math.min(1, (95-spdAbs)/40));
+      if (pivotW>0 && Math.abs(c._steer)>0.05){
+        var pivotDir = c.spd < -8 ? -1 : 1;
+        steer += c._steer * pivotBase * pivotW * pivotDir;
+      }
+    }
     c.a += steer*dt;
     /* --- flight: a plane lifts off past ~175 speed, glides back down when slow --- */
     var airborne = false;
@@ -4527,8 +4435,8 @@ function loop(ts){
      paused or in dialogue the world behind the panel is static
      (updates are paused too), so re-rendering it 60×/s is pure
      GPU heat: 20 fps is indistinguishable behind a panel. */
-  if (!mapOpen && (!(paused || dlgOpen) || frameNo % 3 === 0)) render();
-  if (paused || dlgOpen) return;
+  if (!mapOpen && (!(paused || dlgOpen || portraitBlock) || frameNo % 3 === 0)) render();
+  if (paused || dlgOpen || portraitBlock) return;   /* portraitBlock: phone held sideways — world frozen behind the rotate prompt */
   var prevTod = timeOfDay;
   timeOfDay = (timeOfDay + dt/300) % 1;
   if (timeOfDay < prevTod) dayCount++;   /* crossed midnight */
@@ -4917,6 +4825,8 @@ function applyLang(){
   document.getElementById('stIntro').textContent = T('intro');
   document.getElementById('stControls').innerHTML = T('controls');
   document.getElementById('hpLabel').textContent = T('health');
+  document.getElementById('rhTitle').textContent = lang==='zh' ? '请把手机竖过来' : 'ROTATE YOUR PHONE';
+  document.getElementById('rhSub').textContent = lang==='zh' ? '本游戏是竖屏的——转回竖屏就继续，进度不会丢。' : 'This game plays in portrait — turn your phone upright to keep playing. Nothing is lost.';
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
