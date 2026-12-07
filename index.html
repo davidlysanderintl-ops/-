@@ -519,6 +519,42 @@ function startSirenNodes(){
   sirenOsc.connect(sirenGain); sirenGain.connect(masterGain); sirenOsc.start();
 }
 
+/* ---------------- Haptics (vibration feedback) ----------------
+   Every interaction buzzes (David): a light tap for buttons, the
+   joystick, the pedals, dialogue and map taps; a stronger kick for
+   shooting and for taking a hit. Uses the standard
+   navigator.vibrate API, capability-checked once up front and
+   wrapped in try/catch — on devices/browsers without it (iPhone
+   Safari exposes no web vibration API at all) every call is a
+   silent no-op, never an error. A shared clock throttles repeats
+   so automatic fire can't merge into one endless buzz. */
+var vibCapable = (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function');
+var vibLast = 0;
+function buzz(pattern, minGap){
+  if (!vibCapable) return;
+  var now = performance.now();
+  if (now - vibLast < (minGap || 45)) return;
+  vibLast = now;
+  try { navigator.vibrate(pattern); } catch(e){}
+}
+function buzzTap(){ buzz(12, 45); }              /* light: buttons, joystick, pedals, dialogue, pickups, map */
+function buzzShot(){ buzz(18, 85); }             /* a shot / swing / throw — throttled for automatics */
+function buzzHit(){ buzz([30, 40, 30], 200); }   /* taking a hit: noticeably stronger */
+/* Every clickable control in the game (system row, action buttons,
+   pedals, shop items, weapon wheel, dialogue choices, panels, map
+   panel buttons, start screen) is a real <button>, so ONE
+   delegated capture-phase pointerdown gives every button tap its
+   buzz without touching each individual handler. Non-button
+   interactions (joystick, shooting, pickups, the big map canvas)
+   buzz at their own call sites below. */
+document.addEventListener('pointerdown', function(e){
+  var t = e.target;
+  while (t && t !== document.body){
+    if (t.tagName === 'BUTTON'){ buzzTap(); return; }
+    t = t.parentElement || t.parentNode;
+  }
+}, true);
+
 /* ---------------- Weapons ---------------- */
 var WEAPONS = [
   {id:'fist',    icon:'👊', name:{en:'Fists',zh:'拳头'},       dmg:14, rate:0.34, range:52,  spread:0,    pellets:1, auto:false, mag:1e9, price:0,   sfx:'punch', melee:true},
@@ -720,6 +756,30 @@ buildings.forEach(function(b){
 runways.forEach(function(rw){
   POIS.push({icon:'✈️', color:'#7da2ff', cat:{en:'Airstrip · planes wait here', zh:'机场 · 有飞机'}, name:rw.name, ix:rw.x+rw.w/2, iy:rw.y+rw.h/2, nx:rw.x+rw.w/2, ny:rw.y+rw.h/2});
 });
+/* Dynamic map markers (David): the mission ★ and Victoria's ♥
+   were drawn on the map as bare glyphs — no badge plate under
+   them like the shop icons have, and tapping them did nothing.
+   They now live in these two PERSISTENT POI-shaped objects whose
+   positions refresh from the live mission marker / girlfriend ped
+   on every map draw and tap test, so they flow through the exact
+   same badge drawing, tap selection, info line (name · kind ·
+   distance) and 🧭 Navigate Here routing as every shop. Object
+   identity is stable, so selectedPoi / waypoint.poi comparisons
+   keep working while the targets move. */
+var missionPoi = {icon:'★', color:'#ffd83d', dyn:true, name:{en:'Mission Objective', zh:'任务目标'}, cat:{en:'Story mission · go here next', zh:'主线任务 · 下一个目标'}, ix:0, iy:0, nx:0, ny:0};
+var gfPoi = {icon:'♥', color:'#ff7dab', dyn:true, name:{en:'Victoria Hayes', zh:'维多利亚·海斯'}, cat:{en:'Girlfriend', zh:'女朋友'}, ix:0, iy:0, nx:0, ny:0};
+function activeDynPois(){
+  var out = [];
+  var t = (mission && mission.marker) ? mission.marker : (dating && dating.active ? dating.active.marker : null);
+  if (t){
+    if (mission && mission.marker){ missionPoi.name = {en:'Mission Objective', zh:'任务目标'}; missionPoi.cat = {en:'Story mission · go here next', zh:'主线任务 · 下一个目标'}; }
+    else { missionPoi.name = {en:'Date Spot', zh:'约会地点'}; missionPoi.cat = {en:'Date with Victoria', zh:'和维多利亚约会'}; }
+    missionPoi.ix = t.x; missionPoi.iy = t.y; missionPoi.nx = t.x; missionPoi.ny = t.y;
+    out.push(missionPoi);
+  }
+  if (gfPed && !gfPed.dead){ gfPoi.ix = gfPed.x; gfPoi.iy = gfPed.y; gfPoi.nx = gfPed.x; gfPoi.ny = gfPed.y; out.push(gfPoi); }
+  return out;
+}
 
 function isRoad(x,y){
   for (var i=0;i<ROADL.length;i++){ if (Math.abs(x-ROADL[i])<ROADW/2) return true; if (Math.abs(y-ROADL[i])<ROADW/2) return true; }
@@ -1018,6 +1078,7 @@ cv.addEventListener('touchstart', function(e){
     if (t.clientX < 302 && t.clientY < 292) continue;        /* HUD block: minimap/buttons/objective/toast */
     e.preventDefault(); initAudio();
     joy.id = t.identifier; joy.active = true;
+    buzzTap();   /* joystick summoned under the finger */
     showStickAt(t.clientX, t.clientY);
     stickPos(t);
     break;
@@ -1183,7 +1244,7 @@ function playerShoot(dt){
   if (player.reloadT>0){ player.reloadT -= dt; if (player.reloadT<=0) finishReload(); return; }
   if (!fireHeld || player.fireCd>0 || player.inCar || inInterior) return;
   if (w.melee){
-    player.fireCd = w.rate; sfx('punch');
+    player.fireCd = w.rate; sfx('punch'); buzzShot();
     var hit = null, hd = w.range+14;
     peds.forEach(function(p){ if (!p.dead){ var d = Math.hypot(p.x-player.x,p.y-player.y); if (d<hd){ hd=d; hit=p; } } });
     var px = player.x+Math.cos(player.a)*30, py = player.y+Math.sin(player.a)*30;
@@ -1206,7 +1267,7 @@ function playerShoot(dt){
     }
     player.a = ang2;
     pushProjectile({x:player.x, y:player.y, sx:player.x, sy:player.y, tx:player.x+Math.cos(ang2)*dist, ty:player.y+Math.sin(ang2)*dist, t:0, dur: w.thrown==='rocket' ? Math.max(0.18, dist/760) : Math.max(0.25, dist/430), kind:w.thrown, dmg:w.dmg});
-    sfx('throw');
+    sfx('throw'); buzzShot();
     crimeWitness(player.x, player.y, 0.7);
     return;
   }
@@ -1221,7 +1282,7 @@ function playerShoot(dt){
   }
   player.fireCd = w.rate;
   player.mag[player.weapon] = mag-1;
-  sfx(w.sfx);
+  sfx(w.sfx); buzzShot();
   var mx = player.x+Math.cos(player.a)*20, my = player.y+Math.sin(player.a)*20;
   addPart(mx, my, Math.cos(player.a)*30, Math.sin(player.a)*30, 0.06, '#ffdf6b', 5);
   var lastEp = null;
@@ -1374,6 +1435,7 @@ var PLAYER_DMG_MUL = 0.30;
 function damagePlayer(dmg, sx, sy){
   if (player.dead || inInterior) return;
   dmg *= PLAYER_DMG_MUL;
+  buzzHit();   /* taking a hit kicks harder than a tap */
   if (player.inCar){ damageCar(player.inCar, dmg, null); return; }
   player.hp -= dmg;
   bloodBurst(player.x, player.y, 6, dmg>30);
@@ -1478,12 +1540,12 @@ function doEnterCar(){
     player.inCar = null; c._steer = 0; c._thr = 0;
     player.x = c.x + Math.cos(c.a+Math.PI/2)*34; player.y = c.y + Math.sin(c.a+Math.PI/2)*34;
     var pos = collideBuildings(player.x, player.y, player.r); player.x = pos.x; player.y = pos.y;
-    sfx('door'); return;
+    buzzTap(); sfx('door'); return;
   }
   var best = null, bd = 78;
   cars.forEach(function(c){ if (!c.dead){ var d = Math.hypot(c.x-player.x, c.y-player.y); if (d<bd){ bd = d; best = c; } } });
   if (best){
-    player.inCar = best; best.traffic = false; best.spd = 0; best._steer = 0; best._thr = 0; sfx('door');
+    player.inCar = best; best.traffic = false; best.spd = 0; best._steer = 0; best._thr = 0; buzzTap(); sfx('door');
     var vtName = TL((VTYPES[best.vtype]||VTYPES.sedan).name);
     if (best.vtype==='plane') toast('✈ ' + vtName + TL({en:' — hold the GAS pedal on the runway; past takeoff speed she climbs on her own', zh:' —— 在跑道上按住油门加速，速度够了自己就飞起来'}), '#7da2ff');
     else if (best.vtype==='tank') toast('🛡 ' + vtName + TL({en:' — it crushes cars. Slowly.', zh:' —— 能碾压车辆。就是慢。'}), '#ffb02e');
@@ -1830,6 +1892,7 @@ function chooseOption(c){
 }
 function advanceDlg(fromChoice){
   if (!dlgOpen) return;
+  buzzTap();   /* dialogue taps buzz too (choice buttons also buzz via the global button listener; the shared throttle merges the two) */
   if (!fromChoice && Date.now()-dlgChoiceLock<400) return;   /* the tap that picked a choice must not skip a line */
   if (dlgTimer){ finishLine(); return; }                     /* first tap completes the typewriter */
   if (dlgChoosing) return;                                   /* must pick a response */
@@ -3338,12 +3401,12 @@ function updatePlayer(dt){
     if (dr.type==='medkit'){
       if (player.hp>=player.maxHp) continue; /* leave it on the ground while health is full */
       player.hp = Math.min(player.maxHp, player.hp+35);
-      sfx('eat'); toast(T('healFromFood').replace('%s', 35), '#ff8a8a');
+      sfx('eat'); buzzTap(); toast(T('healFromFood').replace('%s', 35), '#ff8a8a');
       drops.splice(di,1);
     } else if (dr.type==='ammo'){
       player.ammo[dr.wid] = (player.ammo[dr.wid]||0)+dr.amt;
       toast('+'+dr.amt+' '+TL({en:'rounds · ',zh:'发子弹 · '})+TL(WById(dr.wid).name), '#ffb02e');
-      sfx('buy'); drops.splice(di,1);
+      sfx('buy'); buzzTap(); drops.splice(di,1);
     } else if (dr.type==='weapon'){
       var dw = WById(dr.wid);
       if (!player.owned[dr.wid]){
@@ -3358,9 +3421,9 @@ function updatePlayer(dt){
         player.ammo[dr.wid] = (player.ammo[dr.wid]||0)+dw.mag*2;
         toast('+'+(dw.mag*2)+' '+TL({en:'rounds · ',zh:'发子弹 · '})+TL(dw.name), '#ffe9a8');
       }
-      sfx('buy'); drops.splice(di,1);
+      sfx('buy'); buzzTap(); drops.splice(di,1);
     } else { /* money */
-      player.money += dr.amt; sfx('cash'); toast('+$'+dr.amt, '#7dd069'); drops.splice(di,1);
+      player.money += dr.amt; sfx('cash'); buzzTap(); toast('+$'+dr.amt, '#7dd069'); drops.splice(di,1);
     }
   }
   refreshInteractBtn();
@@ -3995,10 +4058,20 @@ function drawMinimap(){
     if (p.kind==='cop'){ mm.fillStyle = '#7da2ff'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
     else if (p.kind==='balla'){ mm.fillStyle = '#d68ae0'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
     else if (p.kind==='grove'||p.kind==='sweet'){ mm.fillStyle = '#69d66f'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
-    else if (p.kind==='gf'){ mm.fillStyle = '#ff7dab'; mm.font = '10px sans-serif'; mm.textAlign = 'center'; mm.fillText('♥', MX(p.x), MY(p.y)+3); }
+    else if (p.kind==='gf'){ var gx = MX(p.x), gy = MY(p.y);
+      /* same badge plate as the shop dots: dark disc + pink ring under the heart */
+      mm.beginPath(); mm.arc(gx, gy, 7.5, 0, 6.29); mm.fillStyle = 'rgba(0,0,0,0.55)'; mm.fill();
+      mm.lineWidth = 1.5; mm.strokeStyle = '#ff7dab'; mm.stroke();
+      mm.fillStyle = '#ff7dab'; mm.font = '9px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText('♥', gx, gy+0.5); mm.textBaseline = 'alphabetic'; }
   });
   var mk = (mission && mission.marker) ? mission.marker : (dating && dating.active ? dating.active.marker : null);
-  if (mk && Math.floor(perfNow/400)%2===0){ mm.fillStyle = '#ffd83d'; mm.beginPath(); mm.arc(Math.max(6, Math.min(230, MX(mk.x))), Math.max(6, Math.min(230, MY(mk.y))), 5, 0, 6.29); mm.fill(); }
+  if (mk && Math.floor(perfNow/400)%2===0){
+    /* mission ★ on the same badge plate as the shop dots, not a bare dot */
+    var mkx = Math.max(8, Math.min(228, MX(mk.x))), mky = Math.max(8, Math.min(228, MY(mk.y)));
+    mm.beginPath(); mm.arc(mkx, mky, 7.5, 0, 6.29); mm.fillStyle = 'rgba(0,0,0,0.55)'; mm.fill();
+    mm.lineWidth = 1.5; mm.strokeStyle = '#ffd83d'; mm.stroke();
+    mm.fillStyle = '#ffd83d'; mm.font = '9px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText('★', mkx, mky+0.5); mm.textBaseline = 'alphabetic';
+  }
   /* navigation route + waypoint on the radar */
   if (waypoint){
     if (navRoute && navRoute.length>1){
@@ -4101,9 +4174,11 @@ function routeDistance(){
   return Math.round(d);
 }
 function poiAtScreen(px, py){
-  /* nearest place icon within tap range of a big-map tap, or null */
+  /* nearest place icon within tap range of a big-map tap, or null —
+     shops / safehouse / airstrips PLUS the mission ★ and Victoria's
+     ♥, which are tappable exactly like the rest */
   var best = null, bd = 30;
-  POIS.forEach(function(poi){
+  POIS.concat(activeDynPois()).forEach(function(poi){
     var d = Math.hypot(mX(poi.ix)-px, mY(poi.iy)-py);
     if (d<bd){ bd = d; best = poi; }
   });
@@ -4129,6 +4204,7 @@ function clearWaypoint(silent){
 function updateMapInfo(){
   var el = document.getElementById('mapInfo');
   if (!el) return;
+  if (selectedPoi && selectedPoi.dyn) activeDynPois();   /* Victoria / the objective move — refresh before measuring distance */
   if (selectedPoi){
     var pd = Math.round(Math.hypot(player.x-selectedPoi.nx, player.y-selectedPoi.ny));
     var pNav = waypoint && waypoint.poi===selectedPoi;
@@ -4165,6 +4241,36 @@ function zoomMap(f, px, py){
   mapView.scale = Math.max(mapMinScale(), Math.min(0.6, mapView.scale*f));
   if (anchor){ mapView.cx = anchor.x - (px-mapW/2)/mapView.scale; mapView.cy = anchor.y - (py-mapH/2)/mapView.scale; }
   drawBigMap();
+}
+/* One tappable map badge: dark label plate (底板) under the glyph,
+   a coloured ring in the marker's own colour, the glyph centred on
+   top, and — when selected — a name plate above it. Shops, the
+   mission ★ and Victoria's ♥ all draw through this, so they look
+   and behave identically. */
+function drawMapBadge(c, poi){
+  var px = mX(poi.ix), py = mY(poi.iy);
+  if (px<-26 || px>mapW+26 || py<-60 || py>mapH+26) return;
+  var isNav = waypoint && waypoint.poi===poi;
+  var isSel = selectedPoi===poi;
+  var rr = (isSel || isNav) ? 14 : 11;
+  c.beginPath(); c.arc(px, py, rr, 0, 6.29);
+  c.fillStyle = 'rgba(8,10,6,0.82)'; c.fill();
+  c.lineWidth = (isSel || isNav) ? 3 : 2; c.strokeStyle = isNav ? '#ff3c5a' : poi.color; c.stroke();
+  c.fillStyle = poi.color;
+  c.font = ((isSel || isNav) ? 14 : 12) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(poi.icon, px, py+1);
+  c.textBaseline = 'alphabetic';
+  if (isSel){
+    var nm = poi.icon + ' ' + TL(poi.name);
+    c.font = 'bold 13px sans-serif';
+    var tw = c.measureText(nm).width;
+    var lx = Math.max(6, Math.min(mapW-tw-24, px-tw/2-12)), ly = Math.max(6, py-54);
+    c.fillStyle = 'rgba(8,10,6,0.9)'; c.fillRect(lx, ly, tw+24, 25);
+    c.strokeStyle = poi.color; c.lineWidth = 1.5; c.strokeRect(lx, ly, tw+24, 25);
+    c.fillStyle = '#ffe9a8'; c.textAlign = 'left';
+    c.fillText(nm, lx+12, ly+17);
+    c.textAlign = 'center';
+  }
 }
 function drawBigMap(){
   if (!mapW || !mapH) return;
@@ -4222,45 +4328,13 @@ function drawBigMap(){
     c.stroke();
     c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke();
   }
-  /* mission / date marker */
-  var mk2 = (mission && mission.marker) ? mission.marker : (dating && dating.active ? dating.active.marker : null);
-  if (mk2){
-    c.fillStyle = '#ffd83d'; c.font = '20px sans-serif'; c.textAlign = 'center';
-    c.fillText('★', mX(mk2.x), mY(mk2.y)+7);
-    c.strokeStyle = '#ffd83d'; c.lineWidth = 2;
-    c.beginPath(); c.arc(mX(mk2.x), mY(mk2.y), 13, 0, 6.29); c.stroke();
-  }
-  if (gfPed && !gfPed.dead){
-    c.fillStyle = '#ff7dab'; c.font = '15px sans-serif'; c.textAlign = 'center';
-    c.fillText('♥', mX(gfPed.x), mY(gfPed.y)+5);
-  }
   /* place icons: every enterable shop, safehouse and airstrip gets
-     a tappable badge. The selected place also gets its name in a
-     label above the badge; the place you're navigating to rings red. */
-  POIS.forEach(function(poi){
-    var px = mX(poi.ix), py = mY(poi.iy);
-    if (px<-26 || px>mapW+26 || py<-60 || py>mapH+26) return;
-    var isNav = waypoint && waypoint.poi===poi;
-    var isSel = selectedPoi===poi;
-    var rr = (isSel || isNav) ? 14 : 11;
-    c.beginPath(); c.arc(px, py, rr, 0, 6.29);
-    c.fillStyle = 'rgba(8,10,6,0.82)'; c.fill();
-    c.lineWidth = (isSel || isNav) ? 3 : 2; c.strokeStyle = isNav ? '#ff3c5a' : poi.color; c.stroke();
-    c.font = ((isSel || isNav) ? 14 : 12) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(poi.icon, px, py+1);
-    c.textBaseline = 'alphabetic';
-    if (isSel){
-      var nm = poi.icon + ' ' + TL(poi.name);
-      c.font = 'bold 13px sans-serif';
-      var tw = c.measureText(nm).width;
-      var lx = Math.max(6, Math.min(mapW-tw-24, px-tw/2-12)), ly = Math.max(6, py-54);
-      c.fillStyle = 'rgba(8,10,6,0.9)'; c.fillRect(lx, ly, tw+24, 25);
-      c.strokeStyle = poi.color; c.lineWidth = 1.5; c.strokeRect(lx, ly, tw+24, 25);
-      c.fillStyle = '#ffe9a8'; c.textAlign = 'left';
-      c.fillText(nm, lx+12, ly+17);
-      c.textAlign = 'center';
-    }
-  });
+     a tappable badge — and so do the mission ★ and Victoria's ♥
+     (drawn last, on top). The selected marker also gets its name
+     in a label plate above the badge; the one you're navigating
+     to rings red. */
+  POIS.forEach(function(poi){ drawMapBadge(c, poi); });
+  activeDynPois().forEach(function(poi){ drawMapBadge(c, poi); });
   /* waypoint pin */
   if (waypoint){
     var wx = mX(waypoint.x), wy = mY(waypoint.y);
@@ -4294,7 +4368,7 @@ function closeMap(){
 }
 document.getElementById('mapClose').onclick = function(){ closeMap(); };
 document.getElementById('mapBtn').onclick = function(){ openMap(); };
-document.getElementById('minimap').addEventListener('click', function(){ openMap(); });
+document.getElementById('minimap').addEventListener('click', function(){ buzzTap(); openMap(); });
 document.getElementById('mapZoomIn').onclick = function(){ zoomMap(1.4); };
 document.getElementById('mapZoomOut').onclick = function(){ zoomMap(1/1.4); };
 document.getElementById('mapLocate').onclick = function(){
@@ -4305,11 +4379,13 @@ document.getElementById('mapLocate').onclick = function(){
 document.getElementById('mapNavObj').onclick = function(){
   var t = (mission && mission.marker) ? mission.marker : (dating && dating.active ? dating.active.marker : null);
   if (!t){ toast(TL({en:'No mission objective right now — tap the map to pick a spot', zh:'现在没有任务目标——点地图自己选个地方'}), '#aeb89c'); return; }
-  setWaypoint(t.x, t.y);
+  activeDynPois();
+  setWaypoint(t.x, t.y, missionPoi);   /* named waypoint: the nav pill reads ★ 任务目标, not a bare 导航目标 */
 };
 document.getElementById('mapClearWp').onclick = function(){ clearWaypoint(false); };
 document.getElementById('mapNavPoi').onclick = function(){
   if (!selectedPoi){ toast(TL({en:'Tap a place icon on the map first', zh:'先点地图上的一个地点图标'}), '#aeb89c'); return; }
+  if (selectedPoi.dyn) activeDynPois();   /* route to where Victoria / the objective is NOW, not where she was when tapped */
   setWaypoint(selectedPoi.nx, selectedPoi.ny, selectedPoi);
   closeMap();
 };
@@ -4346,6 +4422,7 @@ function mapPointerEnd(e){
       /* tapped a place icon: select it — its name, kind and distance
          show in the info line, and 🧭 Navigate Here routes to it */
       selectedPoi = hitPoi;
+      buzzTap();
       sfx('buy');
       updateMapInfo();
       drawBigMap();
@@ -4354,6 +4431,7 @@ function mapPointerEnd(e){
     selectedPoi = null;
     var w = mapToWorld(e.offsetX, e.offsetY);
     setWaypoint(w.x, w.y);
+    buzzTap();
   }
 }
 bmCv.addEventListener('pointerup', mapPointerEnd);
