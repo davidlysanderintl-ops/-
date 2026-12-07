@@ -58,19 +58,44 @@
     background:radial-gradient(circle,rgba(255,255,255,.10),rgba(0,0,0,.30));display:none;z-index:6;pointer-events:none;}
   #joyKnob{position:absolute;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(190,200,215,.55));
     box-shadow:0 4px 14px rgba(0,0,0,.5);display:none;z-index:6;pointer-events:none;}
-  #btns{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:7;
-    display:grid;grid-template-columns:76px 76px;gap:14px;touch-action:none;}
-  .gbtn{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+  #btns{position:absolute;right:calc(env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:7;
+    display:grid;grid-template-columns:62px 84px 62px;gap:10px;touch-action:none;align-items:center;justify-items:center;}
+  .gbtn{pointer-events:auto;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
     background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),rgba(10,12,16,.62));color:#fff;
-    font-size:15px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    font-size:13px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
     user-select:none;-webkit-user-select:none;touch-action:none;text-shadow:0 1px 3px #000;line-height:1.15;}
-  .gbtn small{font-size:10px;font-weight:600;opacity:.85;letter-spacing:1px;}
+  .gbtn small{font-size:9px;font-weight:600;opacity:.85;letter-spacing:.5px;}
   .gbtn:active,.gbtn.held{background:radial-gradient(circle at 35% 30%,rgba(245,197,66,.55),rgba(120,70,0,.55));border-color:var(--gold);}
-  #btnCar{grid-column:2;grid-row:1;width:88px;height:88px;font-size:17px;background:radial-gradient(circle at 35% 30%,rgba(245,197,66,.35),rgba(30,22,4,.66));border-color:rgba(245,197,66,.7);}
+  #btnCar{grid-column:3;grid-row:1;width:78px;height:78px;font-size:15px;background:radial-gradient(circle at 35% 30%,rgba(245,197,66,.35),rgba(30,22,4,.66));border-color:rgba(245,197,66,.7);}
   #btnAtk{grid-column:1;grid-row:2;}
-  #btnBrake{grid-column:2;grid-row:2;}
+  #btnBrake{grid-column:3;grid-row:2;}
   #btnRun{grid-column:1;grid-row:1;}
+  #btnWeapon{grid-column:2;grid-row:1;width:72px;height:72px;font-size:12px;background:radial-gradient(circle at 35% 30%,rgba(120,160,255,.30),rgba(8,14,30,.66));border-color:rgba(140,180,255,.75);}
+  #btnWeapon .wic{font-size:24px;line-height:1;}
+  #btnFire{grid-column:2;grid-row:2;width:84px;height:84px;font-size:16px;background:radial-gradient(circle at 35% 30%,rgba(255,110,80,.55),rgba(90,14,4,.7));border-color:#ff7a5c;}
+  #btnFire:active,#btnFire.held{background:radial-gradient(circle at 35% 30%,rgba(255,170,60,.8),rgba(140,30,0,.7));border-color:var(--gold);}
   .gbtn.dim{opacity:.38;}
+  /* weapon HUD line */
+  #weaponHud{margin-top:6px;margin-left:auto;display:inline-block;background:var(--hud-bg);border:1px solid rgba(140,180,255,.45);border-radius:9px;
+    padding:4px 10px;font-size:13px;font-weight:800;color:#dceaff;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;pointer-events:auto;cursor:pointer;}
+  #weaponHud .wammo{color:#ffd98a;}
+  /* language button */
+  #btnLang{position:absolute;top:calc(env(safe-area-inset-top,0px) + 244px);left:calc(env(safe-area-inset-left,0px) + 10px);min-width:44px;height:44px;padding:0 10px;border-radius:999px;
+    border:1px solid var(--hud-line);background:var(--hud-bg);font-size:13px;font-weight:900;z-index:8;pointer-events:auto;cursor:pointer;backdrop-filter:blur(4px);color:#fff;line-height:1;}
+  #btnLang:active{transform:scale(.94);}
+  /* weapon wheel */
+  #weaponWheel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:15;
+    background:rgba(8,10,16,.92);border:1px solid rgba(140,180,255,.5);border-radius:16px;padding:12px;display:none;max-width:94vw;backdrop-filter:blur(5px);}
+  #weaponWheel.show{display:block;}
+  #weaponWheel .wwTitle{font-size:12px;font-weight:800;color:#9fd8ff;letter-spacing:2px;text-align:center;margin-bottom:9px;}
+  #weaponSlots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  .wslot{width:76px;padding:8px 4px 7px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
+    color:#fff;text-align:center;cursor:pointer;font-family:inherit;}
+  .wslot .wic{font-size:26px;line-height:1.1;}
+  .wslot .wname{font-size:11px;font-weight:800;margin-top:2px;}
+  .wslot .wammo{font-size:10px;color:#ffd98a;font-variant-numeric:tabular-nums;}
+  .wslot.sel{border-color:var(--gold);background:rgba(245,197,66,.18);}
+  .wslot:active{transform:scale(.96);}
 
   /* start / busted overlays */
   .overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,6,9,.72);backdrop-filter:blur(3px);padding:20px;}
@@ -98,11 +123,14 @@
   @media (prefers-reduced-motion: reduce){ #doorPrompt.show{animation:none;} }
 
   @media (orientation:landscape){
-    #btns{grid-template-columns:70px 70px;gap:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);}
-    .gbtn{width:70px;height:70px;font-size:14px;}
-    #btnCar{width:82px;height:82px;}
+    #btns{grid-template-columns:58px 76px 58px;gap:9px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);}
+    .gbtn{width:58px;height:58px;font-size:12px;}
+    #btnCar{width:72px;height:72px;}
+    #btnFire{width:76px;height:76px;}
+    #btnWeapon{width:66px;height:66px;}
     #dialog{bottom:calc(env(safe-area-inset-bottom,0px) + 128px);}
     #missionBox{max-width:190px;}
+    #weaponWheel{bottom:calc(env(safe-area-inset-bottom,0px) + 108px);}
   }
   @media (max-width:380px){
     #hpWrap{width:110px;}
@@ -126,6 +154,7 @@
     <div id="money">$ 0</div>
     <div id="hpWrap"><div id="hpBar"></div></div>
     <div id="armorTxt">体力 100</div>
+    <div><span id="weaponHud">👊 <span id="weaponName">拳头</span> · <span class="wammo" id="weaponAmmo">∞</span></span></div>
     <div id="missionBox">
       <div id="missionTitle">📍 当前任务</div>
       <div id="missionText">去「老陈茶餐厅」找陈叔接活</div>
@@ -134,7 +163,14 @@
   </div>
 
   <button id="btnMute" aria-label="声音开关">🔊</button>
+  <button id="btnLang" aria-label="Language / 语言">EN</button>
   <button id="doorPrompt">🚪 进店</button>
+
+  <!-- Weapon wheel -->
+  <div id="weaponWheel">
+    <div class="wwTitle" id="wwTitle">选 择 武 器 · WEAPONS</div>
+    <div id="weaponSlots"></div>
+  </div>
 
   <div class="hud" id="toast"></div>
   <div class="hud" id="dialog"><div id="dialogName"></div><div id="dialogText"></div></div>
@@ -144,24 +180,29 @@
   <div id="joyBase"></div><div id="joyKnob"></div>
   <div id="btns">
     <div class="gbtn" id="btnRun">跑<small>SPRINT</small></div>
+    <div class="gbtn" id="btnWeapon"><span class="wic" id="weaponBtnIcon">👊</span><span id="weaponBtnName">武器</span><small>WEAPON</small></div>
     <div class="gbtn" id="btnCar">上车<small>ENTER</small></div>
     <div class="gbtn" id="btnAtk">出拳<small>ACTION</small></div>
+    <div class="gbtn" id="btnFire">开火<small>SHOOT</small></div>
     <div class="gbtn" id="btnBrake">刹车<small>BRAKE</small></div>
   </div>
 
   <!-- Start overlay -->
   <div class="overlay" id="startOverlay">
     <div class="card">
-      <h1>唐 人 街</h1>
-      <div class="sub">CHINATOWN · 2D 开放世界</div>
-      <p>🚶 <b>左下摇杆</b>走路 / 开车，往哪个方向推就往哪走<br>
+      <h1 id="startTitle">唐 人 街</h1>
+      <div class="sub" id="startSub">CHINATOWN · 2D 开放世界</div>
+      <p id="startHelp">🚶 <b>左下摇杆</b>走路 / 开车，往哪个方向推就往哪走<br>
       🚪 每家店都有<b>大门</b>（金色门框），走到门口点 <b>「🚪 进店」</b>或右下<b>「互动」</b>就能进去<br>
-      🔊 点开始后<b>声音开启</b>：街道声、引擎、警笛都有；左上喇叭按钮可静音<br>
+      🔊 点开始后<b>声音开启</b>：街道声、引擎、警笛、枪声都有；左上喇叭按钮可静音<br>
       🚗 靠近汽车点右下 <b>「上车」</b>，开车时摇杆控制方向<br>
+      🔫 点<b>「武器」</b>打开武器轮盘：拳头、手枪、冲锋枪、霰弹枪、步枪、狙击枪，按住<b>「开火」</b>射击（会自动瞄准最近的目标），开枪会涨通缉星，警察会还击！<br>
+      🎯 地图上发光的<b>武器箱</b>能补子弹；打倒人、打爆车也能掉子弹<br>
       👊 <b>「出拳」</b>打人抢钱会涨通缉星，警察会追你<br>
       🛑 <b>「刹车」</b>开车时急停 / 倒车，步行时是互动<br>
       📦 跟着<b>小地图黄点</b>做任务赚钱：送餐、送货、拉客<br>
-      ⭐ 通缉星越高警察越多，躲一会儿星会慢慢消</p>
+      ⭐ 通缉星越高警察越多，躲一会儿星会慢慢消<br>
+      🌐 左上 <b>EN / 中文</b> 按钮随时切换中英文</p>
       <button class="bigbtn" id="btnStart">开 始 游 戏</button>
     </div>
   </div>
@@ -171,7 +212,7 @@
     <div class="card" id="storyCard" style="text-align:left;">
       <div style="display:flex;align-items:center;gap:12px;">
         <div style="width:52px;height:52px;flex:none;border-radius:50%;background:#7c1d1d;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:26px;">🧑‍🍳</div>
-        <div><div style="font-size:17px;font-weight:900;color:#ffd98a;">陈叔</div><div style="font-size:12px;color:#ffb199;">老陈茶餐厅 · 老板</div></div>
+        <div><div style="font-size:17px;font-weight:900;color:#ffd98a;" id="storyName">陈叔</div><div style="font-size:12px;color:#ffb199;" id="storyRole">老陈茶餐厅 · 老板</div></div>
         <div id="storyProg" style="margin-left:auto;font-size:12px;color:#9fd8ff;font-variant-numeric:tabular-nums;"></div>
       </div>
       <p id="storyText" style="font-size:16px;line-height:1.8;min-height:88px;margin:16px 0 4px;color:#eef2f7;"></p>
@@ -182,9 +223,9 @@
   <!-- Busted overlay -->
   <div class="overlay hidden" id="bustedOverlay">
     <div class="card">
-      <h1 style="color:#ff8a75;">被 抓 了</h1>
+      <h1 style="color:#ff8a75;" id="bustedTitle">被 抓 了</h1>
       <div class="sub">BUSTED</div>
-      <p style="text-align:center;">警察把你按住了。交了 <b id="bustedFine">$0</b> 保释金，在医院门口醒来，通缉清零。</p>
+      <p style="text-align:center;" id="bustedText">警察把你按住了。交了 <b id="bustedFine">$0</b> 保释金，在医院门口醒来，通缉清零。</p>
       <button class="bigbtn" id="btnResume">继 续</button>
     </div>
   </div>
@@ -399,14 +440,68 @@ const AudioSys = {
   carDoor(){ this.noiseHit(0.09,'lowpass',520,0.28,150); this.blip(120,0.09,'sine',0.18,70,0.02); },
   talk(){ this.blip(660,0.06,'square',0.05,520); },
   ui(){ this.blip(840,0.06,'triangle',0.09,660); },
-  bustedSnd(){ [392,330,262,196].forEach((fq,i)=>this.blip(fq,0.22,'sawtooth',0.09,null,i*0.13)); }
+  bustedSnd(){ [392,330,262,196].forEach((fq,i)=>this.blip(fq,0.22,'sawtooth',0.09,null,i*0.13)); },
+  /* --- 枪声：按武器类型合成 --- */
+  gunshot(kind){
+    if(!this.ctx) return;
+    if(kind==='pistol'){
+      this.noiseHit(0.13,'highpass',900,0.5,300); this.noiseHit(0.2,'lowpass',700,0.4,120); this.blip(220,0.08,'square',0.2,60);
+    } else if(kind==='smg'){
+      this.noiseHit(0.09,'highpass',1100,0.38,400); this.noiseHit(0.13,'lowpass',800,0.3,140); this.blip(260,0.06,'square',0.15,70);
+    } else if(kind==='shotgun'){
+      this.noiseHit(0.34,'lowpass',1100,0.65,90); this.noiseHit(0.16,'highpass',700,0.4,250); this.blip(120,0.22,'sine',0.5,40);
+    } else if(kind==='rifle'){
+      this.noiseHit(0.16,'bandpass',900,0.5,300); this.noiseHit(0.2,'lowpass',650,0.42,110); this.blip(180,0.1,'square',0.2,55);
+    } else if(kind==='sniper'){
+      this.noiseHit(0.5,'lowpass',900,0.6,60); this.noiseHit(0.1,'highpass',1600,0.5,500); this.blip(90,0.4,'sine',0.5,32);
+      this.noiseHit(0.4,'bandpass',500,0.14,180,0.09); // 远处回声
+    } else if(kind==='cop'){
+      this.noiseHit(0.11,'highpass',1000,0.22,350); this.blip(240,0.07,'square',0.09,65);
+    }
+  },
+  dryFire(){ this.blip(1400,0.04,'square',0.12,900); },
+  reloadSnd(){ this.noiseHit(0.07,'bandpass',1200,0.2,700); this.noiseHit(0.07,'bandpass',800,0.22,500,0.16); this.blip(500,0.06,'square',0.12,300,0.3); },
+  hitMark(){ this.blip(1800,0.045,'square',0.1,1400); },
+  explosion(){
+    this.noiseHit(0.9,'lowpass',800,0.8,50); this.blip(70,0.8,'sine',0.6,26);
+    this.noiseHit(0.5,'bandpass',400,0.4,90,0.05); this.crash(true);
+  }
 };
 document.getElementById('btnMute').addEventListener('click', ()=>{
   AudioSys.init(); // 没开始游戏时点喇叭也能先把音频唤醒
   const m = AudioSys.toggleMute();
-  toast(m ? '🔇 已静音' : '🔊 声音已开', 1200);
+  toast(m ? L('🔇 已静音','🔇 Muted') : L('🔊 声音已开','🔊 Sound on'), 1200);
 });
 window.addEventListener('pointerdown', ()=>{ if(AudioSys.ctx && AudioSys.ctx.state==='suspended') AudioSys.ctx.resume(); });
+
+/* ============================================================
+   语言系统：LANG = 'zh' | 'en'，所有界面文字走 L()
+   ============================================================ */
+let LANG='zh';
+function L(zh,en){ return LANG==='zh' ? zh : en; }
+
+/* ============================================================
+   武器系统（GTA 式）：拳头 + 5 把枪，弹匣 + 备弹 + 装弹
+   ============================================================ */
+const WEAPONS=[
+  {id:'fist',    icon:'👊', zh:'拳头',   en:'Fists',         dmg:0,  range:0,   cd:0.26, spread:0,     pellets:1, speed:0,   mag:0,  auto:false},
+  {id:'pistol',  icon:'🔫', zh:'手枪',   en:'Pistol',        dmg:34, range:430, cd:0.27, spread:0.045, pellets:1, speed:980, mag:12, auto:false},
+  {id:'smg',     icon:'⚡', zh:'冲锋枪', en:'Micro SMG',     dmg:17, range:390, cd:0.09, spread:0.10,  pellets:1, speed:920, mag:32, auto:true},
+  {id:'shotgun', icon:'💥', zh:'霰弹枪', en:'Shotgun',       dmg:15, range:270, cd:0.85, spread:0.24,  pellets:6, speed:780, mag:6,  auto:false},
+  {id:'rifle',   icon:'🎯', zh:'步枪',   en:'Assault Rifle', dmg:29, range:540, cd:0.13, spread:0.05,  pellets:1, speed:1050,mag:30, auto:true},
+  {id:'sniper',  icon:'🔭', zh:'狙击枪', en:'Sniper Rifle',  dmg:100,range:820, cd:1.15, spread:0.004, pellets:1, speed:1500,mag:5,  auto:false},
+];
+const wstate={
+  cur:'fist', cd:0, reloadT:0,
+  pistol:{mag:12,reserve:60}, smg:{mag:32,reserve:128}, shotgun:{mag:6,reserve:24},
+  rifle:{mag:30,reserve:90}, sniper:{mag:5,reserve:15}
+};
+function weaponDef(id){ for(const w of WEAPONS) if(w.id===id) return w; return WEAPONS[0]; }
+function curWeapon(){ return weaponDef(wstate.cur); }
+function wName(w){ return LANG==='zh' ? w.zh : w.en; }
+const bullets=[];  // {x,y,vx,vy,life,dmg,from:'player'|'cop'}
+const drops=[];    // 子弹补给 {x,y,kind,amt,t}
+let copShootT=1.2; // 警察还击计时
 
 /* ---------------- 世界 ---------------- */
 const WORLD = 2600;                 // 世界边长
@@ -419,6 +514,8 @@ function nearestRoadY(y){ let b=roadsY[0],d=1e9; for(const r of roadsY){const dd
 function onRoad(x,y){ for(const r of roadsX) if(Math.abs(x-r)<ROAD_W/2) return true; for(const r of roadsY) if(Math.abs(y-r)<ROAD_W/2) return true; return false; }
 
 const SHOP_NAMES=['老陈茶餐厅','同仁堂药房','金龙酒楼','阿婆云吞面','兴隆当铺','华丰超市','夜宵大排档','玉器行','理发店','烧腊店','凉茶铺','书局','花店','旅馆','网吧','棋牌室','服装店','鞋店','电器行','水果摊'];
+const SHOP_NAMES_EN=["Old Chen Tea House","Tong Ren Tang Pharmacy","Golden Dragon Restaurant","Granny's Wonton Noodles","Xinglong Pawnshop","Huafeng Supermarket","Late-Night Food Stall","Jade Shop","Barber Shop","Roast Meat Shop","Herbal Tea Shop","Bookstore","Flower Shop","Hotel","Internet Cafe","Chess & Cards Room","Clothing Store","Shoe Store","Electronics Store","Fruit Stand"];
+function shopName(b){ return LANG==='zh' ? b.shop : b.shopEn; }
 const buildings=[];
 (function buildCity(){
   let si=0;
@@ -435,7 +532,8 @@ const buildings=[];
         x:x0+i*(bw/2)+8, y:y0+j*(bh/2)+8, w, h,
         hue:[8,18,32,200,210,24][(bx*7+by*3+i+j)%6],
         floors:2+((bx+by+i*2+j)%4),
-        shop: SHOP_NAMES[si++ % SHOP_NAMES.length],
+        shop: SHOP_NAMES[si % SHOP_NAMES.length],
+        shopEn: SHOP_NAMES_EN[si++ % SHOP_NAMES_EN.length],
         lantern: (bx+by)%2===0
       });
     }
@@ -472,7 +570,7 @@ function doorGeom(b){
   if(d.side==='w') return {ex:0,ey:1,nx:-1,ny:0,edgeX:b.x,edgeY:d.y};
   return {ex:0,ey:1,nx:1,ny:0,edgeX:b.x+b.w,edgeY:d.y};
 }
-function bossTarget(){ const b=buildings[0]; return { x:b.door.x, y:b.door.y, name:'老陈茶餐厅' }; }
+function bossTarget(){ const b=buildings[0]; return { x:b.door.x, y:b.door.y, nameZh:'老陈茶餐厅', nameEn:"Old Chen Tea House" }; }
 
 // 牌坊（唐人街地标）
 const ARCH = { x: roadsX[1], y: roadsY[1] };
@@ -532,36 +630,51 @@ for(let i=0;i<10;i++) spawnTraffic();
 
 /* ---------------- 行人 NPC ---------------- */
 const PED_NAMES=['阿强','小美','陈叔','阿婆','肥仔','阿玲','老李','阿芬','大牛','小丽','根叔','阿霞'];
+const PED_NAMES_EN=['A-Qiang','Xiaomei','Uncle Chen','Granny','Fatty','A-Ling','Old Li','A-Fen','Daniu','Xiaoli','Uncle Gen','A-Xia'];
 const peds=[];
 function spawnPed(x,y){
+  const ni=(Math.random()*PED_NAMES.length)|0;
   peds.push({ x:x??rand(60,WORLD-60), y:y??rand(60,WORLD-60), r:11, angle:rand(0,6.28),
-    speed:rand(.5,1.0), t:rand(1,4), name:PED_NAMES[(Math.random()*PED_NAMES.length)|0],
+    speed:rand(.5,1.0), t:rand(1,4), name:PED_NAMES[ni], nameEn:PED_NAMES_EN[ni], hp:100,
     shirt:CAR_COLORS[(Math.random()*CAR_COLORS.length)|0], flee:0, down:0, phase:rand(0,6) });
 }
+function pedName(p){ return LANG==='zh' ? p.name : p.nameEn; }
+
+/* 武器补给箱：地图上发光的箱子，走过去补对应子弹，过一会儿刷新 */
+const crates=[];
+function spawnCrate(){
+  let x,y,tries=0;
+  do{ x=rand(90,WORLD-90); y=rand(90,WORLD-90); tries++; }while(!onRoad(x,y)&&tries<40);
+  const kinds=['pistol','smg','shotgun','rifle','sniper'];
+  crates.push({ x, y, kind:kinds[(Math.random()*kinds.length)|0], t:0 });
+}
+for(let i=0;i<8;i++) spawnCrate();
+const CRATE_AMMO={ pistol:36, smg:64, shotgun:12, rifle:60, sniper:8 };
 for(let i=0;i<22;i++) spawnPed();
 
 /* ---------------- 任务系统 ---------------- */
-const missionSpots = buildings.filter((b,i)=>i%3===0).map(b=>({x:b.door.x, y:b.door.y, name:b.shop}));
-let mission = { stage:'goBoss', target:bossTarget(), reward:0, timer:0 };
+const missionSpots = buildings.filter((b,i)=>i%3===0).map(b=>({x:b.door.x, y:b.door.y, nameZh:b.shop, nameEn:b.shopEn}));
+let mission = { stage:'goBoss', target:bossTarget(), reward:0, timer:0, textZh:'去「老陈茶餐厅」找陈叔接活', textEn:"Go to Old Chen Tea House and find Uncle Chen" };
 const missionQueue=[
-  {type:'pickup', text:'去「金龙酒楼」后门取一份外卖包裹'},
-  {type:'deliver', text:'把包裹送到指定地点，别撞坏了'},
-  {type:'pickup', text:'去药房拿一箱货，动作快点'},
-  {type:'deliver', text:'把货送到客人手上'},
-  {type:'taxi',   text:'有客人要打车，去接他上车'},
-  {type:'dropoff',text:'把客人送到目的地，稳点开'},
+  {type:'pickup', zh:'去「金龙酒楼」后门取一份外卖包裹', en:'Pick up a takeout parcel at the back door of Golden Dragon Restaurant'},
+  {type:'deliver', zh:'把包裹送到指定地点，别撞坏了', en:"Deliver the parcel to the drop-off point. Don't wreck it"},
+  {type:'pickup', zh:'去药房拿一箱货，动作快点', en:'Pick up a crate of goods from the pharmacy, and be quick'},
+  {type:'deliver', zh:'把货送到客人手上', en:'Deliver the goods to the customer'},
+  {type:'taxi',   zh:'有客人要打车，去接他上车', en:'A customer needs a ride. Go pick them up'},
+  {type:'dropoff',zh:'把客人送到目的地，稳点开', en:'Take the customer to their destination. Drive steady'},
 ];
 let mIdx=0, passenger=null;
+function missionTextStr(){ return LANG==='zh' ? mission.textZh : mission.textEn; }
 function setMissionUI(){
-  document.getElementById('missionText').textContent = mission.text || '去「老陈茶餐厅」找陈叔接活';
+  document.getElementById('missionText').textContent = missionTextStr();
 }
 function nextMission(){
   const q = missionQueue[mIdx % missionQueue.length]; mIdx++;
   let spot = missionSpots[(Math.random()*missionSpots.length)|0], guard=0;
   while(dist(player,spot)<300 && guard++<10) spot = missionSpots[(Math.random()*missionSpots.length)|0];
-  mission = { stage:q.type, target:spot, text:q.text, reward: q.type==='deliver'||q.type==='dropoff'? 90+((Math.random()*80)|0) : 0, timer: q.type==='deliver'||q.type==='dropoff'? 75 : 0 };
-  if(q.type==='taxi'){ passenger = { x:spot.x, y:spot.y, r:11, name:'客人', shirt:'#f5c542', inCar:false }; }
-  setMissionUI(); toast('新任务：'+q.text);
+  mission = { stage:q.type, target:spot, textZh:q.zh, textEn:q.en, reward: q.type==='deliver'||q.type==='dropoff'? 90+((Math.random()*80)|0) : 0, timer: q.type==='deliver'||q.type==='dropoff'? 75 : 0 };
+  if(q.type==='taxi'){ passenger = { x:spot.x, y:spot.y, r:11, name:'客人', nameEn:'Customer', shirt:'#f5c542', inCar:false }; }
+  setMissionUI(); toast(L('新任务：','New job: ')+missionTextStr());
 }
 setMissionUI();
 
@@ -598,7 +711,7 @@ joyZone.addEventListener('mousedown',e=>joyStart({identifier:'m',clientX:e.clien
 window.addEventListener('mousemove',e=>{ if(joy.active&&joy.id==='m') joyMove({clientX:e.clientX,clientY:e.clientY}); });
 window.addEventListener('mouseup',()=>{ if(joy.id==='m') joyEnd(); });
 
-const btns = { car:false, atk:false, brake:false, run:false };
+const btns = { car:false, atk:false, brake:false, run:false, fire:false, weapon:false };
 function bindBtn(id,key,onTap){
   const el=document.getElementById(id);
   const dn=e=>{ e.preventDefault(); btns[key]=true; el.classList.add('held'); if(onTap) onTap(); };
@@ -611,9 +724,20 @@ bindBtn('btnCar','car',toggleCar);
 bindBtn('btnAtk','atk',doAttack);
 bindBtn('btnBrake','brake',doBrakeTap);
 bindBtn('btnRun','run',null);
+bindBtn('btnFire','fire',null);
+bindBtn('btnWeapon','weapon',()=>{ AudioSys.ui(); toggleWheel(); });
+document.getElementById('weaponHud').addEventListener('click', ()=>{ AudioSys.ui(); toggleWheel(); });
 
 const keys={};
-window.addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' '){doAttack();} if(e.key.toLowerCase()==='e') toggleCar(); if(e.key.toLowerCase()==='f') doBrakeTap(); if(e.key==='Enter' && gameState==='story') advanceStory(); });
+window.addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true;
+  if(e.key===' '){ if(wstate.cur==='fist') doAttack(); }
+  if(e.key.toLowerCase()==='e') toggleCar();
+  if(e.key.toLowerCase()==='f') doBrakeTap();
+  if(e.key.toLowerCase()==='q') cycleWeapon();
+  if(e.key.toLowerCase()==='r') startReload();
+  if(e.key>='1'&&e.key<='6') selectWeapon(WEAPONS[+e.key-1].id);
+  if(e.key==='Enter' && gameState==='story') advanceStory();
+});
 window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
 function kbJoy(){
   let dx=0,dy=0;
@@ -643,17 +767,36 @@ function dialog(name,text,ms){
   dialogT=setTimeout(()=>d.classList.remove('show'), ms||3400);
 }
 function addWanted(n){ wantedHeat+=n; }
+const elWName=document.getElementById('weaponName'), elWAmmo=document.getElementById('weaponAmmo'),
+      elWBtnIcon=document.getElementById('weaponBtnIcon'), elWBtnName=document.getElementById('weaponBtnName'),
+      btnFireEl=document.getElementById('btnFire'), btnAtkEl=document.getElementById('btnAtk');
 function updateHUD(){
   elStars.innerHTML = [1,2,3,4,5].map(i=>'<span class="'+(i<=wanted?'on':'off')+'">★</span>').join('');
   elMoney.textContent = '$ '+Math.floor(player.money);
   elHp.style.width = clamp(player.hp,0,100)+'%';
-  elHpTxt.textContent = '体力 '+Math.ceil(player.hp) + (player.inCar? ' · 车况 '+Math.ceil(player.inCar.hp) : '');
+  elHpTxt.textContent = L('体力 ','HP ')+Math.ceil(player.hp) + (player.inCar? L(' · 车况 ',' · Car ')+Math.ceil(player.inCar.hp) : '');
   const d = Math.round(dist(player,mission.target)/10);
-  elDist.textContent = mission.stage==='goBoss'||mission.target ? ('目标距离 '+d+' 米'+(mission.timer>0?' · 剩余 '+Math.ceil(mission.timer)+' 秒':'')) : '';
-  elZone.textContent = player.x>roadsX[1]-260&&player.x<roadsX[2]+260 ? '唐人街' : (onRoad(player.x,player.y)?'城南大道':'老城区');
-  btnCarEl.innerHTML = player.inCar? '下车<small>EXIT</small>' : '上车<small>ENTER</small>';
-  btnBrakeEl.innerHTML = player.inCar? '刹车<small>BRAKE</small>' : '互动<small>TALK</small>';
+  elDist.textContent = mission.stage==='goBoss'||mission.target ? (L('目标距离 ','Target ')+d+L(' 米',' m')+(mission.timer>0? L(' · 剩余 ',' · ')+Math.ceil(mission.timer)+L(' 秒','s left'):'')) : '';
+  elZone.textContent = player.x>roadsX[1]-260&&player.x<roadsX[2]+260 ? L('唐人街','Chinatown') : (onRoad(player.x,player.y)?L('城南大道','South Avenue'):L('老城区','Old Town'));
+  btnCarEl.innerHTML = player.inCar? L('下车<small>EXIT</small>','EXIT<small>GET OUT</small>') : L('上车<small>ENTER</small>','ENTER<small>GET IN</small>');
+  btnBrakeEl.innerHTML = player.inCar? L('刹车<small>BRAKE</small>','BRAKE<small>STOP</small>') : L('互动<small>TALK</small>','TALK<small>INTERACT</small>');
+  btnRunEl.innerHTML = L('跑<small>SPRINT</small>','RUN<small>SPRINT</small>');
+  btnAtkEl.innerHTML = L('出拳<small>PUNCH</small>','PUNCH<small>MELEE</small>');
+  btnFireEl.innerHTML = L('开火<small>SHOOT</small>','FIRE<small>SHOOT</small>');
   btnRunEl.classList.toggle('dim', !!player.inCar);
+  /* 武器 HUD */
+  const w=curWeapon();
+  const hud=document.getElementById('weaponHud');
+  let ammoTxt='∞';
+  if(w.id!=='fist'){
+    const st=wstate[w.id];
+    ammoTxt = wstate.reloadT>0 ? L('装弹中…','RELOADING…') : (st.mag+' / '+st.reserve);
+  }
+  hud.childNodes[0].textContent = w.icon+' ';
+  elWName.textContent = wName(w);
+  elWAmmo.textContent = ammoTxt;
+  elWBtnIcon.textContent = w.icon;
+  elWBtnName.textContent = wName(w);
 }
 
 /* ---------------- 动作 ---------------- */
@@ -667,11 +810,11 @@ function toggleCar(){
   if(player.inCar){
     const c=player.inCar; c.driver=null;
     player.x=c.x+Math.cos(c.angle+Math.PI/2)*30; player.y=c.y+Math.sin(c.angle+Math.PI/2)*30;
-    player.inCar=null; collideBuildings(player,player.r); AudioSys.carDoor(); toast('已下车');
+    player.inCar=null; collideBuildings(player,player.r); AudioSys.carDoor(); toast(L('已下车','You got out'));
   }else{
     const c=nearestCar();
-    if(c){ c.driver=player; c.speed=0; player.inCar=c; AudioSys.carDoor(); toast(c.police?'你抢了一辆警车！':'开车：摇杆推方向，刹车键停/倒'); if(c.police) addWanted(2); }
-    else toast('附近没有车，走近一辆车再按');
+    if(c){ c.driver=player; c.speed=0; player.inCar=c; AudioSys.carDoor(); toast(c.police?L('你抢了一辆警车！','You stole a police car!'):L('开车：摇杆推方向，刹车键停/倒','Drive: push the stick to steer, BRAKE to stop/reverse')); if(c.police) addWanted(2); }
+    else toast(L('附近没有车，走近一辆车再按','No car nearby — walk up to one first'));
   }
 }
 function doAttack(){
@@ -682,17 +825,148 @@ function doAttack(){
   for(const p of peds){
     if(p.down>0) continue;
     if(Math.hypot(p.x-player.x,p.y-player.y)<44){
-      p.down=6; p.flee=0; const gain=5+((Math.random()*25)|0);
+      p.down=6; p.flee=0; p.hp=100; const gain=5+((Math.random()*25)|0);
       player.money+=gain; addWanted(1); AudioSys.coin();
-      dialog(p.name,'哎哟！我的钱包……（抢到 $'+gain+'）',2200);
-      toast('抢到 $'+gain+'，通缉上升！'); return;
+      dialog(pedName(p), L('哎哟！我的钱包……（抢到 $','Ouch! My wallet... (got $')+gain+')',2200);
+      toast(L('抢到 $','Robbed $')+gain+L('，通缉上升！',' — wanted level up!')); return;
     }
   }
   // 砸车
   for(const c of cars){
-    if(Math.hypot(c.x-player.x,c.y-player.y)<52){ c.hp-=18; c.smoke=1; addWanted(0.6); AudioSys.crash(false); toast('你砸了辆车！'); return; }
+    if(Math.hypot(c.x-player.x,c.y-player.y)<52){ c.hp-=18; c.smoke=1; addWanted(0.6); AudioSys.crash(false); if(c.hp<=0){ c.hp=0; explodeCar(c); } toast(L('你砸了辆车！','You smashed a car!')); return; }
   }
 }
+/* ---------------- 武器动作 ---------------- */
+let wheelOpen=false;
+function toggleWheel(){
+  wheelOpen=!wheelOpen;
+  const el=document.getElementById('weaponWheel');
+  if(wheelOpen){ renderWheel(); el.classList.add('show'); AudioSys.setEngine(false,0); }
+  else el.classList.remove('show');
+}
+function closeWheel(){ wheelOpen=false; document.getElementById('weaponWheel').classList.remove('show'); }
+function renderWheel(){
+  document.getElementById('wwTitle').textContent = L('选 择 武 器','CHOOSE WEAPON');
+  const box=document.getElementById('weaponSlots'); box.innerHTML='';
+  for(const w of WEAPONS){
+    const b=document.createElement('button'); b.className='wslot'+(w.id===wstate.cur?' sel':'');
+    const ammo = w.id==='fist' ? '∞' : (wstate[w.id].mag+' / '+wstate[w.id].reserve);
+    b.innerHTML='<div class="wic">'+w.icon+'</div><div class="wname">'+wName(w)+'</div><div class="wammo">'+ammo+'</div>';
+    b.addEventListener('click', ()=>{ selectWeapon(w.id); closeWheel(); });
+    box.appendChild(b);
+  }
+}
+function selectWeapon(id){
+  if(wstate.cur!==id){ wstate.cur=id; wstate.reloadT=0; AudioSys.ui(); }
+  if(wheelOpen) renderWheel();
+  updateHUD();
+}
+function cycleWeapon(){
+  const i=WEAPONS.findIndex(w=>w.id===wstate.cur);
+  selectWeapon(WEAPONS[(i+1)%WEAPONS.length].id);
+  toast(curWeapon().icon+' '+wName(curWeapon()), 1200);
+}
+function startReload(){
+  const w=curWeapon(); if(w.id==='fist'||wstate.reloadT>0) return;
+  const st=wstate[w.id];
+  if(st.mag>=w.mag||st.reserve<=0) return;
+  wstate.reloadT = w.id==='shotgun'? 1.4 : (w.id==='sniper'? 1.6 : 1.0);
+  AudioSys.reloadSnd();
+}
+function finishReload(){
+  const w=curWeapon(); if(w.id==='fist') return;
+  const st=wstate[w.id];
+  const take=Math.min(w.mag-st.mag, st.reserve);
+  st.mag+=take; st.reserve-=take;
+}
+/* 自动瞄准：朝向 ±50° 内最近的行人/车辆（手机单摇杆也能打准） */
+function aimAngle(){
+  const w=curWeapon(); let bestA=player.angle, bestScore=1e9;
+  const consider=(tx,ty)=>{
+    const dx=tx-player.x, dy=ty-player.y, d=Math.hypot(dx,dy);
+    if(d>w.range||d<6) return;
+    const a=Math.atan2(dy,dx);
+    const diff=Math.abs(((a-player.angle+Math.PI*3)%(Math.PI*2))-Math.PI);
+    if(diff>0.85) return;
+    const s=diff + d*0.0006;
+    if(s<bestScore){ bestScore=s; bestA=a; }
+  };
+  for(const p of peds) if(p.down<=0) consider(p.x,p.y);
+  for(const c of cars) if(c!==player.inCar && c.hp>0) consider(c.x,c.y);
+  return bestA;
+}
+function hurtPed(p,dmg){
+  if(p.down>0) return;
+  p.hp-=dmg; p.flee=1.4; p.angle=Math.atan2(p.y-player.y,p.x-player.x);
+  AudioSys.hitMark();
+  if(p.hp<=0){
+    p.down=8; p.hp=100;
+    const gain=8+((Math.random()*30)|0);
+    player.money+=gain; addWanted(1.2); AudioSys.coin();
+    toast(L('击倒行人！抢到 $','Took down a pedestrian! Got $')+gain);
+    dialog(pedName(p), L('啊……我的钱包……','Ugh... my wallet...'), 1800);
+    if(Math.random()<0.45){ const kinds=['pistol','smg','rifle']; drops.push({x:p.x,y:p.y,kind:kinds[(Math.random()*3)|0],amt:24,t:25}); }
+    for(const q of peds){ if(q!==p && q.down<=0 && Math.hypot(q.x-p.x,q.y-p.y)<200){ q.flee=1.6; q.angle=Math.atan2(q.y-p.y,q.x-p.x); } }
+  }
+}
+function explodeCar(c){
+  if(c.exploded) return;
+  c.exploded=true; c.smoke=2; c.speed=0;
+  AudioSys.explosion(); addWanted(1);
+  toast(L('车辆爆炸了！','A car exploded!'));
+  for(const p of peds){ if(p.down<=0 && Math.hypot(p.x-c.x,p.y-c.y)<70){ p.down=8; p.hp=100; } }
+  if(player.inCar===c){ player.hp-=15; toast(L('你的车炸了，快下车！','Your car blew up — get out!')); }
+  else if(Math.hypot(player.x-c.x,player.y-c.y)<70){ player.hp-=25; player.hurtT=0.4; if(player.hp<1) player.hp=1; }
+  if(Math.random()<0.6){ const kinds=['smg','rifle','shotgun']; drops.push({x:c.x+rand(-16,16),y:c.y+rand(-16,16),kind:kinds[(Math.random()*3)|0],amt:24,t:25}); }
+}
+function hurtCar(c,dmg){
+  if(c.hp<=0) return;
+  c.hp-=dmg; if(c.hp<55) c.smoke=1;
+  AudioSys.hitMark(); addWanted(0.12);
+  if(c.hp<=0){ c.hp=0; explodeCar(c); }
+}
+function tryShoot(){
+  const w=curWeapon();
+  if(w.id==='fist'||gameState!=='play') return;
+  if(wstate.reloadT>0||wstate.cd>0) return;
+  const st=wstate[w.id];
+  if(st.mag<=0){ AudioSys.dryFire(); wstate.cd=0.3; startReload(); return; }
+  st.mag--; wstate.cd=w.cd;
+  const baseA=aimAngle();
+  if(!player.inCar) player.angle=baseA;
+  player.muzzleT=0.06; player.muzzleA=baseA;
+  AudioSys.gunshot(w.id);
+  const sx=player.x+Math.cos(baseA)*20, sy=player.y+Math.sin(baseA)*20;
+  for(let i=0;i<w.pellets;i++){
+    const a=baseA+(Math.random()*2-1)*w.spread + (w.pellets>1 ? (i/(w.pellets-1)-0.5)*w.spread*1.7 : 0);
+    bullets.push({x:sx, y:sy, vx:Math.cos(a)*w.speed, vy:Math.sin(a)*w.speed, life:w.range/w.speed, dmg:w.dmg, from:'player'});
+  }
+  /* 枪声惊动周围：行人逃跑；警察听见会涨通缉 */
+  let copNear=false;
+  for(const p of peds){ if(p.down<=0 && Math.hypot(p.x-player.x,p.y-player.y)<240){ p.flee=Math.max(p.flee,0.9); p.angle=Math.atan2(p.y-player.y,p.x-player.x); } }
+  for(const c of cars){ if(c.ai&&c.ai.cop&&dist(c,player)<430) copNear=true; }
+  if(copNear) addWanted(0.2);
+  if(st.mag===0) startReload();
+}
+function updateBullets(dt){
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i];
+    b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt;
+    let dead=b.life<=0;
+    if(!dead){ for(const bd of buildings){ if(b.x>bd.x&&b.x<bd.x+bd.w&&b.y>bd.y&&b.y<bd.y+bd.h){ dead=true; break; } } }
+    if(!dead && b.from==='player'){
+      for(const p of peds){ if(p.down<=0 && Math.hypot(p.x-b.x,p.y-b.y)<14){ hurtPed(p,b.dmg); dead=true; break; } }
+      if(!dead) for(const c of cars){ if(c!==player.inCar && c.hp>0 && Math.hypot(c.x-b.x,c.y-b.y)<27){ hurtCar(c,b.dmg); dead=true; break; } }
+    }
+    if(!dead && b.from==='cop'){
+      const tgtR = player.inCar? 27 : 14;
+      if(Math.hypot(player.x-b.x,player.y-b.y)<tgtR){ player.hp-=b.dmg; player.hurtT=0.25; AudioSys.hitMark(); dead=true; }
+    }
+    if(dead) bullets.splice(i,1);
+  }
+  if(player.hp<=0 && gameState==='play') busted();
+}
+
 /* ---------------- 进店 / 陈叔对话 ---------------- */
 function nearestDoorB(maxD){
   let best=null, bd=maxD;
@@ -703,26 +977,40 @@ function nearestDoorB(maxD){
   return best;
 }
 let storyLines=[], storyIdx=0, storySeen=false;
-function openTeahouse(){
-  AudioSys.door();
-  gameState='story';
-  storyLines = storySeen ? [
-    '回来了？干得不错，街坊都夸你手脚利索。',
-    '新活儿接着来：跟着小地图的黄点走，准时送到，钱当场结。去吧！'
-  ] : [
+const STORY_FIRST={
+  zh:[
     '哟，后生仔，头一回来唐人街吧？我是陈叔，这间老陈茶餐厅就是我开的。',
     '看你手脚利索，给我跑跑腿怎么样？送餐、送货、拉客，活儿多得是，不会亏待你。',
     '规矩简单：跟着小地图上的黄点走，到地方该取的取、该送的送，钱当场结清。',
+    '对了，街上不太平，防身的家伙都给你备好了：点「武器」选枪，按住「开火」就能打。子弹省着点用，没了就去捡地图上发光的武器箱。',
     '路上开车稳一点，别惹警察。干得好，工钱少不了你的——去吧，第一单来了！'
-  ];
+  ],
+  en:[
+    "Hey, young fella — first time in Chinatown? I'm Uncle Chen, and this tea house is mine.",
+    "You look quick on your feet. How about running some errands for me? Deliveries, cargo, taxi rides — plenty of work, and I pay fair.",
+    "Simple rules: follow the yellow marker on the minimap. Pick up what's there, drop it where it goes, and you get paid on the spot.",
+    "One more thing — the streets aren't safe. I've kitted you out: tap WEAPON to pick a gun, hold FIRE to shoot. Save your ammo; when you run dry, grab the glowing weapon crates around the map.",
+    "Drive steady out there and don't rile the police. Do good work and you'll be paid well — now go, your first job is in!"
+  ]
+};
+const STORY_AGAIN={
+  zh:['回来了？干得不错，街坊都夸你手脚利索。','新活儿接着来：跟着小地图的黄点走，准时送到，钱当场结。去吧！'],
+  en:["Back again? Good work — the neighbours say you're fast.","More jobs coming: follow the yellow marker on the minimap, deliver on time, get paid on the spot. Go!"]
+};
+function openTeahouse(){
+  AudioSys.door();
+  gameState='story';
+  storyLines = storySeen ? STORY_AGAIN[LANG].slice() : STORY_FIRST[LANG].slice();
   storySeen=true; storyIdx=0;
+  document.getElementById('storyName').textContent = L('陈叔','Uncle Chen');
+  document.getElementById('storyRole').textContent = L('老陈茶餐厅 · 老板','Old Chen Tea House · Owner');
   document.getElementById('storyOverlay').classList.remove('hidden');
   showStoryLine();
 }
 function showStoryLine(){
   document.getElementById('storyText').textContent = storyLines[storyIdx];
   document.getElementById('storyProg').textContent = (storyIdx+1)+' / '+storyLines.length;
-  document.getElementById('btnStoryNext').textContent = storyIdx===storyLines.length-1 ? '开始干活 ▶' : '继续 ▶';
+  document.getElementById('btnStoryNext').textContent = storyIdx===storyLines.length-1 ? L('开始干活 ▶','Start Working ▶') : L('继续 ▶','Continue ▶');
 }
 function advanceStory(){
   AudioSys.talk();
@@ -733,12 +1021,16 @@ function advanceStory(){
 }
 document.getElementById('btnStoryNext').addEventListener('click', advanceStory);
 document.getElementById('storyCard').addEventListener('click', e=>{ if(e.target.id!=='btnStoryNext') advanceStory(); });
-const SHOP_GREETINGS=['老板：欢迎光临！随便看看，今天刚上的新货。','老板：进来坐！茶马上就好。','老板：本店营业中，要买点什么尽管说。','老板：街坊都照顾我生意，你也常来啊。'];
+const SHOP_GREETINGS={
+  zh:['老板：欢迎光临！随便看看，今天刚上的新货。','老板：进来坐！茶马上就好。','老板：本店营业中，要买点什么尽管说。','老板：街坊都照顾我生意，你也常来啊。'],
+  en:["Owner: Welcome in! Have a look around — fresh stock just arrived.","Owner: Come in and sit! Tea's almost ready.","Owner: We're open — just say the word if you need anything.","Owner: The neighbours all shop here. Come by often!"]
+};
 function interactDoor(b){
   if(!b || gameState!=='play' || player.inCar) return;
   if(b.shop==='老陈茶餐厅' && mission.stage==='goBoss'){ openTeahouse(); return; }
   AudioSys.door();
-  dialog(b.shop, SHOP_GREETINGS[(Math.random()*SHOP_GREETINGS.length)|0], 2800);
+  const g=SHOP_GREETINGS[LANG];
+  dialog(shopName(b), g[(Math.random()*g.length)|0], 2800);
 }
 document.getElementById('doorPrompt').addEventListener('click', ()=>{
   const b = nearestDoorB(76);
@@ -753,8 +1045,11 @@ function doBrakeTap(){
   let best=null,bd=56;
   for(const p of peds){ if(p.down>0)continue; const d=dist(player,p); if(d<bd){bd=d;best=p;} }
   if(best){
-    const lines=['今晚金龙酒楼有舞狮，去看看！','听说牌坊那边新开了家烧腊店。','开车小心点，警察今天查得严。','阿婆的云吞面，全街最好吃。','有活干就去找茶餐厅的陈叔。'];
-    dialog(best.name, lines[(Math.random()*lines.length)|0], 3000);
+    const lines={
+      zh:['今晚金龙酒楼有舞狮，去看看！','听说牌坊那边新开了家烧腊店。','开车小心点，警察今天查得严。','阿婆的云吞面，全街最好吃。','有活干就去找茶餐厅的陈叔。','最近街上有人卖武器箱，缺子弹就去找发光的箱子。'],
+      en:["There's a lion dance at Golden Dragon tonight — go see it!","Heard a new roast meat shop opened by the archway.","Drive careful — the police are out in force today.","Granny's wonton noodles are the best on the street.","Need work? Go see Uncle Chen at the tea house.","Someone's been leaving weapon crates around — grab the glowing ones if you're low on ammo."]
+    }[LANG];
+    dialog(pedName(best), lines[(Math.random()*lines.length)|0], 3000);
   }
 }
 
@@ -765,6 +1060,56 @@ function update(dt){
   const kb=kbJoy();
   const jx = joy.active? joy.dx : kb.dx, jy = joy.active? joy.dy : kb.dy, jmag = joy.active? joy.mag : kb.mag;
   const sprint = btns.run || keys['shift'];
+
+  /* 武器轮盘打开时暂停世界 */
+  if(wheelOpen){ updateHUD(); return; }
+  /* 武器：冷却 / 装弹 / 开火（按住开火键连射，自动武器全速，单发武器按各自节奏） */
+  if(wstate.cd>0) wstate.cd-=dt;
+  if(wstate.reloadT>0){ wstate.reloadT-=dt; if(wstate.reloadT<=0) finishReload(); }
+  if(btns.fire || keys['j'] || (keys[' '] && wstate.cur!=='fist')) tryShoot();
+  if(player.muzzleT>0) player.muzzleT-=dt;
+  updateBullets(dt);
+  if(gameState!=='play') return;
+
+  /* 警察还击：2 星起，附近警车会开枪 */
+  copShootT-=dt;
+  if(copShootT<=0){
+    copShootT = wanted>=3 ? 0.55 : 0.85;
+    if(wanted>=2){
+      let nc=null, nd=1e9;
+      for(const c of cars){ if(c.ai&&c.ai.cop&&!c.driver&&c.hp>0){ const d=dist(c,player); if(d<nd){ nd=d; nc=c; } } }
+      if(nc && nd<360){
+        const a=Math.atan2(player.y-nc.y, player.x-nc.x)+(Math.random()*0.17-0.085);
+        bullets.push({x:nc.x+Math.cos(a)*24, y:nc.y+Math.sin(a)*24, vx:Math.cos(a)*760, vy:Math.sin(a)*760, life:0.55, dmg:5, from:'cop'});
+        AudioSys.gunshot('cop');
+        nc.muzzleT=0.06; nc.muzzleA=a;
+      }
+    }
+  }
+  for(const c of cars){ if(c.muzzleT>0) c.muzzleT-=dt; }
+
+  /* 武器补给箱 + 掉落子弹 */
+  for(let i=crates.length-1;i>=0;i--){
+    const cr=crates[i];
+    if(cr.x<0){ cr.t+=dt; if(cr.t>24){ crates.splice(i,1); spawnCrate(); } continue; }
+    cr.t+=dt;
+    if(Math.hypot(cr.x-player.x, cr.y-player.y)<32){
+      wstate[cr.kind].reserve += CRATE_AMMO[cr.kind];
+      AudioSys.pickupSnd();
+      toast('📦 '+wName(weaponDef(cr.kind))+' '+L('子弹 +','ammo +')+CRATE_AMMO[cr.kind]);
+      cr.x=-9999; cr.t=0;
+    }
+  }
+  for(let i=drops.length-1;i>=0;i--){
+    const dr=drops[i]; dr.t-=dt;
+    if(dr.t<=0){ drops.splice(i,1); continue; }
+    if(Math.hypot(dr.x-player.x, dr.y-player.y)<28){
+      wstate[dr.kind].reserve += dr.amt;
+      AudioSys.pickupSnd();
+      toast('🔫 '+wName(weaponDef(dr.kind))+' '+L('子弹 +','ammo +')+dr.amt, 1500);
+      drops.splice(i,1);
+    }
+  }
 
   /* 玩家 / 车辆移动 */
   if(player.inCar){
@@ -789,15 +1134,15 @@ function update(dt){
     // 撞建筑
     const before={x:c.x,y:c.y}; collideBuildings(c, c.r+4);
     if(Math.abs(before.x-c.x)>0.1||Math.abs(before.y-c.y)>0.1){
-      if(Math.abs(c.speed)>3){ c.hp-=10; player.hp-=4; player.hurtT=0.3; addWanted(0.4); AudioSys.crash(true); toast('撞墙了！'); }
+      if(Math.abs(c.speed)>3){ c.hp-=10; player.hp-=4; player.hurtT=0.3; addWanted(0.4); AudioSys.crash(true); toast(L('撞墙了！','You hit a wall!')); }
       c.speed*=-0.25;
     }
     // 撞行人
     for(const p of peds){
       if(p.down>0) continue;
       if(Math.hypot(p.x-c.x,p.y-c.y)<30 && Math.abs(c.speed)>1.2){
-        p.down=8; addWanted(1.4); player.money+=3; AudioSys.crash(false);
-        dialog('目击者','撞人啦！快报警！',2000); toast('你撞倒了行人！通缉上升');
+        p.down=8; p.hp=100; addWanted(1.4); player.money+=3; AudioSys.crash(false);
+        dialog(L('目击者','Witness'), L('撞人啦！快报警！','He hit someone! Call the police!'),2000); toast(L('你撞倒了行人！通缉上升','You ran someone over! Wanted level up'));
       }
     }
     // 撞其他车
@@ -811,7 +1156,7 @@ function update(dt){
       }
     }
     player.x=c.x; player.y=c.y; player.angle=c.angle;
-    if(c.hp<=0){ c.hp=0; c.smoke=2; if(Math.abs(c.speed)>0){c.speed=0;} player.hp-=8; toast('这辆车报废了，快下车！'); }
+    if(c.hp<=0){ c.hp=0; c.smoke=2; c.speed=0; if(!c.wreckToast){ c.wreckToast=true; player.hp-=8; toast(L('这辆车报废了，快下车！','This car is wrecked — get out!')); } }
   } else {
     const sp=(sprint?3.4:2.1)*jmag;
     if(jmag>0.08){
@@ -897,24 +1242,24 @@ function update(dt){
 
   /* 任务判定 */
   const t=mission.target;
-  if(mission.timer>0){ mission.timer-=dt; if(mission.timer<=0 && (mission.stage==='deliver'||mission.stage==='dropoff')){ AudioSys.bustedSnd(); toast('超时了！任务失败，回去找陈叔'); mission={stage:'goBoss',target:bossTarget(),text:'任务失败，去「老陈茶餐厅」找陈叔再接一单',reward:0,timer:0}; passenger=null; setMissionUI(); } }
+  if(mission.timer>0){ mission.timer-=dt; if(mission.timer<=0 && (mission.stage==='deliver'||mission.stage==='dropoff')){ AudioSys.bustedSnd(); toast(L('超时了！任务失败，回去找陈叔',"Time's up! Job failed — go back to Uncle Chen")); mission={stage:'goBoss',target:bossTarget(),textZh:'任务失败，去「老陈茶餐厅」找陈叔再接一单',textEn:'Job failed. Go back to Old Chen Tea House for another one',reward:0,timer:0}; passenger=null; setMissionUI(); } }
   if(t && dist(player,t)<52){
     if(mission.stage==='goBoss'){ /* 到门口点「进店」/互动，和陈叔对话接活 */ }
-    else if(mission.stage==='pickup'){ AudioSys.pickupSnd(); toast('拿到货了！送到下一个黄点'); nextMission(); }
+    else if(mission.stage==='pickup'){ AudioSys.pickupSnd(); toast(L('拿到货了！送到下一个黄点','Got it! Take it to the next yellow marker')); nextMission(); }
     else if(mission.stage==='deliver'){
-      player.money+=mission.reward; AudioSys.done(); AudioSys.coin(); toast('送达！赚到 $'+mission.reward+' 🎉'); mission={stage:'goBoss',target:bossTarget(),text:'干得不错！回「老陈茶餐厅」找陈叔接下一单',reward:0,timer:0}; setMissionUI();
+      player.money+=mission.reward; AudioSys.done(); AudioSys.coin(); toast(L('送达！赚到 $','Delivered! Earned $')+mission.reward+' 🎉'); mission={stage:'goBoss',target:bossTarget(),textZh:'干得不错！回「老陈茶餐厅」找陈叔接下一单',textEn:'Nice work! Head back to Old Chen Tea House for the next job',reward:0,timer:0}; setMissionUI();
     }
     else if(mission.stage==='taxi' && passenger && !passenger.inCar && !player.inCar){
-      toast('客人说：走近车旁边，先上车再来接他'); 
+      toast(L('客人说：先去开辆车，再回来接他','The customer says: get a car first, then come back for them'));
     }
     else if(mission.stage==='taxi' && passenger && player.inCar && dist(player,passenger)<58){
-      passenger.inCar=true; AudioSys.carDoor(); toast('客人上车了！送他到目的地');
+      passenger.inCar=true; AudioSys.carDoor(); toast(L('客人上车了！送他到目的地','Customer is in! Take them to the destination'));
       const q=missionQueue[5]; let spot=missionSpots[(Math.random()*missionSpots.length)|0];
-      mission={stage:'dropoff',target:spot,text:q.text,reward:110+((Math.random()*70)|0),timer:80}; setMissionUI();
+      mission={stage:'dropoff',target:spot,textZh:q.zh,textEn:q.en,reward:110+((Math.random()*70)|0),timer:80}; setMissionUI();
     }
     else if(mission.stage==='dropoff' && passenger && passenger.inCar){
-      player.money+=mission.reward; AudioSys.done(); AudioSys.coin(); toast('客人下车，车费 $'+mission.reward+' 到手 🎉'); passenger=null;
-      mission={stage:'goBoss',target:bossTarget(),text:'回「老陈茶餐厅」找陈叔接下一单',reward:0,timer:0}; setMissionUI();
+      player.money+=mission.reward; AudioSys.done(); AudioSys.coin(); toast(L('客人下车，车费 $','Customer dropped off — fare $')+mission.reward+L(' 到手 🎉',' earned 🎉')); passenger=null;
+      mission={stage:'goBoss',target:bossTarget(),textZh:'回「老陈茶餐厅」找陈叔接下一单',textEn:'Head back to Old Chen Tea House for the next job',reward:0,timer:0}; setMissionUI();
     }
   }
   if(passenger && passenger.inCar){ passenger.x=player.x; passenger.y=player.y; }
@@ -942,7 +1287,7 @@ function update(dt){
   const nb2 = player.inCar ? null : nearestDoorB(76);
   const dp = document.getElementById('doorPrompt');
   if(nb2){
-    const label = '🚪 进「'+nb2.shop+'」';
+    const label = L('🚪 进「','🚪 Enter ')+shopName(nb2)+(LANG==='zh'?'」':'');
     if(dp.textContent!==label) dp.textContent=label;
     dp.classList.add('show');
   } else dp.classList.remove('show');
@@ -962,13 +1307,59 @@ document.getElementById('btnResume').addEventListener('click',()=>{
   if(player.inCar){ player.inCar.driver=null; player.inCar=null; }
   player.x=HOSPITAL.x; player.y=HOSPITAL.y; player.hp=70; wantedHeat=0;
   for(let i=cars.length-1;i>=0;i--) if(cars[i].ai&&cars[i].ai.cop) cars.splice(i,1);
-  gameState='play'; toast('出院了，老实点吧');
+  gameState='play'; toast(L('出院了，老实点吧',"You're out of hospital — keep it clean"));
 });
 document.getElementById('btnStart').addEventListener('click',()=>{
   AudioSys.init(); // iOS：必须在这次点击里启动音频，之后才有声音
   AudioSys.ui();
   document.getElementById('startOverlay').classList.add('hidden');
-  gameState='play'; toast('跟着黄点去茶餐厅，门口点「进店」找陈叔',3800);
+  gameState='play'; toast(L('跟着黄点去茶餐厅，门口点「进店」找陈叔','Follow the yellow marker to the tea house and tap Enter at the door'),3800);
+});
+
+/* ============================================================
+   语言切换：中 / 英 一键切换，全部界面即时刷新
+   ============================================================ */
+const START_HELP_EN = `🚶 <b>Left stick</b> to walk / drive — push in the direction you want to go<br>
+🚪 Every shop has a <b>door</b> (gold frame). Walk up and tap <b>「🚪 Enter」</b> or <b>TALK</b> to go in<br>
+🔊 Sound starts after you tap Start: street noise, engines, sirens and gunfire. Mute with the speaker button (top left)<br>
+🚗 Walk up to a car and tap <b>ENTER</b> to drive; the stick steers<br>
+🔫 Tap <b>WEAPON</b> to open the weapon wheel: Fists, Pistol, Micro SMG, Shotgun, Assault Rifle, Sniper Rifle. Hold <b>FIRE</b> to shoot (auto-aims at the nearest target). Shooting raises your wanted level — and the police shoot back!<br>
+🎯 Glowing <b>weapon crates</b> around the map refill ammo; downed people and wrecked cars drop ammo too<br>
+👊 <b>PUNCH</b> people to rob them — that raises your wanted stars and the police will chase you<br>
+🛑 <b>BRAKE</b> stops / reverses while driving; on foot it's TALK<br>
+📦 Follow the <b>yellow marker</b> on the minimap to earn money: deliveries, cargo, taxi rides<br>
+⭐ More stars = more police. Lay low and the heat fades<br>
+🌐 Use the <b>EN / 中文</b> button (top left) to switch language any time`;
+let startHelpZhCache=null;
+function applyLanguage(){
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.title = LANG==='zh' ? '唐人街 · 2D 开放世界' : 'Chinatown · 2D Open World';
+  document.getElementById('btnLang').textContent = LANG==='zh' ? 'EN' : '中文';
+  document.getElementById('startTitle').textContent = LANG==='zh' ? '唐 人 街' : 'CHINATOWN';
+  document.getElementById('startSub').textContent = LANG==='zh' ? 'CHINATOWN · 2D 开放世界' : '唐人街 · 2D OPEN WORLD';
+  const helpEl=document.getElementById('startHelp');
+  if(startHelpZhCache===null) startHelpZhCache=helpEl.innerHTML;
+  helpEl.innerHTML = LANG==='zh' ? startHelpZhCache : START_HELP_EN;
+  document.getElementById('btnStart').textContent = LANG==='zh' ? '开 始 游 戏' : 'START GAME';
+  document.getElementById('missionTitle').textContent = LANG==='zh' ? '📍 当前任务' : '📍 CURRENT JOB';
+  document.getElementById('bustedTitle').textContent = LANG==='zh' ? '被 抓 了' : 'BUSTED';
+  const fineEl=document.getElementById('bustedFine');
+  const fineTxt = fineEl ? fineEl.textContent : '$0';
+  document.getElementById('bustedText').innerHTML = LANG==='zh'
+    ? '警察把你按住了。交了 <b id="bustedFine">'+fineTxt+'</b> 保释金，在医院门口醒来，通缉清零。'
+    : 'The police got you. You paid <b id="bustedFine">'+fineTxt+'</b> in bail, woke up outside the hospital, and your wanted level is cleared.';
+  document.getElementById('btnResume').textContent = LANG==='zh' ? '继 续' : 'CONTINUE';
+  document.getElementById('storyName').textContent = LANG==='zh' ? '陈叔' : 'Uncle Chen';
+  document.getElementById('storyRole').textContent = LANG==='zh' ? '老陈茶餐厅 · 老板' : 'Old Chen Tea House · Owner';
+  setMissionUI();
+  if(wheelOpen) renderWheel();
+  updateHUD();
+}
+document.getElementById('btnLang').addEventListener('click', ()=>{
+  LANG = LANG==='zh' ? 'en' : 'zh';
+  AudioSys.ui();
+  applyLanguage();
+  toast(LANG==='zh' ? '已切换到中文' : 'Switched to English', 1200);
 });
 document.getElementById('btnResume').addEventListener('click',()=>{ AudioSys.init(); AudioSys.ui(); });
 
@@ -1083,7 +1474,7 @@ function draw(){
     ctx.rotate(Math.atan2(eg.ey, eg.ex));
     ctx.fillStyle='#7c1d1d'; ctx.fillRect(-sw/2, -9.5, sw, 19);
     ctx.fillStyle='#ffd98a'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
-    ctx.fillText(b.shop, 0, 4.5);
+    ctx.fillText(shopName(b), 0, 4.5);
     ctx.restore();
     // 大门：深色门洞 + 门框 + 门前台阶（茶餐厅是金框红毯）
     const isTea = b.shop==='老陈茶餐厅';
@@ -1102,7 +1493,7 @@ function draw(){
     ctx.restore();
     if(isTea){ // 茶餐厅门口再标一句，远远就能看见入口在哪
       ctx.fillStyle='#ffe9a8'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
-      ctx.fillText('🚪 入 口', b.door.x+eg.nx*34, b.door.y+eg.ny*34+4);
+      ctx.fillText(L('🚪 入 口','🚪 ENTRANCE'), b.door.x+eg.nx*34, b.door.y+eg.ny*34+4);
     }
     // 灯笼：挂在门两边
     if(b.lantern){
@@ -1120,6 +1511,21 @@ function draw(){
   ctx.fillStyle='#fff'; ctx.fillRect(HOSPITAL.x-16,HOSPITAL.y-16,32,32);
   ctx.fillStyle='#e8332a'; ctx.fillRect(HOSPITAL.x-3,HOSPITAL.y-11,6,22); ctx.fillRect(HOSPITAL.x-11,HOSPITAL.y-3,22,6);
 
+  /* 武器补给箱 + 掉落子弹 */
+  for(const cr of crates){
+    if(cr.x<0) continue;
+    const pl=0.6+Math.sin(performance.now()/280+cr.x)*0.4;
+    ctx.fillStyle='rgba(80,220,140,'+(0.20+0.13*pl)+')'; ctx.beginPath(); ctx.arc(cr.x,cr.y,24+3*pl,0,6.29); ctx.fill();
+    ctx.fillStyle='#20301f'; ctx.fillRect(cr.x-13,cr.y-11,26,22);
+    ctx.strokeStyle='#37d67a'; ctx.lineWidth=2; ctx.strokeRect(cr.x-13,cr.y-11,26,22);
+    ctx.fillStyle='#37d67a'; ctx.fillRect(cr.x-13,cr.y-2,26,3);
+    ctx.font='14px sans-serif'; ctx.textAlign='center'; ctx.fillText(weaponDef(cr.kind).icon, cr.x, cr.y+5);
+  }
+  for(const dr of drops){
+    if(dr.t<4 && (performance.now()/200)%2<1) continue; // 快消失时闪烁
+    ctx.fillStyle='rgba(245,197,66,.3)'; ctx.beginPath(); ctx.arc(dr.x,dr.y,15,0,6.29); ctx.fill();
+    ctx.font='13px sans-serif'; ctx.textAlign='center'; ctx.fillText(weaponDef(dr.kind).icon, dr.x, dr.y+4.5);
+  }
   /* 任务标记 */
   const t=mission.target;
   if(t){
@@ -1129,7 +1535,8 @@ function draw(){
     ctx.fillStyle='#241300'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText('!',t.x,t.y+5.5);
     ctx.fillStyle='#f5c542'; ctx.beginPath();
     ctx.moveTo(t.x,t.y-44+bob); ctx.lineTo(t.x-10,t.y-62+bob); ctx.lineTo(t.x+10,t.y-62+bob); ctx.closePath(); ctx.fill();
-    if(t.name){ ctx.font='bold 12px sans-serif'; ctx.fillStyle='#ffe9a8'; ctx.fillText(t.name,t.x,t.y+48); }
+    const tn = LANG==='zh' ? t.nameZh : t.nameEn;
+    if(tn){ ctx.font='bold 12px sans-serif'; ctx.fillStyle='#ffe9a8'; ctx.fillText(tn,t.x,t.y+48); }
   }
   /* 乘客 */
   if(passenger && !passenger.inCar) drawPerson(passenger.x,passenger.y,-Math.PI/2,'#f5c542',performance.now()/90,0,false);
@@ -1142,10 +1549,37 @@ function draw(){
   if(!player.inCar){
     if(player.hurtT>0){ ctx.fillStyle='rgba(255,60,40,.35)'; ctx.beginPath(); ctx.arc(player.x,player.y,24,0,6.29); ctx.fill(); }
     drawPerson(player.x,player.y,player.angle,'#e8452c',player.walkPhase,0,player.punchT>0);
+    /* 手里的枪：按当前武器画枪身，朝向开火方向 */
+    if(wstate.cur!=='fist'){
+      const w=curWeapon();
+      const gl = w.id==='pistol'? 13 : w.id==='sniper'? 25 : w.id==='shotgun'? 21 : w.id==='rifle'? 19 : 15;
+      ctx.save(); ctx.translate(player.x,player.y); ctx.rotate(player.angle);
+      ctx.fillStyle='#14161d'; ctx.fillRect(5,-2.2,gl,4.4);
+      ctx.fillRect(3,0,4.5,5.5);
+      if(w.id==='sniper'){ ctx.fillRect(11,-4.4,6,2.4); }
+      if(w.id==='shotgun'){ ctx.fillStyle='#6b4a2a'; ctx.fillRect(5,2.2,10,2.6); }
+      ctx.restore();
+    }
     // 玩家头顶箭头
     ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
     ctx.fillText('▼',player.x,player.y-22);
   }
+  /* 子弹曳光 */
+  for(const b of bullets){
+    ctx.strokeStyle = b.from==='cop' ? 'rgba(255,120,90,.9)' : 'rgba(255,230,150,.95)';
+    ctx.lineWidth=2.4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(b.x-b.vx*0.018, b.y-b.vy*0.018); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+  /* 枪口火光：玩家 + 警车 */
+  function muzzle(x,y,a){
+    ctx.save(); ctx.translate(x,y); ctx.rotate(a);
+    ctx.fillStyle='rgba(255,170,50,.95)';
+    ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(13,0); ctx.lineTo(0,5); ctx.lineTo(4,0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,240,190,.95)'; ctx.beginPath(); ctx.arc(5,0,3.2,0,6.29); ctx.fill();
+    ctx.restore();
+  }
+  if(!player.inCar && player.muzzleT>0){ const a=player.muzzleA||player.angle; muzzle(player.x+Math.cos(a)*26, player.y+Math.sin(a)*26, a); }
+  for(const c of cars){ if(c.muzzleT>0){ const a=c.muzzleA||c.angle; muzzle(c.x+Math.cos(a)*30, c.y+Math.sin(a)*30, a); } }
   ctx.restore();
 
   /* 屏幕边缘目标方向箭头 */
@@ -1172,6 +1606,9 @@ function drawMinimap(){
   for(const b of buildings) mmx.fillRect(b.x*k,b.y*k,Math.max(2,b.w*k),Math.max(2,b.h*k));
   // 警车红蓝点
   for(const c of cars){ if(c.ai&&c.ai.cop){ mmx.fillStyle=(performance.now()/300)%2<1?'#ff5040':'#4d8dff'; mmx.beginPath(); mmx.arc(c.x*k,c.y*k,3,0,6.29); mmx.fill(); } }
+  // 武器补给箱绿点
+  mmx.fillStyle='#37d67a';
+  for(const cr of crates){ if(cr.x<0) continue; mmx.fillRect(cr.x*k-2,cr.y*k-2,4,4); }
   // 任务黄点
   const t=mission.target;
   if(t){ mmx.fillStyle='#f5c542'; mmx.beginPath(); mmx.arc(t.x*k,t.y*k,4.4+Math.sin(performance.now()/200)*1.2,0,6.29); mmx.fill(); }
