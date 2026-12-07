@@ -933,7 +933,7 @@ function spawnCar(x,y,a,traffic,isCop,vtype){
   else if (vt==='bus') col = ['#2e7d8c','#8c2e3a','#3a6e46'][Math.floor(Math.random()*3)];
   var c = {x:x,y:y,a:a||0, spd:0, r:Math.round(VT.l*0.42), w:VT.w, l:VT.l, hp:VT.hp, maxHp:VT.hp,
            color: col, traffic:!!traffic, isCop:!!isCop, vtype:vt, driver:null, dead:false, smokeT:0,
-           kind: Math.floor(Math.random()*4), wpT:0, stuckT:0, z:0, kx:0, ky:0, riderShirt: carColors[Math.floor(Math.random()*carColors.length)]};
+           kind: Math.floor(Math.random()*4), wpT:0, stuckT:0, z:0, kx:0, ky:0, riderShirt: civShirts[Math.floor(Math.random()*civShirts.length)]};   /* riders are civilians too: neutral colours, never gang green/purple */
   /* A car must NEVER spawn inside a building. Parked spots, traffic
      spawns and cop spawns used to be raw coordinates with no check —
      any spot that landed inside a shop footprint put a car "inside
@@ -994,8 +994,33 @@ function spawnCivNear(){
   }
   return null;
 }
-var civShirts = ['#b0a89a','#7a8ba0','#a05a5a','#5a7a68','#989898','#c2b280'];
+/* Civilian colours are dull neutrals ONLY — grey, beige, brown,
+   khaki, dark muted blue. The gang colours are reserved so each
+   faction reads at a glance: family green and Moretti purple never
+   appear on a pedestrian. The old greenish #5a7a68 sat too close
+   to family green and is gone, and civilians never wear the hoodie
+   silhouette either — that belongs to the Lysander family. */
+var civShirts = ['#8f8a80','#6f6f6f','#989898','#b0a89a','#c2b280','#8a6f4d','#6b543a','#46586e','#3d4a5c'];
 var pedNamesCiv = [{en:'Pedestrian',zh:'路人'}];
+/* Street-NPC weapon pool (David): gang members, family members and
+   police no longer carry a fixed shortlist — each one is dealt a
+   RANDOM weapon from every gun, melee weapon and throwable in the
+   game: pistol, Micro SMG, shotgun, AK, sniper, silenced pistol,
+   Desert Eagle, Tec-9, MP5, sawn-off, combat shotgun, M4, minigun,
+   flamethrower, bat, knife, nightstick, katana, chainsaw, grenade,
+   molotov, tear gas and rocket launcher. A throwable carrier fights
+   with it at gun distance like any other ranged weapon (pedShoot);
+   he may well be carrying one, so it can drop too. Story characters
+   are not dealt from this pool: Michael keeps his SMG, and mission
+   bosses are overridden to their rifle after spawning, as before.
+   On death the NPC drops exactly the weapon dealt here (100%),
+   plus its ammo if it is a gun — melee weapons drop no ammo, and
+   throwables drop no ammo pile either: picking up a dropped
+   throwable already grants 3 of them, and a loose ammo pile for a
+   throwable would hand out 60 (its mag is 9999) — far too many
+   (killPed / the weapon-pickup branch). */
+var NPC_WEAPON_POOL = ['pistol','smg','shotgun','rifle','sniper','silenced','deagle','tec9','mp5','sawn','combat','m4','minigun','flame','bat','knife','nightstick','katana','chainsaw','grenade','molotov','teargas','rpg'];
+function randomNpcWeapon(){ return NPC_WEAPON_POOL[Math.floor(Math.random()*NPC_WEAPON_POOL.length)]; }
 function spawnPed(x,y,kind){
   var p = {x:x,y:y,a:Math.random()*6.28, r:12, hp:100, maxHp:100, kind:kind,
            shirt:'#888', skin:['#8a5a34','#6e4525','#a06a3c','#54331c'][Math.floor(Math.random()*4)],
@@ -1006,12 +1031,18 @@ function spawnPed(x,y,kind){
      TIMID — they run, and keep running until they are well clear of
      whoever hurt them before they calm down. Brave ones are a bit
      quicker on their feet, or they'd never catch anyone. */
-  if (kind==='civ'){ p.shirt = civShirts[Math.floor(Math.random()*civShirts.length)]; p.speed = 85; p.style = ['tee','denim','jacket','tank','hoodie'][Math.floor(Math.random()*5)];
+  if (kind==='civ'){ p.shirt = civShirts[Math.floor(Math.random()*civShirts.length)]; p.speed = 85; p.style = ['tee','denim','jacket','tank'][Math.floor(Math.random()*4)];
     p.temper = Math.random()<0.4 ? 'brave' : 'timid';
     if (p.temper==='brave') p.speed = 118; }
-  if (kind==='grove'){ p.shirt = '#3f9e4d'; p.style = 'hoodie'; p.wpn = 'pistol'; p.name = TL({en:'Lysander Family',zh:'莱桑德家族'}); p.speed = 130; }
-  if (kind==='balla'){ p.shirt = '#7a3a8c'; p.style = 'tee'; var bw = Math.random(); p.wpn = bw<0.34?'pistol' : bw<0.58?'smg' : bw<0.78?'tec9' : bw<0.92?'mp5' : 'shotgun'; p.name = TL({en:'Morettis',zh:'莫雷蒂家族'}); p.speed = 130; }
-  if (kind==='cop'){ p.shirt = '#22355e'; p.style = 'cop'; p.wpn = 'pistol'; p.hp = 120; p.maxHp = 120; p.name = TL({en:'police',zh:'警察'}); p.speed = 142; }
+  /* Fixed faction uniforms, one per gang, never worn by civilians:
+     the Lysander family all wear the same vivid family-green hoodie
+     (the shop's Family Green Hoodie colour), the Morettis all wear
+     the same purple suit (the shop's "Moretti purple" Purple Suit —
+     suit cut, white front and tie, not a plain tee), and police
+     keep their dark-navy uniform. */
+  if (kind==='grove'){ p.shirt = '#3f9e4d'; p.style = 'hoodie'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Lysander Family',zh:'莱桑德家族'}); p.speed = 130; }
+  if (kind==='balla'){ p.shirt = '#7a3a8c'; p.style = 'suit'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Morettis',zh:'莫雷蒂家族'}); p.speed = 130; }
+  if (kind==='cop'){ p.shirt = '#22355e'; p.style = 'cop'; p.wpn = randomNpcWeapon(); p.hp = 120; p.maxHp = 120; p.name = TL({en:'police',zh:'警察'}); p.speed = 142; }
   if (kind==='sweet'){ p.shirt = '#2e7d32'; p.style = 'hoodie'; p.wpn = 'smg'; p.hp = 300; p.maxHp = 300; p.name = 'Michael Romano'; p.speed = 140; }
   if (kind==='keeper'){ p.shirt = '#c9a227'; p.style = 'tee'; p.name = TL({en:'Clerk',zh:'店员'}); }
   if (kind==='gf'){ p.shirt = '#d65a8c'; p.style = 'gf'; p.name = 'Victoria'; p.speed = 178; p.hp = 150; p.maxHp = 150; }
@@ -1381,14 +1412,16 @@ function killPed(p, attacker){
   p.dead = true;
   bloodBurst(p.x, p.y, 16, true);
   pushCorpse({x:p.x, y:p.y, a:p.a, shirt:p.shirt, skin:p.skin, t:7, name:p.name});
-  /* Drops: EVERY NPC drops a medkit; money and guns are random (some drop, some don't) */
+  /* Drops: EVERY NPC drops a medkit; money is random (55%); the
+     weapon in the NPC's hand ALWAYS drops — exactly that weapon,
+     100% of the time. Bare fists drop no weapon. */
   pushDrop({x:p.x+(Math.random()*16-8), y:p.y+(Math.random()*16-8), type:'medkit', t:90});
   if (Math.random()<0.55){
     var amt = 5+Math.floor(Math.random()*36);
     pushDrop({x:p.x+(Math.random()*30-15), y:p.y+(Math.random()*30-15), type:'money', amt:amt, t:60});
   }
   var pw = WById(p.wpn);
-  if (pw && !pw.melee && Math.random()<0.45){
+  if (pw && pw.id!=='fist'){
     pushDrop({x:p.x+(Math.random()*30-15), y:p.y+(Math.random()*30-15), type:'weapon', wid:p.wpn, t:60});
   }
   /* Ammo drop (David): an NPC who died carrying a GUN always
@@ -2945,8 +2978,12 @@ function updatePed(p, dt){
         if (player.inCar){
           if (distP>70) movePedToward(p, player.inCar.x, player.inCar.y, dt);
         } else {
-          if (distP>190) movePedToward(p, tgt.x, tgt.y, dt);
-          else if (distP<110) movePedToward(p, p.x+(p.x-tgt.x), p.y+(p.y-tgt.y), dt);
+          /* Same weapon-aware distance as the gangs: a gun cop keeps
+             the 110–190 standoff; a cop dealt a melee weapon closes
+             to striking reach instead of backing off out of range. */
+          var cw2 = WById(p.wpn), cClose = cw2.melee ? Math.max(30, cw2.range-16) : 190, cBack = cw2.melee ? 0 : 110;
+          if (distP>cClose) movePedToward(p, tgt.x, tgt.y, dt);
+          else if (distP<cBack) movePedToward(p, p.x+(p.x-tgt.x), p.y+(p.y-tgt.y), dt);
           else p.a = Math.atan2(tgt.y-p.y, tgt.x-p.x);
           if (wanted>=2) pedShoot(p, player, dt);
           else if (distP<44){
@@ -2963,8 +3000,14 @@ function updatePed(p, dt){
     if (p.target && p.target.dead) p.target = null;
     if (enemy && !(enemy===player && player.inCar)){
       var ed = Math.hypot(enemy.x-p.x, enemy.y-p.y);
-      if (ed>230) movePedToward(p, enemy.x, enemy.y, dt);
-      else if (ed<100) movePedToward(p, p.x+(p.x-enemy.x)*0.6, p.y+(p.y-enemy.y)*0.6, dt);
+      /* Engagement distance follows the weapon in hand: gun carriers
+         keep the classic 100–230 standoff, but a melee carrier
+         (bat / knife / nightstick / katana / chainsaw — all in the
+         random pool now) has to close to arm's reach and stay there,
+         or he'd stand at gun distance swinging at air. */
+      var ew = WById(p.wpn), eClose = ew.melee ? Math.max(30, ew.range-16) : 230, eBack = ew.melee ? 0 : 100;
+      if (ed>eClose) movePedToward(p, enemy.x, enemy.y, dt);
+      else if (ed<eBack) movePedToward(p, p.x+(p.x-enemy.x)*0.6, p.y+(p.y-enemy.y)*0.6, dt);
       else p.a = Math.atan2(enemy.y-p.y, enemy.x-p.x);
       if (ed<300) pedShoot(p, enemy, dt);
       p.state = 'fight';
@@ -3763,7 +3806,7 @@ function render(){
       ctx.fillText(T('entrance'), b.doorX, b.doorY+18);
     }
   });
-  /* ground drops: medkit (always), money & guns (random), ammo (always from gun carriers) — walk over to pick up */
+  /* ground drops: medkit (always), money (55%), the weapon the NPC held (always, unless bare fists), ammo (always from gun carriers) — walk over to pick up */
   drops.forEach(function(d){
     if (d.x<cam.x-40 || d.x>cam.x+W+40 || d.y<cam.y-40 || d.y>cam.y+H+40) return;
     var bobY = Math.sin(perfNow/320+d.x)*1.6;
