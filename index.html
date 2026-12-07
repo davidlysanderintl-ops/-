@@ -25,6 +25,7 @@
       #stars .on { color: #ffd83d; }
       #heroNameBox { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; max-width: 44vw; }
       #heroName { display: inline-block; font-size: clamp(11px, 2vw, 14px); font-weight: 600; letter-spacing: 3px; color: rgba(245,242,223,.92); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.55); white-space: nowrap; }
+      #heroCredit { margin-top: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; color: rgba(207,214,196,.88); text-shadow: 0 1px 2px rgba(0,0,0,.9); white-space: nowrap; }
       #heroSub { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #ffe9a8; text-shadow: 0 1px 0 #000; white-space: nowrap; }
       #hpWrap { margin-top: 4px; width: 168px; margin-left: auto; }
       #hpLabel { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #ffb3ab; text-shadow: 0 1px 0 #000; text-align: left; }
@@ -36,10 +37,14 @@
       #sleepTxt { color: #cfd6c4; font-size: 19px; font-weight: 800; letter-spacing: 2px; }
       #weapName { font-size: 14px; font-weight: 800; color: #ffe9a8; letter-spacing: 1px; }
       #weapAmmo { font-size: 13px; color: #cfd6c4; font-weight: 700; margin-left: 6px; }
-      /* Objective + toast: top-left column, under the minimap — never over the player / screen centre */
-      #objBox { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 170px); left: 8px; max-width: min(62vw, 290px); text-align: left; }
+      /* Objective + toast: top-left column, BELOW the minimap AND the whole
+         system-button row (sound / language / SAVE / map) — the prompt used
+         to sit at +148px on phones, exactly over the second button row,
+         hiding the save button. It now starts clear under the buttons and
+         is pointer-events:none, so it can never block a tap either. */
+      #objBox { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 178px); left: 8px; max-width: min(62vw, 290px); text-align: left; pointer-events: none; }
       #objText { display: inline-block; background: rgba(10,12,8,.52); border: 1px solid rgba(255,232,168,.22); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; line-height: 1.35; font-weight: 700; color: #ffe9a8; text-shadow: 0 1px 0 #000; }
-      #toast { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 228px); left: 8px; max-width: min(62vw, 290px); font-size: 13.5px; line-height: 1.35; font-weight: 800; letter-spacing: .5px; color: #ffd83d; text-shadow: 0 1px 0 #000; background: rgba(10,12,8,.52); border: 1px solid rgba(255,216,61,.22); border-radius: 6px; padding: 5px 9px; opacity: 0; transition: opacity .3s; text-align: left; white-space: normal; }
+      #toast { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 238px); left: 8px; max-width: min(62vw, 290px); font-size: 13.5px; line-height: 1.35; font-weight: 800; letter-spacing: .5px; color: #ffd83d; text-shadow: 0 1px 0 #000; background: rgba(10,12,8,.52); border: 1px solid rgba(255,216,61,.22); border-radius: 6px; padding: 5px 9px; opacity: 0; transition: opacity .3s; text-align: left; white-space: normal; pointer-events: none; }
       #toast:empty { background: none; border: none; padding: 0; }
       #dmgFlash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(200,0,0,.45) 100%); opacity: 0; z-index: 6; }
 
@@ -110,6 +115,7 @@
       #startCard { width: min(94vw, 560px); text-align: center; }
       #startCard .kicker { color: #8fd06a; font-weight: 800; letter-spacing: 4px; font-size: 13px; }
       #startCard h1 { margin: 6px 0 2px; font-size: clamp(38px, 9vw, 62px); font-weight: 900; letter-spacing: 2px; color: #f5f2df; text-shadow: 0 3px 0 #3c5a24, 0 6px 18px rgba(0,0,0,.6); }
+      #startCard .credit { margin-top: 8px; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #cfd6c4; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
       #startCard h1 .en { display: block; font-size: clamp(17px, 4vw, 24px); letter-spacing: 6px; color: #ffd83d; text-shadow: 0 2px 0 #000; }
       #startCard p { color: #cfd6c4; font-size: 15px; line-height: 1.6; margin: 12px 0; }
       #startCard .controls { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 10px 16px; font-size: 13.5px; line-height: 1.75; color: #dfe6cf; margin: 12px 0; }
@@ -134,7 +140,7 @@
       #endTitle.busted { color: #e8e8e8; }
       #endSub { color: #d8d8d8; font-size: 16px; margin: 10px 0 20px; }
       #endBtn { min-height: 54px; padding: 10px 40px; font-size: 19px; font-weight: 900; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
-      @media (max-width: 560px) { #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 148px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 212px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #heroName { font-size: 10.5px; letter-spacing: 1.5px; } #heroSub { font-size: 9.5px; } }
+      @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 266px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #heroName { font-size: 10.5px; letter-spacing: 1.5px; } #heroCredit { font-size: 9px; letter-spacing: 1px; } #heroSub { font-size: 9.5px; } }
     </style>
   </head>
   <body>
@@ -151,7 +157,7 @@
           <button class="sysBtn" id="mapBtn" aria-label="Map">🗺️</button>
         </div>
       </div>
-      <div id="heroNameBox"><span id="heroName">STREET LEDGER</span><div id="heroSub"></div></div>
+      <div id="heroNameBox"><span id="heroName">STREET LEDGER</span><div id="heroCredit">Created by David Lysander</div><div id="heroSub"></div></div>
       <div id="stats">
         <div id="money">$0</div>
         <div><span id="clock"></span></div>
@@ -216,6 +222,7 @@
     <div id="startScr"><div id="startCard">
       <div class="kicker" id="stKicker">圣维斯珀 · 东区 · 1998</div>
       <h1><span id="stTitle">Street Ledger</span><span class="en" id="stTitleSub">EVERY MAN HAS A PRICE. EVERY KING HAS A PAST.</span></h1>
+      <div class="credit" id="stCredit">Created by David Lysander</div>
       <p id="stIntro"></p>
       <div class="controls" id="stControls"></div>
       <div id="idBox">
@@ -240,16 +247,25 @@
    ============================================================ */
 var cv = document.getElementById('game'), ctx = cv.getContext('2d');
 var W = 0, H = 0, DPR = 1;
+var dprCap = 1.5, forceResize = false;
 function resize(){
-  /* DPR capped at 1.5 (was 2): a full-screen canvas at DPR 2 on an
-     iPhone holds ~45% more GPU backing-store memory for a look this
-     chunky top-down art doesn't need — and canvas memory pressure is
+  /* DPR capped (was 2): a full-screen canvas at DPR 2 on an iPhone
+     holds ~45% more GPU backing-store memory for a look this chunky
+     top-down art doesn't need — and canvas memory pressure is
      exactly what makes iOS kill the web view mid-session. Skipping
      no-change resizes also avoids reallocating that backing store
-     every time the browser chrome shows/hides. */
-  var nd = Math.min(window.devicePixelRatio||1, 1.5);
+     every time the browser chrome shows/hides.
+     The cap is ADAPTIVE: the main loop watches real frame times and,
+     if the phone sustains slow frames, steps the cap down
+     (1.5 → 1.25 → 1.0), shrinking the backing store by up to ~55%.
+     The art is flat shapes and bold colours, so the step is barely
+     visible — but the memory and GPU fill-rate savings are large.
+     It only ever steps DOWN, at most twice per session, so it can
+     never oscillate or churn reallocations. */
+  var nd = Math.min(window.devicePixelRatio||1, dprCap);
   var nw = window.innerWidth, nh = window.innerHeight;
-  if (nw===W && nh===H && nd===DPR && cv.width>0) return;
+  if (!forceResize && nw===W && nh===H && nd===DPR && cv.width>0) return;
+  forceResize = false;
   DPR = nd; W = nw; H = nh;
   cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -329,6 +345,12 @@ function beep(freq, dur, type, vol, slideTo){
   g.gain.setValueAtTime(vol||0.2, AC.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
   o.connect(g); g.connect(masterGain); o.start(); o.stop(AC.currentTime+dur);
+  /* Disconnect on end: every shot/beep creates fresh nodes, and on
+     iOS WebKit stopped-but-connected nodes are reclaimed slowly —
+     over a long session of automatic fire they pile up in the
+     audio graph and pressure the web view. Explicit disconnect
+     frees them immediately. Sound is unchanged. */
+  o.onended = function(){ try { o.disconnect(); g.disconnect(); } catch(e){} };
 }
 function noiseBurst(dur, vol, freq){
   if (!AC || muted || !noiseBuf) return;
@@ -340,6 +362,7 @@ function noiseBurst(dur, vol, freq){
   g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
   src.connect(f); f.connect(g); g.connect(masterGain);
   src.start(AC.currentTime, Math.random()*0.4, dur+0.05);
+  src.onended = function(){ try { src.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
 }
 function sfx(name){
   if (!AC || muted) return;
@@ -437,13 +460,20 @@ var runways = [
   {x:3050, y:2320, w:1700, h:110, name:{en:'Red Valley Airstrip', zh:'红谷机场'}}
 ];
 function inRect(x, y, r){ return x>r.x && x<r.x+r.w && y>r.y && y<r.y+r.h; }
+/* zoneAt() runs every frame (zone toast, minimap) — it used to build
+   a fresh {type, city} object per call. It now returns one of these
+   shared read-only results; every caller only reads .type/.city. */
+var ZONE_LS = {type:'city', city:CITY_LS}, ZONE_SF = {type:'city', city:CITY_SF}, ZONE_LV = {type:'city', city:CITY_LV};
+var ZONE_DESERT = {type:'desert', city:DESERT}, ZONE_MTN = {type:'mountain', city:MTZ}, ZONE_COUNTRY = {type:'country', city:null};
+var CITIES3 = [CITY_LS, CITY_SF, CITY_LV];
+var ZONES5 = [CITY_LS, CITY_SF, CITY_LV, DESERT, MTZ];
 function zoneAt(x, y){
-  if (inRect(x, y, CITY_LS)) return {type:'city', city:CITY_LS};
-  if (inRect(x, y, CITY_SF)) return {type:'city', city:CITY_SF};
-  if (inRect(x, y, CITY_LV)) return {type:'city', city:CITY_LV};
-  if (inRect(x, y, DESERT)) return {type:'desert', city:DESERT};
-  if (inRect(x, y, MTZ)) return {type:'mountain', city:MTZ};
-  return {type:'country', city:null};
+  if (inRect(x, y, CITY_LS)) return ZONE_LS;
+  if (inRect(x, y, CITY_SF)) return ZONE_SF;
+  if (inRect(x, y, CITY_LV)) return ZONE_LV;
+  if (inRect(x, y, DESERT)) return ZONE_DESERT;
+  if (inRect(x, y, MTZ)) return ZONE_MTN;
+  return ZONE_COUNTRY;
 }
 var buildings = [];
 function addBuilding(x,y,w,h,type,name,enterable,color){
@@ -513,7 +543,12 @@ function isRoad(x,y){
   for (var i=0;i<ROADL.length;i++){ if (Math.abs(x-ROADL[i])<ROADW/2) return true; if (Math.abs(y-ROADL[i])<ROADW/2) return true; }
   return false;
 }
+var collideScratch = {x:0, y:0};
 function collideBuildings(x,y,r){
+  /* Returns a SHARED scratch object (was a fresh {x,y} per call —
+     this runs for the player, every moving ped and every cop car,
+     dozens of times a frame). Every caller copies .x/.y out
+     immediately before any other call, so sharing is safe. */
   for (var i=0;i<buildings.length;i++){
     var b = buildings[i];
     if (x>b.x-r && x<b.x+b.w+r && y>b.y-r && y<b.y+b.h+r){
@@ -527,8 +562,9 @@ function collideBuildings(x,y,r){
     var pk = peaks[pi], pdx = x-pk.x, pdy = y-pk.y, pd = Math.hypot(pdx, pdy), pmin = pk.r*0.8 + r;
     if (pd<pmin && pd>0.01){ x = pk.x + pdx/pd*pmin; y = pk.y + pdy/pd*pmin; }
   }
-  x = Math.max(r, Math.min(WORLD-r, x)); y = Math.max(r, Math.min(WORLD-r, y));
-  return {x:x, y:y};
+  collideScratch.x = Math.max(r, Math.min(WORLD-r, x));
+  collideScratch.y = Math.max(r, Math.min(WORLD-r, y));
+  return collideScratch;
 }
 function pointInBuilding(x,y){
   for (var i=0;i<buildings.length;i++){ var b=buildings[i]; if (x>b.x && x<b.x+b.w && y>b.y && y<b.y+b.h) return b; }
@@ -762,6 +798,7 @@ bindBtn('btnEnter', function(){ doEnterCar(); });
 bindBtn('btnAct', function(){ doInteract(); });
 bindBtn('btnWeap', function(){ openWheel(); });
 
+var moveScratch = {x:0, y:0};
 function moveInput(){
   var dx = 0, dy = 0;
   if (keys['w']||keys['arrowup']) dy -= 1;
@@ -770,7 +807,8 @@ function moveInput(){
   if (keys['d']||keys['arrowright']) dx += 1;
   if (joy.active && (Math.abs(joy.dx)>0.12 || Math.abs(joy.dy)>0.12)){ dx = joy.dx; dy = joy.dy; }
   var d = Math.hypot(dx,dy); if (d>1){ dx/=d; dy/=d; }
-  return {x:dx, y:dy};
+  moveScratch.x = dx; moveScratch.y = dy;
+  return moveScratch;   /* shared scratch — the one caller reads it immediately */
 }
 
 /* ---------------- FX helpers ---------------- */
@@ -791,6 +829,21 @@ function pushDecal(d){
   decals.push(d);
   if (decals.length>90) decals.splice(0, decals.length-90);
 }
+/* Every other transient-entity list gets the same treatment. Drops,
+   corpses, fire zones, gas clouds, projectiles and tracers all used
+   to be pushed with NO cap: in a long war / free-roam session they
+   piled up for a minute or more at a time (every kill drops a
+   medkit that lives 90 s), and each one is updated AND drawn every
+   frame. The caps sit well above anything normal play reaches —
+   the oldest, least-visible entries go first — so the game looks
+   and plays exactly the same; the lists just stop growing. */
+function pushDrop(d){ drops.push(d); if (drops.length>48) drops.splice(0, drops.length-48); }
+function pushCorpse(c){ corpses.push(c); if (corpses.length>28) corpses.splice(0, corpses.length-28); }
+function pushFire(f){ fires.push(f); if (fires.length>24) fires.splice(0, fires.length-24); }
+function pushGas(g){ gasZones.push(g); if (gasZones.length>12) gasZones.splice(0, gasZones.length-12); }
+function pushBullet(b){ bullets.push(b); if (bullets.length>90) bullets.splice(0, bullets.length-90); }
+function pushProjectile(p){ if (projectiles.length<40) projectiles.push(p); }
+var FIRE_COLORS = ['#ff7b2e','#ffb02e','#e5484d'];
 function bloodBurst(x,y,n,big){
   for (var i=0;i<n;i++){
     var a = Math.random()*6.28, s = 40+Math.random()*(big?190:120);
@@ -910,7 +963,7 @@ function playerShoot(dt){
       if (tg){ ang2 = Math.atan2(tg.y-player.y, tg.x-player.x); dist = Math.min(w.range, Math.max(70, tg.d)); }
     }
     player.a = ang2;
-    projectiles.push({x:player.x, y:player.y, sx:player.x, sy:player.y, tx:player.x+Math.cos(ang2)*dist, ty:player.y+Math.sin(ang2)*dist, t:0, dur: w.thrown==='rocket' ? Math.max(0.18, dist/760) : Math.max(0.25, dist/430), kind:w.thrown, dmg:w.dmg});
+    pushProjectile({x:player.x, y:player.y, sx:player.x, sy:player.y, tx:player.x+Math.cos(ang2)*dist, ty:player.y+Math.sin(ang2)*dist, t:0, dur: w.thrown==='rocket' ? Math.max(0.18, dist/760) : Math.max(0.25, dist/430), kind:w.thrown, dmg:w.dmg});
     sfx('throw');
     crimeWitness(player.x, player.y, 0.7);
     return;
@@ -935,27 +988,37 @@ function playerShoot(dt){
     lastEp = fireHitscan(player, mx, my, ang, w);
   }
   if (w.flame && lastEp){
-    for (var fi2=0; fi2<5; fi2++) addPart(lastEp.x+(Math.random()*22-11), lastEp.y+(Math.random()*22-11), Math.cos(player.a)*40, Math.sin(player.a)*40, 0.3+Math.random()*0.25, ['#ff7b2e','#ffb02e','#e5484d'][fi2%3], 3.5);
-    if (Math.random()<0.22) fires.push({x:lastEp.x, y:lastEp.y, r:36, t:1.6});
+    for (var fi2=0; fi2<5; fi2++) addPart(lastEp.x+(Math.random()*22-11), lastEp.y+(Math.random()*22-11), Math.cos(player.a)*40, Math.sin(player.a)*40, 0.3+Math.random()*0.25, FIRE_COLORS[fi2%3], 3.5);
+    if (Math.random()<0.22) pushFire({x:lastEp.x, y:lastEp.y, r:36, t:1.6});
   }
   crimeWitness(player.x, player.y, 0.8*(w.heatMul||1));
   if ((player.mag[player.weapon]||0)<=0) startReload();
 }
 function fireHitscan(shooter, x, y, ang, w){
+  /* This is the hottest function in the game: up to ~49 steps per
+     shot, each step scanning every ped and car — and automatic
+     weapons fire it 10–22×/s. All distance tests use squared
+     distances (no sqrt): identical hit results, far less CPU heat
+     on the phone over a long session. */
   var step = 14, cx = x, cy = y, travelled = 0, hitObj = null, hitCar = null;
+  var cosA = Math.cos(ang), sinA = Math.sin(ang);
+  var pr2 = (player.r+3)*(player.r+3);
   while (travelled < w.range){
-    cx += Math.cos(ang)*step; cy += Math.sin(ang)*step; travelled += step;
+    cx += cosA*step; cy += sinA*step; travelled += step;
     if (pointInBuilding(cx,cy)) break;
     var done = false;
     for (var i=0;i<peds.length;i++){ var p = peds[i];
-      if (!p.dead && p!==shooter && Math.hypot(p.x-cx,p.y-cy)<p.r+3){ hitObj = p; done = true; break; } }
+      if (!p.dead && p!==shooter){ var pdx = p.x-cx, pdy = p.y-cy, prr = p.r+3;
+        if (pdx*pdx+pdy*pdy < prr*prr){ hitObj = p; done = true; break; } } }
     if (done) break;
-    if (shooter!==player && !player.inCar && Math.hypot(player.x-cx, player.y-cy)<player.r+3){ hitObj = player; break; }
+    if (shooter!==player && !player.inCar){ var qdx = player.x-cx, qdy = player.y-cy;
+      if (qdx*qdx+qdy*qdy < pr2){ hitObj = player; break; } }
     for (var j=0;j<cars.length;j++){ var c = cars[j];
-      if (!c.dead && !(shooter===player && c===player.inCar) && Math.hypot(c.x-cx,c.y-cy)<c.r+6){ hitCar = c; done = true; break; } }
+      if (!c.dead && !(shooter===player && c===player.inCar)){ var cdx = c.x-cx, cdy = c.y-cy, crr = c.r+6;
+        if (cdx*cdx+cdy*cdy < crr*crr){ hitCar = c; done = true; break; } } }
     if (done) break;
   }
-  bullets.push({x1:x, y1:y, x2:cx, y2:cy, t:0.07});
+  pushBullet({x1:x, y1:y, x2:cx, y2:cy, t:0.07});
   if (hitObj===player){ damagePlayer(w.dmg*(0.7+Math.random()*0.5), cx, cy); }
   else if (hitObj){ damagePed(hitObj, w.dmg, ang, shooter); }
   else if (hitCar){ damageCar(hitCar, w.dmg, shooter); sparks(cx, cy, 4); }
@@ -977,7 +1040,7 @@ function pedShoot(p, target, dt){
   var missChance = Math.min(0.55, d/w.range*0.55);
   if (Math.random()<missChance){
     var ang = p.a + (Math.random()<0.5?-1:1)*(0.1+Math.random()*0.2);
-    bullets.push({x1:mx,y1:my,x2:p.x+Math.cos(ang)*Math.min(d+30,w.range), y2:p.y+Math.sin(ang)*Math.min(d+30,w.range), t:0.07});
+    pushBullet({x1:mx,y1:my,x2:p.x+Math.cos(ang)*Math.min(d+30,w.range), y2:p.y+Math.sin(ang)*Math.min(d+30,w.range), t:0.07});
     sparks(tx+(Math.random()*30-15), ty+(Math.random()*30-15), 2, '#cfc8a8');
     return;
   }
@@ -1000,16 +1063,16 @@ function damagePed(p, dmg, ang, attacker){
 function killPed(p, attacker){
   p.dead = true;
   bloodBurst(p.x, p.y, 16, true);
-  corpses.push({x:p.x, y:p.y, a:p.a, shirt:p.shirt, skin:p.skin, t:7, name:p.name});
+  pushCorpse({x:p.x, y:p.y, a:p.a, shirt:p.shirt, skin:p.skin, t:7, name:p.name});
   /* Drops: EVERY NPC drops a medkit; money and guns are random (some drop, some don't) */
-  drops.push({x:p.x+(Math.random()*16-8), y:p.y+(Math.random()*16-8), type:'medkit', t:90});
+  pushDrop({x:p.x+(Math.random()*16-8), y:p.y+(Math.random()*16-8), type:'medkit', t:90});
   if (Math.random()<0.55){
     var amt = 5+Math.floor(Math.random()*36);
-    drops.push({x:p.x+(Math.random()*30-15), y:p.y+(Math.random()*30-15), type:'money', amt:amt, t:60});
+    pushDrop({x:p.x+(Math.random()*30-15), y:p.y+(Math.random()*30-15), type:'money', amt:amt, t:60});
   }
   var pw = WById(p.wpn);
   if (pw && !pw.melee && Math.random()<0.45){
-    drops.push({x:p.x+(Math.random()*30-15), y:p.y+(Math.random()*30-15), type:'weapon', wid:p.wpn, t:60});
+    pushDrop({x:p.x+(Math.random()*30-15), y:p.y+(Math.random()*30-15), type:'weapon', wid:p.wpn, t:60});
   }
   if (p.kind==='cop' && attacker===player){ addHeat(2.4); toast(T('copKilled'), '#ffd83d'); }
   if (p.kind==='gf'){
@@ -1027,13 +1090,24 @@ function damageCar(c, dmg, attacker){
   if (c.traffic && attacker===player){ c.spd = 0; }
   if (c.hp<=0){ c.dead = true; explodeCar(c); if (player.inCar===c){ player.inCar = null; damagePlayer(25, c.x, c.y); } }
 }
+var dmgFlashEl = null, dmgFlashT = 0, dmgFlashOff = null;
 function damagePlayer(dmg, sx, sy){
   if (player.dead || inInterior) return;
   if (player.inCar){ damageCar(player.inCar, dmg, null); return; }
   player.hp -= dmg;
   bloodBurst(player.x, player.y, 6, dmg>30);
   sfx('hurt');
-  var fl = document.getElementById('dmgFlash'); fl.style.opacity = 1; setTimeout(function(){ fl.style.opacity = 0; }, 130);
+  /* The red damage flash used to allocate a setTimeout on EVERY hit
+     (dozens per second under automatic fire). One reused timer now:
+     the flash simply stays up while hits keep coming. */
+  if (!dmgFlashEl) dmgFlashEl = document.getElementById('dmgFlash');
+  var nowMs = Date.now();
+  if (nowMs-dmgFlashT>60){
+    dmgFlashT = nowMs;
+    dmgFlashEl.style.opacity = 1;
+    if (dmgFlashOff) clearTimeout(dmgFlashOff);
+    dmgFlashOff = setTimeout(function(){ dmgFlashEl.style.opacity = 0; dmgFlashOff = null; }, 130);
+  }
   if (player.hp<=0){ player.hp = 0; playerDie(false); }
 }
 
@@ -1059,11 +1133,19 @@ function currentInteract(){
   if (nearCar) return {label: TL({en:'🚗 '+T('getInCar'), zh:'🚗 上车'}), fn:doEnterCar};
   return {label:'', fn:null};
 }
+var interactBtnEl = null, lastInteractKey = null;
 function refreshInteractBtn(){
+  /* Called every frame from updatePlayer — it used to rewrite the
+     button's display, text AND onclick every single frame, forcing
+     style/layout work and a fresh closure 60×/s. Now the DOM is
+     touched only when the offered action actually changes. */
   var it = currentInteract();
-  var btn = document.getElementById('interactBtn');
-  if (it.fn){ btn.style.display = 'block'; btn.textContent = it.label; btn.onclick = function(){ initAudio(); it.fn(); }; }
-  else btn.style.display = 'none';
+  if (!interactBtnEl) interactBtnEl = document.getElementById('interactBtn');
+  var key = it.fn ? it.label : '';
+  if (key === lastInteractKey) return;
+  lastInteractKey = key;
+  if (it.fn){ interactBtnEl.style.display = 'block'; interactBtnEl.textContent = it.label; interactBtnEl.onclick = function(){ initAudio(); it.fn(); }; }
+  else interactBtnEl.style.display = 'none';
 }
 function doInteract(){
   if (!gameOn || paused) return;
@@ -1465,7 +1547,12 @@ function toast(txt, color){
   el.textContent = txt; el.style.color = color||'#ffd83d'; el.style.opacity = 1;
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.style.opacity = 0; }, 2200);
 }
+var lastObjTxt = null;
 function setObjective(txt){
+  /* Called every frame during date "fun" stages and mission updates —
+     only write to the DOM when the text actually changed. */
+  if (txt === lastObjTxt) return;
+  lastObjTxt = txt;
   var el = document.getElementById('objText');
   if (txt){ el.style.display = 'inline-block'; el.textContent = txt; } else el.style.display = 'none';
 }
@@ -2546,12 +2633,16 @@ function updateCar(c, dt){
     var laneY = nearestRoadVal(c.y) - hx*27;
     c.y += Math.max(-laneRate, Math.min(laneRate, laneY-c.y));
   }
-  /* stop for peds / player / other cars ahead */
+  /* stop for peds / player / other cars ahead — squared distances
+     and plain loops: this runs per traffic car per frame, and the
+     old forEach closures + Math.hypot were pure per-frame churn */
   var blocked = false;
   var ax = c.x+hx*54, ay = c.y+hy*54;
-  if (!player.inCar && Math.hypot(player.x-ax, player.y-ay)<30) blocked = true;
-  if (!blocked) peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-ax, p.y-ay)<26) blocked = true; });
-  if (!blocked) cars.forEach(function(o){ if (o!==c && !o.dead && Math.hypot(o.x-ax, o.y-ay)<36) blocked = true; });
+  if (!player.inCar){ var bdx = player.x-ax, bdy = player.y-ay; if (bdx*bdx+bdy*bdy<900) blocked = true; }
+  if (!blocked) for (var bpi=0; bpi<peds.length; bpi++){ var bp = peds[bpi];
+    if (!bp.dead){ var pdx2 = bp.x-ax, pdy2 = bp.y-ay; if (pdx2*pdx2+pdy2*pdy2<676){ blocked = true; break; } } }
+  if (!blocked) for (var bci=0; bci<cars.length; bci++){ var bo = cars[bci];
+    if (bo!==c && !bo.dead){ var cdx2 = bo.x-ax, cdy2 = bo.y-ay; if (cdx2*cdx2+cdy2*cdy2<1296){ blocked = true; break; } } }
   c.spd = blocked ? 0 : ((VTYPES[c.vtype]||{}).tSpd || 150);
   if (blocked){ c.stuckT = 0; return; }
   var nx = c.x + hx*c.spd*dt, ny = c.y + hy*c.spd*dt;
@@ -2904,7 +2995,7 @@ function render(){
   /* ground: countryside base, desert, city concrete */
   ctx.fillStyle = '#77894f'; ctx.fillRect(cam.x-10, cam.y-10, W+20, H+20);
   ctx.fillStyle = '#c2a878'; ctx.fillRect(DESERT.x, DESERT.y, DESERT.w, DESERT.h);
-  [CITY_LS, CITY_SF, CITY_LV].forEach(function(c){ ctx.fillStyle = 'rgba(105,108,100,0.5)'; ctx.fillRect(c.x, c.y, c.w, c.h); });
+  CITIES3.forEach(function(c){ ctx.fillStyle = 'rgba(105,108,100,0.5)'; ctx.fillRect(c.x, c.y, c.w, c.h); });
   ctx.fillStyle = 'rgba(112,102,88,0.5)'; ctx.fillRect(MTZ.x, MTZ.y, MTZ.w, MTZ.h);
   ctx.fillStyle = 'rgba(0,0,0,0.05)';
   for (var gx2=Math.floor(cam.x/90)*90; gx2<cam.x+W+90; gx2+=90) for (var gy2=Math.floor(cam.y/90)*90; gy2<cam.y+H+90; gy2+=90)
@@ -2918,7 +3009,7 @@ function render(){
   });
   /* city name labels */
   ctx.textAlign = 'left';
-  [CITY_LS, CITY_SF, CITY_LV, DESERT, MTZ].forEach(function(c){
+  ZONES5.forEach(function(c){
     ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '900 54px sans-serif';
     ctx.fillText(TL(c.name), c.x+60, c.y+90);
   });
@@ -2992,8 +3083,9 @@ function render(){
       }
     }
   });
-  /* blood & scorch decals */
+  /* blood & scorch decals (off-screen ones skipped — see peds note) */
   decals.forEach(function(d){
+    if (d.x<cam.x-50 || d.x>cam.x+W+50 || d.y<cam.y-50 || d.y>cam.y+H+50) return;
     ctx.fillStyle = d.blood ? 'rgba(140,10,16,'+(d.a*0.55)+')' : 'rgba(15,15,15,'+d.a+')';
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.29); ctx.fill();
   });
@@ -3022,6 +3114,7 @@ function render(){
   });
   /* ground drops: medkit (always), money & guns (random) — walk over to pick up */
   drops.forEach(function(d){
+    if (d.x<cam.x-40 || d.x>cam.x+W+40 || d.y<cam.y-40 || d.y>cam.y+H+40) return;
     var bobY = Math.sin(perfNow/320+d.x)*1.6;
     ctx.save(); ctx.translate(d.x, d.y+bobY);
     /* soft glow ring so drops are easy to spot */
@@ -3046,6 +3139,7 @@ function render(){
   });
   /* corpses */
   corpses.forEach(function(c){
+    if (c.x<cam.x-40 || c.x>cam.x+W+40 || c.y<cam.y-40 || c.y>cam.y+H+40) return;
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a); ctx.globalAlpha = Math.min(1, c.t/1.6);
     ctx.fillStyle = c.shirt; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.29); ctx.fill();
     ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(3, 0, 6.5, 0, 6.29); ctx.fill();
@@ -3086,9 +3180,15 @@ function render(){
   }
   /* cars */
   cars.forEach(function(c){ if (c.x>cam.x-80 && c.x<cam.x+W+80 && c.y>cam.y-80 && c.y<cam.y+H+80) drawCarShape(c); });
-  /* peds — every character gets a permanent overhead health bar */
+  /* peds — every character gets a permanent overhead health bar.
+     Off-screen peds are SKIPPED: this loop used to draw every one of
+     the ~90 pedestrians on the whole 7800-unit map every frame
+     (~20 path ops + a health bar + name text each), even though only
+     a screenful can ever be visible. Cars already had this cull;
+     peds — the most expensive thing drawn — did not. */
   peds.forEach(function(p){
     if (p.dead || p===interiorPed || (p.kind==='gf' && p.riding)) return;
+    if (p.x<cam.x-60 || p.x>cam.x+W+60 || p.y<cam.y-60 || p.y>cam.y+H+60) return;
     drawPerson(p.x, p.y, p.a, p.shirt, p.skin, 1, p.hitFlash>0, p.walkPh, p.style, p.wpn!=='fist');
     drawWeaponInHand(p.x, p.y, p.a, p.wpn);
     {
@@ -3172,6 +3272,7 @@ function render(){
   });
   /* particles */
   parts.forEach(function(pt){
+    if (pt.x<cam.x-20 || pt.x>cam.x+W+20 || pt.y<cam.y-20 || pt.y>cam.y+H+20) return;
     ctx.globalAlpha = Math.max(0, pt.life/pt.maxLife);
     ctx.fillStyle = pt.color; ctx.fillRect(pt.x-pt.size/2, pt.y-pt.size/2, pt.size, pt.size);
   });
@@ -3350,7 +3451,7 @@ function updateHUD(){
     if (gfTxt){ gfEl.style.display = 'inline-block'; gfEl.textContent = gfTxt; }
     else gfEl.style.display = 'none';
   }
-  if (hudFrame % 2 === 0) drawMinimap();
+  if (hudFrame % 4 === 0) drawMinimap();   /* radar at ~15 fps — plenty for a minimap, half the canvas cost */
 }
 
 /* ---------------- Full-screen map & navigation ----------------
@@ -3429,7 +3530,7 @@ function drawBigMap(){
   var c = bmCtx, s = mapView.scale;
   c.fillStyle = '#2e3a22'; c.fillRect(0, 0, mapW, mapH);
   c.fillStyle = '#54492c'; c.fillRect(mX(DESERT.x), mY(DESERT.y), DESERT.w*s, DESERT.h*s);
-  [CITY_LS, CITY_SF, CITY_LV].forEach(function(ct){ c.fillStyle = '#454a41'; c.fillRect(mX(ct.x), mY(ct.y), ct.w*s, ct.h*s); });
+  CITIES3.forEach(function(ct){ c.fillStyle = '#454a41'; c.fillRect(mX(ct.x), mY(ct.y), ct.w*s, ct.h*s); });
   c.fillStyle = 'rgba(63,158,77,0.4)'; c.fillRect(mX(GROVE.x), mY(GROVE.y), GROVE.w*s, GROVE.h*s);
   c.fillStyle = 'rgba(150,70,180,0.35)'; c.fillRect(mX(BALLA.x), mY(BALLA.y), BALLA.w*s, BALLA.h*s);
   c.fillStyle = 'rgba(112,102,88,0.5)'; c.fillRect(mX(MTZ.x), mY(MTZ.y), MTZ.w*s, MTZ.h*s);
@@ -3465,7 +3566,7 @@ function drawBigMap(){
   /* city labels */
   c.textAlign = 'left'; c.fillStyle = 'rgba(255,255,255,0.75)';
   c.font = '900 ' + Math.max(13, Math.min(30, 620*s)) + 'px sans-serif';
-  [CITY_LS, CITY_SF, CITY_LV, DESERT, MTZ].forEach(function(ct){ c.fillText(TL(ct.name), mX(ct.x)+10, mY(ct.y)+Math.max(18, Math.min(36, 700*s))); });
+  ZONES5.forEach(function(ct){ c.fillText(TL(ct.name), mX(ct.x)+10, mY(ct.y)+Math.max(18, Math.min(36, 700*s))); });
   if (s>0.045){
     c.font = '700 12px sans-serif'; c.fillStyle = 'rgba(168,230,161,0.9)';
     c.fillText(lang==='zh'?'东区':'EASTSIDE', mX(GROVE.x)+6, mY(GROVE.y)+16);
@@ -3598,12 +3699,37 @@ function updateFreeWar(dt){
 
 /* ---------------- Main loop ---------------- */
 var lastT = 0, sweetRespawnT = -1, lastZoneName = '';
+var frameNo = 0, slowFrameMs = 0, slowFrameN = 0;
 function loop(ts){
   requestAnimationFrame(loop);
-  var dt = Math.min(0.033, (ts-lastT)/1000 || 0.016); lastT = ts;
+  var rawDt = lastT ? (ts-lastT) : 16.7;
+  var dt = Math.min(0.033, rawDt/1000 || 0.016); lastT = ts;
   perfNow = ts;
+  frameNo++;
+  /* Adaptive resolution: average the RAW frame time over ~4 s
+     windows; if the phone is sustaining slow frames, step the
+     canvas DPR cap down (see resize()). Only while actually
+     playing, only downwards, at most twice — a struggling phone
+     sheds up to ~55% of its canvas memory and fill-rate load,
+     which is what stops iOS killing the page mid-session. */
+  if (gameOn && !paused && !dlgOpen && rawDt<250){
+    slowFrameMs += rawDt; slowFrameN++;
+    if (slowFrameN>=240){
+      var avgMs = slowFrameMs/slowFrameN;
+      slowFrameMs = 0; slowFrameN = 0;
+      if (avgMs>26 && dprCap>1.0){
+        dprCap = dprCap>1.3 ? 1.25 : 1.0;
+        forceResize = true; resize();
+      }
+    }
+  }
   if (!gameOn) return;
-  render();
+  /* While the full-screen map is open it completely covers the
+     world (opaque panel) — skip the world render entirely. While
+     paused or in dialogue the world behind the panel is static
+     (updates are paused too), so re-rendering it 60×/s is pure
+     GPU heat: 20 fps is indistinguishable behind a panel. */
+  if (!mapOpen && (!(paused || dlgOpen) || frameNo % 3 === 0)) render();
   if (paused || dlgOpen) return;
   var prevTod = timeOfDay;
   timeOfDay = (timeOfDay + dt/300) % 1;
@@ -3634,7 +3760,9 @@ function loop(ts){
     updateCopSpawning(dt);
     /* heat decay & wanted shrink while hidden */
     var copNear = false;
-    peds.forEach(function(p){ if (!p.dead && p.kind==='cop' && Math.hypot(p.x-player.x, p.y-player.y)<520) copNear = true; });
+    for (var cni=0; cni<peds.length; cni++){ var cnp = peds[cni];
+      if (!cnp.dead && cnp.kind==='cop'){ var cndx = cnp.x-player.x, cndy = cnp.y-player.y;
+        if (cndx*cndx+cndy*cndy < 270400){ copNear = true; break; } } }
     if (!copNear && wanted>0){ heat = Math.max(0, heat - dt*0.14); }
     var target = heat>=8.5?5 : heat>=6?4 : heat>=4?3 : heat>=2.2?2 : heat>=0.9?1 : 0;
     if (target<wanted && !copNear) wanted = target;
@@ -3725,15 +3853,15 @@ function loop(ts){
     if (prog>=1){
       if (pr.kind==='boom') explodeAt(pr.tx, pr.ty, 92, pr.dmg);
       else if (pr.kind==='rocket') explodeAt(pr.tx, pr.ty, 118, pr.dmg);
-      else if (pr.kind==='gas'){ gasZones.push({x:pr.tx, y:pr.ty, r:74, t:6}); sfx('throw'); }
-      else { fires.push({x:pr.tx, y:pr.ty, r:58, t:7}); sfx('crash'); sparks(pr.tx, pr.ty, 10, '#ff7b2e'); addHeatAt(pr.tx, pr.ty, 1.2); }
+      else if (pr.kind==='gas'){ pushGas({x:pr.tx, y:pr.ty, r:74, t:6}); sfx('throw'); }
+      else { pushFire({x:pr.tx, y:pr.ty, r:58, t:7}); sfx('crash'); sparks(pr.tx, pr.ty, 10, '#ff7b2e'); addHeatAt(pr.tx, pr.ty, 1.2); }
       projectiles.splice(pi, 1);
     }
   }
   for (var fi=fires.length-1; fi>=0; fi--){ var fr = fires[fi];
     fr.t -= dt;
     /* ~30 particles/sec per fire instead of 60 — half the churn, same look */
-    if (Math.random()<0.55) addPart(fr.x+(Math.random()*fr.r*1.2-fr.r*0.6), fr.y+(Math.random()*fr.r*1.2-fr.r*0.6), (Math.random()-0.5)*16, -26-Math.random()*22, 0.4+Math.random()*0.3, ['#ff7b2e','#ffb02e','#e5484d'][fi%3], 3+Math.random()*3);
+    if (Math.random()<0.55) addPart(fr.x+(Math.random()*fr.r*1.2-fr.r*0.6), fr.y+(Math.random()*fr.r*1.2-fr.r*0.6), (Math.random()-0.5)*16, -26-Math.random()*22, 0.4+Math.random()*0.3, FIRE_COLORS[fi%3], 3+Math.random()*3);
     if (!inInterior){
       peds.forEach(function(p){ if (!p.dead && p.kind!=='keeper' && Math.hypot(p.x-fr.x, p.y-fr.y)<fr.r){ p.hp -= 30*dt; p.barT = 2; if (p.hp<=0) killPed(p, player); } });
       if (!player.inCar && Math.hypot(player.x-fr.x, player.y-fr.y)<fr.r){ player.hp -= 20*dt; if (player.hp<=0 && !player.dead){ player.hp = 0; playerDie(false); } }
@@ -3751,8 +3879,14 @@ function loop(ts){
   for (var j=parts.length-1;j>=0;j--){ var pt = parts[j]; pt.life -= dt; pt.x += pt.vx*dt; pt.y += pt.vy*dt; pt.vx *= 0.88; pt.vy *= 0.88; if (pt.life<=0) parts.splice(j,1); }
   for (var k=corpses.length-1;k>=0;k--){ corpses[k].t -= dt; if (corpses[k].t<=0) corpses.splice(k,1); }
   for (var d2=drops.length-1;d2>=0;d2--){ drops[d2].t -= dt; if (drops[d2].t<=0) drops.splice(d2,1); }
-  peds = peds.filter(function(p){ return !p.dead || p===sweet || p===interiorPed; });
-  cars = cars.filter(function(c){ return !(c.dead && c!==player.inCar); });
+  /* Dead-entity removal, IN PLACE: this used to build two fresh
+     filtered arrays every frame (120 array allocations a second,
+     forever) — steady GC churn for the whole session. Backwards
+     splice removes the same entries with no allocation at all. */
+  for (var rpi=peds.length-1; rpi>=0; rpi--){ var rp3 = peds[rpi];
+    if (rp3.dead && rp3!==sweet && rp3!==interiorPed) peds.splice(rpi, 1); }
+  for (var rci=cars.length-1; rci>=0; rci--){ var rc3 = cars[rci];
+    if (rc3.dead && rc3!==player.inCar) cars.splice(rci, 1); }
   if (player.inCar && player.inCar.dead) player.inCar = null;
   updateHUD();
 }
@@ -3791,9 +3925,15 @@ function collectSave(){
   };
 }
 function saveGame(manual){
-  if (!currentId || !player || player.dead) return;
+  if (!player || player.dead) return;
+  if (!currentId) currentId = 'guest';   /* never refuse to save mid-game — fall back to the guest slot */
   try {
-    localStorage.setItem(saveKeyFor(currentId), JSON.stringify(collectSave()));
+    var payload = JSON.stringify(collectSave());
+    localStorage.setItem(saveKeyFor(currentId), payload);
+    /* Read the save straight back and compare: a manual save only
+       shows "Saved" when the data is verifiably in storage, so a
+       full/blocked browser store can never fake a successful save. */
+    if (localStorage.getItem(saveKeyFor(currentId)) !== payload) throw new Error('verify failed');
     try { localStorage.setItem('sa2d_lastId', currentId); } catch(e2){}
     if (manual) toast(T('savedToast') + ' · ID: ' + currentId, '#8fd06a');
   } catch(e){
@@ -3941,12 +4081,22 @@ document.getElementById('importBtn').onclick = function(){
 };
 document.getElementById('saveBtn').onclick = function(){
   initAudio();
-  if (!currentId){ toast(TL({en:'No ID set — saving is off', zh:'还没设 ID——存档未开启'}), '#e5484d'); return; }
-  saveGame(true);
+  saveGame(true);   /* saveGame falls back to the guest slot if no ID is set, and only toasts "Saved" after a verified write */
 };
 /* autosave: every 20 s while playing, and whenever the page is hidden */
 setInterval(function(){ if (gameOn && currentId && !paused && !dlgOpen) saveGame(false); }, 20000);
-document.addEventListener('visibilitychange', function(){ if (document.hidden) saveGame(false); });
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden){
+    saveGame(false);
+    /* Suspend the audio graph while backgrounded: the ambient loop,
+       engine and siren oscillators otherwise keep the audio process
+       rendering silence in the background, which costs battery and
+       gives iOS one more reason to kill the page. */
+    if (AC && AC.state==='running'){ try { AC.suspend(); } catch(e){} }
+  } else if (AC && AC.state==='suspended' && gameOn){
+    try { AC.resume(); } catch(e){}
+  }
+});
 
 /* ---------------- Language / UI wiring ---------------- */
 function applyLang(){
@@ -3954,6 +4104,11 @@ function applyLang(){
   document.getElementById('stKicker').textContent = lang==='zh' ? '圣维斯珀 · 东区 · 1998' : 'SAN VESPER · EASTSIDE · 1998';
   document.title = 'Street Ledger';
   document.getElementById('heroName').textContent = 'STREET LEDGER';
+  /* The credit line is the author's name in English — it stays exactly
+     "Created by David Lysander" in both languages, in the HUD banner
+     and on the start screen. */
+  document.getElementById('heroCredit').textContent = 'Created by David Lysander';
+  document.getElementById('stCredit').textContent = 'Created by David Lysander';
   document.getElementById('stTitle').textContent = 'Street Ledger';
   document.getElementById('stTitleSub').textContent = 'EVERY MAN HAS A PRICE. EVERY KING HAS A PAST.';
   document.getElementById('stIntro').textContent = T('intro');
