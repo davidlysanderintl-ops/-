@@ -673,7 +673,15 @@ function newPlayer(){
     x: 6735, y: 6850, a: -Math.PI/2, r: 15, hp: 100, maxHp: 100,
     gifts: 0, giftPts: 0,
     money: 120, shirt: '#e8e4da', style: 'tank', skin: '#f0c8a0', name: 'David Lysander',
-    weapon: 'fist', owned: {fist:true}, ammo: {}, mag: {},
+    /* Starting weapon (David): a brand-new game begins with the
+       Micro SMG already in hand — owned, EQUIPPED, with a full
+       32-round magazine loaded and 64 spare rounds (two more mags),
+       so David can fight from the first minute without hunting for
+       a gun shop first. Fists stay owned as the fallback. This is
+       newPlayer(), so it applies to every fresh start (any ID, and
+       the guest slot); loading an old save still restores exactly
+       what that save holds. */
+    weapon: 'smg', owned: {fist:true, smg:true}, ammo: {smg:64}, mag: {smg:32},
     fireCd: 0, reloadT: 0, inCar: null, dead: false, stepPh: 0
   };
 }
@@ -1227,8 +1235,22 @@ function damageCar(c, dmg, attacker){
   if (c.hp<=0){ c.dead = true; explodeCar(c); if (player.inCar===c){ player.inCar = null; damagePlayer(25, c.x, c.y); } }
 }
 var dmgFlashEl = null, dmgFlashT = 0, dmgFlashOff = null;
+/* Player damage cut (David: enemy damage felt far too high):
+   EVERY hit that lands on David — enemy bullets (fireHitscan),
+   civilian fists, explosions (explodeAt / hurtRadius), traffic
+   running him over, being blown out of a wrecked car — funnels
+   through damagePlayer(), and it now takes only 45% of the raw
+   value: a 55% reduction, better than the "at least half" asked
+   for. When he's in a car the hit is forwarded to the car, and it
+   is cut by the same factor first, so enemy fire also chews
+   through his ride noticeably slower. The one damage path that
+   bypasses this function — standing in fire, a per-second tick in
+   the fire update — was cut by the same margin there (20 → 9 HP/s).
+   David's own damage AGAINST enemies is untouched. */
+var PLAYER_DMG_MUL = 0.45;
 function damagePlayer(dmg, sx, sy){
   if (player.dead || inInterior) return;
+  dmg *= PLAYER_DMG_MUL;
   if (player.inCar){ damageCar(player.inCar, dmg, null); return; }
   player.hp -= dmg;
   bloodBurst(player.x, player.y, 6, dmg>30);
@@ -1314,7 +1336,7 @@ function doEnterCar(){
   if (player.inCar){
     var c = player.inCar;
     if (c.vtype==='plane' && (c.z||0)>42){ toast(TL({en:'You can\u2019t get out mid-air — land first!', zh:'空中不能下飞机——先降落！'}), '#e5484d'); return; }
-    player.inCar = null;
+    player.inCar = null; c._steer = 0; c._thr = 0;
     player.x = c.x + Math.cos(c.a+Math.PI/2)*34; player.y = c.y + Math.sin(c.a+Math.PI/2)*34;
     var pos = collideBuildings(player.x, player.y, player.r); player.x = pos.x; player.y = pos.y;
     sfx('door'); return;
@@ -1322,7 +1344,7 @@ function doEnterCar(){
   var best = null, bd = 78;
   cars.forEach(function(c){ if (!c.dead){ var d = Math.hypot(c.x-player.x, c.y-player.y); if (d<bd){ bd = d; best = c; } } });
   if (best){
-    player.inCar = best; best.traffic = false; best.spd = 0; sfx('door');
+    player.inCar = best; best.traffic = false; best.spd = 0; best._steer = 0; best._thr = 0; sfx('door');
     var vtName = TL((VTYPES[best.vtype]||VTYPES.sedan).name);
     if (best.vtype==='plane') toast('✈ ' + vtName + TL({en:' — hold forward on the runway; past takeoff speed she climbs on her own', zh:' —— 在跑道上按住前进加速，速度够了自己就飞起来'}), '#7da2ff');
     else if (best.vtype==='tank') toast('🛡 ' + vtName + TL({en:' — it crushes cars. Slowly.', zh:' —— 能碾压车辆。就是慢。'}), '#ffb02e');
@@ -3027,15 +3049,54 @@ function updatePlayer(dt){
   if (player.inCar){
     var c = player.inCar;
     var VT = VTYPES[c.vtype] || VTYPES.sedan;
+    /* --- Driving feel pass (David: the car was too hard to control) ---
+       The old model read the stick raw: full lock the instant you
+       touched it, full throttle for any upward push, steering just
+       as strong at top speed as in a car park, and drag so heavy
+       (0.7/s always + 1.4/s coasting) the car lurched stop-start.
+       Now:
+       · STEERING IS SMOOTHED — c._steer eases toward the stick
+         (~7/s in, ~11/s back to centre), so taps nudge the wheel
+         and holds wind it on progressively instead of snapping.
+       · SPEED-SENSITIVE STEERING — authority ramps in by 110 speed
+         as before, but now also FADES to ~58% at top speed, so a
+         fast car tracks straight and takes bends in an arc instead
+         of spinning at the slightest touch.
+       · ANALOG THROTTLE — the stick's push distance is the
+         throttle: a gentle push crawls, a full push floors it
+         (keyboard is still full on/off, through the same smoothing,
+         ~6/s, so it no longer jerks either).
+       · LESS DRAG — rolling drag 0.7 → 0.45/s and coasting drag
+         1.4 → 0.55/s: lift off and the car rolls out smoothly
+         instead of braking itself, so speed is judged by eye, not
+         fought. Reverse is stronger too (0.58 → 0.72 of accel,
+         top reverse speed 32% → 38%) for painless three-point turns.
+       The smoothed values live on the car and are reset on entry
+       (doEnterCar), so no car ever starts with a wound-on wheel. */
+    if (typeof c._steer!=='number') c._steer = 0;
+    if (typeof c._thr!=='number') c._thr = 0;
+    var steerTgt = Math.abs(mv.x)<0.08 ? 0 : Math.max(-1, Math.min(1, mv.x));
+    var steerRate = Math.abs(steerTgt)>Math.abs(c._steer) ? 7 : 11;
+    c._steer += (steerTgt - c._steer) * Math.min(1, dt*steerRate);
+    if (Math.abs(c._steer)<0.002 && steerTgt===0) c._steer = 0;
+    var thrTgt = 0;
+    if (mv.y<-0.06) thrTgt = Math.min(1, -mv.y);
+    else if (mv.y>0.06) thrTgt = -Math.min(1, mv.y);
+    c._thr += (thrTgt - c._thr) * Math.min(1, dt*6);
+    if (Math.abs(c._thr)<0.01 && thrTgt===0) c._thr = 0;
     var accel = 0;
-    if (mv.y<0) accel = VT.accel; else if (mv.y>0) accel = -VT.accel*0.58;
+    if (c._thr>0) accel = c._thr * VT.accel * 1.12;
+    else if (c._thr<0) accel = c._thr * VT.accel * 0.72;
     if (keys[' ']) accel = c.spd>0 ? -VT.accel*1.3 : VT.accel*0.6;
     c.spd += accel*dt;
-    c.spd -= c.spd*0.7*dt;
-    if (!accel) c.spd -= c.spd*1.4*dt;
-    c.spd = Math.max(-VT.max*0.32, Math.min(VT.max, c.spd));
-    var steerBase = c.vtype==='moto' ? 2.7 : (c.vtype==='truck'||c.vtype==='bus'||c.vtype==='tank') ? 1.35 : c.vtype==='plane' ? 1.15 : 2.1;
-    var steer = mv.x * steerBase * (c.spd>=0?1:-1) * Math.min(1, Math.abs(c.spd)/130);
+    c.spd -= c.spd*0.45*dt;
+    if (!accel) c.spd -= c.spd*0.55*dt;
+    c.spd = Math.max(-VT.max*0.38, Math.min(VT.max, c.spd));
+    if (!accel && Math.abs(c.spd)<4) c.spd = 0;
+    var steerBase = c.vtype==='moto' ? 2.9 : (c.vtype==='truck'||c.vtype==='bus'||c.vtype==='tank') ? 1.5 : c.vtype==='plane' ? 1.25 : 2.35;
+    var spdAbs = Math.abs(c.spd);
+    var steerAuthority = Math.min(1, spdAbs/110) * (1 - 0.42*Math.min(1, spdAbs/(VT.max||330)));
+    var steer = c._steer * steerBase * (c.spd>=0?1:-1) * steerAuthority;
     c.a += steer*dt;
     /* --- flight: a plane lifts off past ~175 speed, glides back down when slow --- */
     var airborne = false;
@@ -4219,7 +4280,7 @@ function loop(ts){
     if (Math.random()<0.55) addPart(fr.x+(Math.random()*fr.r*1.2-fr.r*0.6), fr.y+(Math.random()*fr.r*1.2-fr.r*0.6), (Math.random()-0.5)*16, -26-Math.random()*22, 0.4+Math.random()*0.3, FIRE_COLORS[fi%3], 3+Math.random()*3);
     if (!inInterior){
       peds.forEach(function(p){ if (!p.dead && p.kind!=='keeper' && Math.hypot(p.x-fr.x, p.y-fr.y)<fr.r){ p.hp -= 30*dt; p.barT = 2; if (p.hp<=0) killPed(p, player); } });
-      if (!player.inCar && Math.hypot(player.x-fr.x, player.y-fr.y)<fr.r){ player.hp -= 20*dt; if (player.hp<=0 && !player.dead){ player.hp = 0; playerDie(false); } }
+      if (!player.inCar && Math.hypot(player.x-fr.x, player.y-fr.y)<fr.r){ player.hp -= 9*dt; if (player.hp<=0 && !player.dead){ player.hp = 0; playerDie(false); } } /* 9 not 20: same ≥50% player-damage cut as damagePlayer (this tick bypasses that function) */
       cars.forEach(function(c){ if (!c.dead && Math.hypot(c.x-fr.x, c.y-fr.y)<fr.r+8){ c.hp -= 22*dt; if (c.hp<=0) damageCar(c, 999, player); } });
     }
     if (fr.t<=0) fires.splice(fi, 1);
