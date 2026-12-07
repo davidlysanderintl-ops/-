@@ -85,6 +85,18 @@
   #bustedCard{display:none;}
   .hidden{display:none !important;}
 
+  /* mute button */
+  #btnMute{position:absolute;top:calc(env(safe-area-inset-top,0px) + 192px);left:calc(env(safe-area-inset-left,0px) + 10px);width:44px;height:44px;border-radius:50%;
+    border:1px solid var(--hud-line);background:var(--hud-bg);font-size:20px;z-index:8;pointer-events:auto;cursor:pointer;backdrop-filter:blur(4px);color:#fff;line-height:1;}
+  #btnMute:active{transform:scale(.94);}
+  /* door enter prompt */
+  #doorPrompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 202px);z-index:9;
+    min-height:48px;padding:10px 22px;border-radius:999px;border:2px solid var(--gold);background:linear-gradient(180deg,#f5c542,#e08a1e);
+    color:#241300;font-size:16px;font-weight:900;letter-spacing:1px;display:none;box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer;font-family:inherit;white-space:nowrap;}
+  #doorPrompt.show{display:block;animation:doorPulse 1s infinite;}
+  @keyframes doorPulse{0%,100%{transform:translateX(-50%) scale(1);}50%{transform:translateX(-50%) scale(1.07);}}
+  @media (prefers-reduced-motion: reduce){ #doorPrompt.show{animation:none;} }
+
   @media (orientation:landscape){
     #btns{grid-template-columns:70px 70px;gap:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);}
     .gbtn{width:70px;height:70px;font-size:14px;}
@@ -121,6 +133,9 @@
     </div>
   </div>
 
+  <button id="btnMute" aria-label="声音开关">🔊</button>
+  <button id="doorPrompt">🚪 进店</button>
+
   <div class="hud" id="toast"></div>
   <div class="hud" id="dialog"><div id="dialogName"></div><div id="dialogText"></div></div>
 
@@ -140,12 +155,27 @@
       <h1>唐 人 街</h1>
       <div class="sub">CHINATOWN · 2D 开放世界</div>
       <p>🚶 <b>左下摇杆</b>走路 / 开车，往哪个方向推就往哪走<br>
+      🚪 每家店都有<b>大门</b>（金色门框），走到门口点 <b>「🚪 进店」</b>或右下<b>「互动」</b>就能进去<br>
+      🔊 点开始后<b>声音开启</b>：街道声、引擎、警笛都有；左上喇叭按钮可静音<br>
       🚗 靠近汽车点右下 <b>「上车」</b>，开车时摇杆控制方向<br>
       👊 <b>「出拳」</b>打人抢钱会涨通缉星，警察会追你<br>
       🛑 <b>「刹车」</b>开车时急停 / 倒车，步行时是互动<br>
       📦 跟着<b>小地图黄点</b>做任务赚钱：送餐、送货、拉客<br>
       ⭐ 通缉星越高警察越多，躲一会儿星会慢慢消</p>
       <button class="bigbtn" id="btnStart">开 始 游 戏</button>
+    </div>
+  </div>
+
+  <!-- Story dialog: 陈叔交代任务 -->
+  <div class="overlay hidden" id="storyOverlay">
+    <div class="card" id="storyCard" style="text-align:left;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:52px;height:52px;flex:none;border-radius:50%;background:#7c1d1d;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:26px;">🧑‍🍳</div>
+        <div><div style="font-size:17px;font-weight:900;color:#ffd98a;">陈叔</div><div style="font-size:12px;color:#ffb199;">老陈茶餐厅 · 老板</div></div>
+        <div id="storyProg" style="margin-left:auto;font-size:12px;color:#9fd8ff;font-variant-numeric:tabular-nums;"></div>
+      </div>
+      <p id="storyText" style="font-size:16px;line-height:1.8;min-height:88px;margin:16px 0 4px;color:#eef2f7;"></p>
+      <button class="bigbtn" id="btnStoryNext">继续 ▶</button>
     </div>
   </div>
 
@@ -176,6 +206,207 @@ function resize(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
 }
 window.addEventListener('resize', resize); resize();
+
+/* ============================================================
+   音频系统：全部用 WebAudio 实时合成（无外部音频文件）
+   iOS 规则：AudioContext 必须在用户点击里创建/恢复，
+   所以在点「开始游戏」时调 AudioSys.init()
+   ============================================================ */
+const AudioSys = {
+  ctx:null, master:null, muted:false, started:false,
+  engOsc:null, engOsc2:null, engGain:null, engFilter:null,
+  sirenOsc:null, sirenLFO:null, sirenGain:null,
+  lastCrash:0, lastBrake:0, ambTimer:null, _nb:null, _wb:null,
+  init(){
+    if(this.ctx){ if(this.ctx.state==='suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.9;
+    this.master.connect(c.destination);
+    if(c.state==='suspended') c.resume();
+    this.startAmbient();
+  },
+  toggleMute(){
+    this.muted = !this.muted;
+    if(this.master) this.master.gain.value = this.muted ? 0 : 0.9;
+    const b = document.getElementById('btnMute');
+    if(b) b.textContent = this.muted ? '🔇' : '🔊';
+    return this.muted;
+  },
+  /* --- 噪声素材 --- */
+  noiseBuf(){ // 棕色噪声：低沉，适合街道底噪
+    if(this._nb) return this._nb;
+    const c=this.ctx, b=c.createBuffer(1, c.sampleRate*2, c.sampleRate), d=b.getChannelData(0);
+    let l=0; for(let i=0;i<d.length;i++){ const w=Math.random()*2-1; l=(l+0.02*w)/1.02; d[i]=(l*3.2+w*0.3)*0.65; }
+    return this._nb=b;
+  },
+  whiteBuf(){
+    if(this._wb) return this._wb;
+    const c=this.ctx, b=c.createBuffer(1, c.sampleRate, c.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    return this._wb=b;
+  },
+  /* --- 环境音：街道底噪 + 城市低鸣 + 随机人声/过车/喇叭 --- */
+  startAmbient(){
+    const c=this.ctx; if(!c || this.started) return; this.started=true;
+    const src=c.createBufferSource(); src.buffer=this.noiseBuf(); src.loop=true;
+    const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=400;
+    const g=c.createGain(); g.gain.value=0.15;
+    src.connect(f); f.connect(g); g.connect(this.master); src.start();
+    const o=c.createOscillator(); o.type='sine'; o.frequency.value=58;
+    const og=c.createGain(); og.gain.value=0.012;
+    o.connect(og); og.connect(this.master); o.start();
+    const tick=()=>{
+      if(!this.ctx) return;
+      const r=Math.random();
+      if(r<0.55) this.chatter(); else if(r<0.82) this.passCar(); else if(r<0.92) this.horn();
+      this.ambTimer=setTimeout(tick, 600+Math.random()*1900);
+    };
+    this.ambTimer=setTimeout(tick, 800);
+  },
+  chatter(){ // 远处行人闲聊：几个短促含糊的人声碎片，随机左右声道
+    if(!this.ctx) return;
+    const c=this.ctx;
+    let out=this.master, pan=null;
+    if(c.createStereoPanner){ pan=c.createStereoPanner(); pan.pan.value=Math.random()*1.4-0.7; pan.connect(this.master); out=pan; }
+    const n=2+((Math.random()*3)|0); let t=c.currentTime+0.02;
+    for(let i=0;i<n;i++){
+      const o=c.createOscillator(), g=c.createGain(), f=c.createBiquadFilter();
+      o.type='sawtooth'; o.frequency.value=230+Math.random()*280;
+      f.type='bandpass'; f.frequency.value=750+Math.random()*550; f.Q.value=4;
+      const d=0.07+Math.random()*0.09;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.linearRampToValueAtTime(0.014+Math.random()*0.013, t+0.02);
+      g.gain.linearRampToValueAtTime(0.0001, t+d);
+      o.connect(f); f.connect(g); g.connect(out);
+      o.start(t); o.stop(t+d+0.03);
+      t += d+0.03+Math.random()*0.09;
+    }
+  },
+  passCar(){ // 远处一辆车驶过
+    if(!this.ctx) return;
+    const c=this.ctx, t=c.currentTime;
+    const s=c.createBufferSource(); s.buffer=this.whiteBuf(); s.loop=true;
+    const f=c.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.3;
+    f.frequency.setValueAtTime(230,t);
+    f.frequency.linearRampToValueAtTime(740,t+0.8);
+    f.frequency.linearRampToValueAtTime(190,t+1.7);
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.045,t+0.7);
+    g.gain.linearRampToValueAtTime(0.0001,t+1.7);
+    s.connect(f); f.connect(g);
+    if(c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.setValueAtTime(-0.7,t); p.pan.linearRampToValueAtTime(0.7,t+1.7); g.connect(p); p.connect(this.master); }
+    else g.connect(this.master);
+    s.start(t); s.stop(t+1.8);
+  },
+  horn(){ if(!this.ctx) return; this.blip(415,0.16,'square',0.026); this.blip(523,0.16,'square',0.02); },
+  /* --- 引擎声：跟车速走 --- */
+  setEngine(on, speed){
+    const c=this.ctx; if(!c) return;
+    if(on && !this.engOsc){
+      this.engOsc=c.createOscillator(); this.engOsc.type='sawtooth';
+      this.engOsc2=c.createOscillator(); this.engOsc2.type='square';
+      this.engFilter=c.createBiquadFilter(); this.engFilter.type='lowpass'; this.engFilter.frequency.value=300; this.engFilter.Q.value=2;
+      this.engGain=c.createGain(); this.engGain.gain.value=0;
+      this.engOsc.connect(this.engFilter); this.engOsc2.connect(this.engFilter);
+      this.engFilter.connect(this.engGain); this.engGain.connect(this.master);
+      this.engOsc.start(); this.engOsc2.start();
+    }
+    if(!on){
+      if(this.engOsc){
+        const o1=this.engOsc, o2=this.engOsc2;
+        this.engGain.gain.setTargetAtTime(0, c.currentTime, 0.07);
+        setTimeout(()=>{ try{ o1.stop(); o2.stop(); }catch(e){} }, 260);
+        this.engOsc=this.engOsc2=null;
+      }
+      return;
+    }
+    if(this.engOsc){
+      const t=c.currentTime, sp=Math.abs(speed||0);
+      const fq=52+sp*16+Math.sin(t*30)*1.6;
+      this.engOsc.frequency.setTargetAtTime(fq, t, 0.05);
+      this.engOsc2.frequency.setTargetAtTime(fq*0.5+2, t, 0.05);
+      this.engFilter.frequency.setTargetAtTime(280+sp*135, t, 0.08);
+      this.engGain.gain.setTargetAtTime(0.05+Math.min(0.075, sp*0.011), t, 0.09);
+    }
+  },
+  /* --- 警笛声：有警车在附近时响，越近越响 --- */
+  setSiren(level){
+    const c=this.ctx; if(!c) return;
+    if(level>0 && !this.sirenOsc){
+      this.sirenOsc=c.createOscillator(); this.sirenOsc.type='triangle'; this.sirenOsc.frequency.value=760;
+      this.sirenLFO=c.createOscillator(); this.sirenLFO.type='square'; this.sirenLFO.frequency.value=1.7;
+      const lg=c.createGain(); lg.gain.value=185;
+      this.sirenLFO.connect(lg); lg.connect(this.sirenOsc.frequency);
+      this.sirenGain=c.createGain(); this.sirenGain.gain.value=0;
+      this.sirenOsc.connect(this.sirenGain); this.sirenGain.connect(this.master);
+      this.sirenOsc.start(); this.sirenLFO.start();
+    }
+    if(this.sirenGain) this.sirenGain.gain.setTargetAtTime(level*0.05, c.currentTime, 0.15);
+    if(level<=0 && this.sirenOsc){
+      const o=this.sirenOsc, l=this.sirenLFO;
+      setTimeout(()=>{ try{ o.stop(); l.stop(); }catch(e){} }, 420);
+      this.sirenOsc=this.sirenLFO=null; this.sirenGain=null;
+    }
+  },
+  /* --- 一次性音效 --- */
+  blip(freq, dur, type, vol, slideTo, delay){
+    if(!this.ctx) return;
+    const c=this.ctx, t=c.currentTime+(delay||0);
+    const o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(vol, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t+dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t+dur+0.05);
+  },
+  noiseHit(dur, type, freq, vol, freqEnd, delay){
+    if(!this.ctx) return;
+    const c=this.ctx, t=c.currentTime+(delay||0);
+    const s=c.createBufferSource(); s.buffer=this.whiteBuf();
+    const f=c.createBiquadFilter(); f.type=type; f.frequency.setValueAtTime(freq,t);
+    if(freqEnd) f.frequency.exponentialRampToValueAtTime(Math.max(40,freqEnd), t+dur);
+    const g=c.createGain();
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t+dur);
+    s.connect(f); f.connect(g); g.connect(this.master);
+    s.start(t); s.stop(t+dur+0.05);
+  },
+  punch(){ this.noiseHit(0.1,'bandpass',900,0.22,300); this.blip(150,0.12,'sine',0.28,55); },
+  crash(big){
+    const now=performance.now(); if(now-this.lastCrash<140) return; this.lastCrash=now;
+    this.noiseHit(0.32,'lowpass',950, big?0.5:0.3, 120);
+    this.blip(95,0.3,'sine',0.38,38);
+  },
+  brakeSnd(){
+    const now=performance.now(); if(now-this.lastBrake<430) return; this.lastBrake=now;
+    this.noiseHit(0.34,'bandpass',1500,0.09,720);
+  },
+  coin(){ this.blip(988,0.09,'square',0.09); this.blip(1319,0.17,'square',0.09,null,0.07); },
+  done(){ [523,659,784,1047].forEach((fq,i)=>this.blip(fq,0.17,'triangle',0.15,null,i*0.09)); },
+  pickupSnd(){ this.blip(620,0.11,'triangle',0.15,940); },
+  door(){ // 开门：门铃「叮咚」+ 门轴吱呀 + 关门咔哒
+    this.blip(1568,0.35,'sine',0.11); this.blip(2093,0.3,'sine',0.05,null,0.02);
+    this.blip(135,0.32,'sawtooth',0.045,215,0.05);
+    this.noiseHit(0.2,'bandpass',520,0.045,300,0.05);
+    this.noiseHit(0.06,'highpass',1800,0.11,null,0.34);
+  },
+  carDoor(){ this.noiseHit(0.09,'lowpass',520,0.28,150); this.blip(120,0.09,'sine',0.18,70,0.02); },
+  talk(){ this.blip(660,0.06,'square',0.05,520); },
+  ui(){ this.blip(840,0.06,'triangle',0.09,660); },
+  bustedSnd(){ [392,330,262,196].forEach((fq,i)=>this.blip(fq,0.22,'sawtooth',0.09,null,i*0.13)); }
+};
+document.getElementById('btnMute').addEventListener('click', ()=>{
+  AudioSys.init(); // 没开始游戏时点喇叭也能先把音频唤醒
+  const m = AudioSys.toggleMute();
+  toast(m ? '🔇 已静音' : '🔊 声音已开', 1200);
+});
+window.addEventListener('pointerdown', ()=>{ if(AudioSys.ctx && AudioSys.ctx.state==='suspended') AudioSys.ctx.resume(); });
 
 /* ---------------- 世界 ---------------- */
 const WORLD = 2600;                 // 世界边长
@@ -210,6 +441,39 @@ const buildings=[];
     }
   }
 })();
+/* 每栋楼的门：四条边里选一条——门点不被别的楼挡住、且离马路最近。
+   旧版任务点固定在楼的南侧 +22，上下两栋楼之间只有 16px 缝，
+   点直接落进下面那栋楼里，玩家根本走不到、也看不到入口。 */
+function doorPointClear(x,y){
+  for(const o of buildings){ if(x>o.x-8 && x<o.x+o.w+8 && y>o.y-8 && y<o.y+o.h+8) return false; }
+  return x>14 && y>14 && x<WORLD-14 && y<WORLD-14;
+}
+for(const b of buildings){
+  const cx=b.x+b.w/2, cy=b.y+b.h/2;
+  const cands=[
+    {side:'w', x:b.x-18, y:cy},
+    {side:'e', x:b.x+b.w+18, y:cy},
+    {side:'n', x:cx, y:b.y-18},
+    {side:'s', x:cx, y:b.y+b.h+18}
+  ];
+  let best=null, bs=1e18;
+  for(const cd of cands){
+    if(!doorPointClear(cd.x, cd.y)) continue;
+    const dRoad=Math.min(Math.abs(cd.x-nearestRoadX(cd.x)), Math.abs(cd.y-nearestRoadY(cd.y)));
+    if(dRoad<bs){ bs=dRoad; best=cd; }
+  }
+  if(!best) best=cands[3];
+  b.door={ x:best.x, y:best.y, side:best.side };
+}
+function doorGeom(b){
+  const d=b.door;
+  if(d.side==='s') return {ex:1,ey:0,nx:0,ny:1,edgeX:d.x,edgeY:b.y+b.h};
+  if(d.side==='n') return {ex:1,ey:0,nx:0,ny:-1,edgeX:d.x,edgeY:b.y};
+  if(d.side==='w') return {ex:0,ey:1,nx:-1,ny:0,edgeX:b.x,edgeY:d.y};
+  return {ex:0,ey:1,nx:1,ny:0,edgeX:b.x+b.w,edgeY:d.y};
+}
+function bossTarget(){ const b=buildings[0]; return { x:b.door.x, y:b.door.y, name:'老陈茶餐厅' }; }
+
 // 牌坊（唐人街地标）
 const ARCH = { x: roadsX[1], y: roadsY[1] };
 // 医院（重生点）
@@ -277,8 +541,8 @@ function spawnPed(x,y){
 for(let i=0;i<22;i++) spawnPed();
 
 /* ---------------- 任务系统 ---------------- */
-const missionSpots = buildings.filter((b,i)=>i%3===0).map(b=>({x:b.x+b.w/2, y:b.y+b.h+22, name:b.shop}));
-let mission = { stage:'goBoss', target:{x:buildings[0].x+buildings[0].w/2, y:buildings[0].y+buildings[0].h+22, name:'老陈茶餐厅'}, reward:0, timer:0 };
+const missionSpots = buildings.filter((b,i)=>i%3===0).map(b=>({x:b.door.x, y:b.door.y, name:b.shop}));
+let mission = { stage:'goBoss', target:bossTarget(), reward:0, timer:0 };
 const missionQueue=[
   {type:'pickup', text:'去「金龙酒楼」后门取一份外卖包裹'},
   {type:'deliver', text:'把包裹送到指定地点，别撞坏了'},
@@ -349,7 +613,7 @@ bindBtn('btnBrake','brake',doBrakeTap);
 bindBtn('btnRun','run',null);
 
 const keys={};
-window.addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' '){doAttack();} if(e.key.toLowerCase()==='e') toggleCar(); });
+window.addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' '){doAttack();} if(e.key.toLowerCase()==='e') toggleCar(); if(e.key.toLowerCase()==='f') doBrakeTap(); if(e.key==='Enter' && gameState==='story') advanceStory(); });
 window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
 function kbJoy(){
   let dx=0,dy=0;
@@ -371,6 +635,7 @@ function toast(msg,ms){
 }
 let dialogT=null;
 function dialog(name,text,ms){
+  AudioSys.talk();
   const d=document.getElementById('dialog');
   document.getElementById('dialogName').textContent=name;
   document.getElementById('dialogText').textContent=text;
@@ -402,39 +667,89 @@ function toggleCar(){
   if(player.inCar){
     const c=player.inCar; c.driver=null;
     player.x=c.x+Math.cos(c.angle+Math.PI/2)*30; player.y=c.y+Math.sin(c.angle+Math.PI/2)*30;
-    player.inCar=null; collideBuildings(player,player.r); toast('已下车');
+    player.inCar=null; collideBuildings(player,player.r); AudioSys.carDoor(); toast('已下车');
   }else{
     const c=nearestCar();
-    if(c){ c.driver=player; c.speed=0; player.inCar=c; toast(c.police?'你抢了一辆警车！':'开车：摇杆推方向，刹车键停/倒'); if(c.police) addWanted(2); }
+    if(c){ c.driver=player; c.speed=0; player.inCar=c; AudioSys.carDoor(); toast(c.police?'你抢了一辆警车！':'开车：摇杆推方向，刹车键停/倒'); if(c.police) addWanted(2); }
     else toast('附近没有车，走近一辆车再按');
   }
 }
 function doAttack(){
   if(gameState!=='play'||player.inCar) return;
   player.punchT=0.22;
+  AudioSys.punch();
   // 打中行人
   for(const p of peds){
     if(p.down>0) continue;
     if(Math.hypot(p.x-player.x,p.y-player.y)<44){
       p.down=6; p.flee=0; const gain=5+((Math.random()*25)|0);
-      player.money+=gain; addWanted(1);
+      player.money+=gain; addWanted(1); AudioSys.coin();
       dialog(p.name,'哎哟！我的钱包……（抢到 $'+gain+'）',2200);
       toast('抢到 $'+gain+'，通缉上升！'); return;
     }
   }
   // 砸车
   for(const c of cars){
-    if(Math.hypot(c.x-player.x,c.y-player.y)<52){ c.hp-=18; c.smoke=1; addWanted(0.6); toast('你砸了辆车！'); return; }
+    if(Math.hypot(c.x-player.x,c.y-player.y)<52){ c.hp-=18; c.smoke=1; addWanted(0.6); AudioSys.crash(false); toast('你砸了辆车！'); return; }
   }
 }
+/* ---------------- 进店 / 陈叔对话 ---------------- */
+function nearestDoorB(maxD){
+  let best=null, bd=maxD;
+  for(const b of buildings){
+    const d=Math.hypot(b.door.x-player.x, b.door.y-player.y);
+    if(d<bd){ bd=d; best=b; }
+  }
+  return best;
+}
+let storyLines=[], storyIdx=0, storySeen=false;
+function openTeahouse(){
+  AudioSys.door();
+  gameState='story';
+  storyLines = storySeen ? [
+    '回来了？干得不错，街坊都夸你手脚利索。',
+    '新活儿接着来：跟着小地图的黄点走，准时送到，钱当场结。去吧！'
+  ] : [
+    '哟，后生仔，头一回来唐人街吧？我是陈叔，这间老陈茶餐厅就是我开的。',
+    '看你手脚利索，给我跑跑腿怎么样？送餐、送货、拉客，活儿多得是，不会亏待你。',
+    '规矩简单：跟着小地图上的黄点走，到地方该取的取、该送的送，钱当场结清。',
+    '路上开车稳一点，别惹警察。干得好，工钱少不了你的——去吧，第一单来了！'
+  ];
+  storySeen=true; storyIdx=0;
+  document.getElementById('storyOverlay').classList.remove('hidden');
+  showStoryLine();
+}
+function showStoryLine(){
+  document.getElementById('storyText').textContent = storyLines[storyIdx];
+  document.getElementById('storyProg').textContent = (storyIdx+1)+' / '+storyLines.length;
+  document.getElementById('btnStoryNext').textContent = storyIdx===storyLines.length-1 ? '开始干活 ▶' : '继续 ▶';
+}
+function advanceStory(){
+  AudioSys.talk();
+  if(storyIdx < storyLines.length-1){ storyIdx++; showStoryLine(); return; }
+  document.getElementById('storyOverlay').classList.add('hidden');
+  gameState='play';
+  if(mission.stage==='goBoss') nextMission();
+}
+document.getElementById('btnStoryNext').addEventListener('click', advanceStory);
+document.getElementById('storyCard').addEventListener('click', e=>{ if(e.target.id!=='btnStoryNext') advanceStory(); });
+const SHOP_GREETINGS=['老板：欢迎光临！随便看看，今天刚上的新货。','老板：进来坐！茶马上就好。','老板：本店营业中，要买点什么尽管说。','老板：街坊都照顾我生意，你也常来啊。'];
+function interactDoor(b){
+  if(!b || gameState!=='play' || player.inCar) return;
+  if(b.shop==='老陈茶餐厅' && mission.stage==='goBoss'){ openTeahouse(); return; }
+  AudioSys.door();
+  dialog(b.shop, SHOP_GREETINGS[(Math.random()*SHOP_GREETINGS.length)|0], 2800);
+}
+document.getElementById('doorPrompt').addEventListener('click', ()=>{
+  const b = nearestDoorB(76);
+  if(b) interactDoor(b);
+});
 function doBrakeTap(){
   if(gameState!=='play') return;
   if(player.inCar) return; // 开车时刹车靠按住，不用 tap
-  // 步行互动：和最近行人说话 / 接任务
-  if(mission.stage==='goBoss' && dist(player,mission.target)<70){
-    dialog('陈叔','后生仔，唐人街不养闲人。帮我跑几趟腿，钱少不了你的。看小地图的黄点！',4200);
-    nextMission(); return;
-  }
+  // 步行互动：优先进最近的店门（茶餐厅找陈叔接活）
+  const nb = nearestDoorB(76);
+  if(nb){ interactDoor(nb); return; }
   let best=null,bd=56;
   for(const p of peds){ if(p.down>0)continue; const d=dist(player,p); if(d<bd){bd=d;best=p;} }
   if(best){
@@ -464,6 +779,7 @@ function update(dt){
       c.speed += clamp(0-c.speed, -8*dt, 8*dt);
     }
     if(btns.brake){ // 按住刹车：先停，再倒车
+      if(c.speed>3) AudioSys.brakeSnd();
       if(c.speed>0.4) c.speed=Math.max(0,c.speed-14*dt);
       else c.speed=Math.max(-2.6, c.speed-4*dt);
     }
@@ -473,14 +789,14 @@ function update(dt){
     // 撞建筑
     const before={x:c.x,y:c.y}; collideBuildings(c, c.r+4);
     if(Math.abs(before.x-c.x)>0.1||Math.abs(before.y-c.y)>0.1){
-      if(Math.abs(c.speed)>3){ c.hp-=10; player.hp-=4; player.hurtT=0.3; addWanted(0.4); toast('撞墙了！'); }
+      if(Math.abs(c.speed)>3){ c.hp-=10; player.hp-=4; player.hurtT=0.3; addWanted(0.4); AudioSys.crash(true); toast('撞墙了！'); }
       c.speed*=-0.25;
     }
     // 撞行人
     for(const p of peds){
       if(p.down>0) continue;
       if(Math.hypot(p.x-c.x,p.y-c.y)<30 && Math.abs(c.speed)>1.2){
-        p.down=8; addWanted(1.4); player.money+=3;
+        p.down=8; addWanted(1.4); player.money+=3; AudioSys.crash(false);
         dialog('目击者','撞人啦！快报警！',2000); toast('你撞倒了行人！通缉上升');
       }
     }
@@ -490,7 +806,7 @@ function update(dt){
       if(Math.hypot(o.x-c.x,o.y-c.y)<36){
         const push=Math.atan2(o.y-c.y,o.x-c.x);
         o.x+=Math.cos(push)*3; o.y+=Math.sin(push)*3;
-        if(Math.abs(c.speed)>2.5){ c.hp-=6; o.hp-=8; o.smoke=1; addWanted(0.5); }
+        if(Math.abs(c.speed)>2.5){ c.hp-=6; o.hp-=8; o.smoke=1; addWanted(0.5); AudioSys.crash(false); }
         c.speed*=0.5;
       }
     }
@@ -581,24 +897,24 @@ function update(dt){
 
   /* 任务判定 */
   const t=mission.target;
-  if(mission.timer>0){ mission.timer-=dt; if(mission.timer<=0 && (mission.stage==='deliver'||mission.stage==='dropoff')){ toast('超时了！任务失败，回去找陈叔'); mission={stage:'goBoss',target:{x:buildings[0].x+buildings[0].w/2,y:buildings[0].y+buildings[0].h+22,name:'老陈茶餐厅'},text:'任务失败，去「老陈茶餐厅」找陈叔再接一单',reward:0,timer:0}; passenger=null; setMissionUI(); } }
+  if(mission.timer>0){ mission.timer-=dt; if(mission.timer<=0 && (mission.stage==='deliver'||mission.stage==='dropoff')){ AudioSys.bustedSnd(); toast('超时了！任务失败，回去找陈叔'); mission={stage:'goBoss',target:bossTarget(),text:'任务失败，去「老陈茶餐厅」找陈叔再接一单',reward:0,timer:0}; passenger=null; setMissionUI(); } }
   if(t && dist(player,t)<52){
-    if(mission.stage==='goBoss'){ /* 靠近只提示，按互动接 */ }
-    else if(mission.stage==='pickup'){ toast('拿到货了！送到下一个黄点'); nextMission(); }
+    if(mission.stage==='goBoss'){ /* 到门口点「进店」/互动，和陈叔对话接活 */ }
+    else if(mission.stage==='pickup'){ AudioSys.pickupSnd(); toast('拿到货了！送到下一个黄点'); nextMission(); }
     else if(mission.stage==='deliver'){
-      player.money+=mission.reward; toast('送达！赚到 $'+mission.reward+' 🎉'); mission={stage:'goBoss',target:{x:buildings[0].x+buildings[0].w/2,y:buildings[0].y+buildings[0].h+22,name:'老陈茶餐厅'},text:'干得不错！回「老陈茶餐厅」找陈叔接下一单',reward:0,timer:0}; setMissionUI();
+      player.money+=mission.reward; AudioSys.done(); AudioSys.coin(); toast('送达！赚到 $'+mission.reward+' 🎉'); mission={stage:'goBoss',target:bossTarget(),text:'干得不错！回「老陈茶餐厅」找陈叔接下一单',reward:0,timer:0}; setMissionUI();
     }
     else if(mission.stage==='taxi' && passenger && !passenger.inCar && !player.inCar){
       toast('客人说：走近车旁边，先上车再来接他'); 
     }
     else if(mission.stage==='taxi' && passenger && player.inCar && dist(player,passenger)<58){
-      passenger.inCar=true; toast('客人上车了！送他到目的地'); 
+      passenger.inCar=true; AudioSys.carDoor(); toast('客人上车了！送他到目的地');
       const q=missionQueue[5]; let spot=missionSpots[(Math.random()*missionSpots.length)|0];
       mission={stage:'dropoff',target:spot,text:q.text,reward:110+((Math.random()*70)|0),timer:80}; setMissionUI();
     }
     else if(mission.stage==='dropoff' && passenger && passenger.inCar){
-      player.money+=mission.reward; toast('客人下车，车费 $'+mission.reward+' 到手 🎉'); passenger=null;
-      mission={stage:'goBoss',target:{x:buildings[0].x+buildings[0].w/2,y:buildings[0].y+buildings[0].h+22,name:'老陈茶餐厅'},text:'回「老陈茶餐厅」找陈叔接下一单',reward:0,timer:0}; setMissionUI();
+      player.money+=mission.reward; AudioSys.done(); AudioSys.coin(); toast('客人下车，车费 $'+mission.reward+' 到手 🎉'); passenger=null;
+      mission={stage:'goBoss',target:bossTarget(),text:'回「老陈茶餐厅」找陈叔接下一单',reward:0,timer:0}; setMissionUI();
     }
   }
   if(passenger && passenger.inCar){ passenger.x=player.x; passenger.y=player.y; }
@@ -611,9 +927,30 @@ function update(dt){
   camZoom += (targetZoom-camZoom)*Math.min(1,dt*2.5);
   // 体力缓慢回复（没被追时）
   if(wanted===0 && player.hp<100) player.hp=Math.min(100,player.hp+dt*1.6);
+
+  /* 持续音效：引擎跟车速、警笛跟最近警车距离 */
+  AudioSys.setEngine(!!player.inCar, player.inCar ? player.inCar.speed : 0);
+  let sirenLv=0;
+  if(wanted>0){
+    let nd=1e9;
+    for(const c of cars){ if(c.ai && c.ai.cop) nd=Math.min(nd, dist(c,player)); }
+    if(nd<560) sirenLv=clamp(1-nd/620, 0.15, 1);
+  }
+  AudioSys.setSiren(sirenLv);
+
+  /* 门口「进店」按钮：走到任意店门附近就亮出来 */
+  const nb2 = player.inCar ? null : nearestDoorB(76);
+  const dp = document.getElementById('doorPrompt');
+  if(nb2){
+    const label = '🚪 进「'+nb2.shop+'」';
+    if(dp.textContent!==label) dp.textContent=label;
+    dp.classList.add('show');
+  } else dp.classList.remove('show');
+
   updateHUD();
 }
 function busted(){
+  AudioSys.bustedSnd();
   gameState='busted';
   const fine=Math.min(player.money, 50+wanted*30);
   player.money-=fine;
@@ -628,9 +965,12 @@ document.getElementById('btnResume').addEventListener('click',()=>{
   gameState='play'; toast('出院了，老实点吧');
 });
 document.getElementById('btnStart').addEventListener('click',()=>{
+  AudioSys.init(); // iOS：必须在这次点击里启动音频，之后才有声音
+  AudioSys.ui();
   document.getElementById('startOverlay').classList.add('hidden');
-  gameState='play'; toast('跟着小地图黄点，先去茶餐厅找陈叔',3600);
+  gameState='play'; toast('跟着黄点去茶餐厅，门口点「进店」找陈叔',3800);
 });
+document.getElementById('btnResume').addEventListener('click',()=>{ AudioSys.init(); AudioSys.ui(); });
 
 /* ---------------- 绘制 ---------------- */
 function drawCar(c){
@@ -734,19 +1074,45 @@ function draw(){
     ctx.fillStyle='rgba(255,214,120,.55)';
     const cols=Math.max(2,(b.w/34)|0), rows=Math.max(2,(b.h/34)|0);
     for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){ if((i*3+j*7+b.floors)%3!==0) ctx.fillRect(b.x+12+i*(b.w-24)/(cols-1||1)-4, b.y+12+j*(b.h-24)/(rows-1||1)-4, 8, 8); }
-    // 店招
-    ctx.fillStyle='#7c1d1d'; const sw=Math.min(b.w-14,118);
-    ctx.fillRect(b.x+b.w/2-sw/2, b.y+b.h-24, sw, 19);
+    // 门 + 店招 + 灯笼：全都跟着门所在的那条边走
+    const eg=doorGeom(b);
+    const sw=Math.min(((b.door.side==='w'||b.door.side==='e')? b.h : b.w)-14, 118);
+    // 店招：贴在门这条边的内侧
+    ctx.save();
+    ctx.translate(eg.edgeX-eg.nx*15, eg.edgeY-eg.ny*15);
+    ctx.rotate(Math.atan2(eg.ey, eg.ex));
+    ctx.fillStyle='#7c1d1d'; ctx.fillRect(-sw/2, -9.5, sw, 19);
     ctx.fillStyle='#ffd98a'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
-    ctx.fillText(b.shop, b.x+b.w/2, b.y+b.h-10);
-    // 灯笼
+    ctx.fillText(b.shop, 0, 4.5);
+    ctx.restore();
+    // 大门：深色门洞 + 门框 + 门前台阶（茶餐厅是金框红毯）
+    const isTea = b.shop==='老陈茶餐厅';
+    ctx.save();
+    ctx.translate(eg.edgeX, eg.edgeY);
+    ctx.rotate(Math.atan2(eg.ny, eg.nx)); // 局部 +x = 朝外，+y = 沿墙
+    ctx.fillStyle='#8e2323'; ctx.fillRect(-17,-21,12,42);            // 雨棚
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(5,-20,7,40);       // 门前台阶影
+    ctx.fillStyle='#4a4f58'; ctx.fillRect(5,-19,6,38);                // 台阶
+    if(isTea){ ctx.fillStyle='rgba(200,40,40,.85)'; ctx.fillRect(11,-13,17,26); } // 红地毯
+    ctx.fillStyle='#171208'; ctx.fillRect(-5,-15,10,30);             // 门洞
+    ctx.strokeStyle= isTea? '#f5c542' : 'rgba(255,217,138,.8)'; ctx.lineWidth=2.4;
+    ctx.strokeRect(-5,-15,10,30);                                    // 门框
+    ctx.beginPath(); ctx.moveTo(0,-15); ctx.lineTo(0,15); ctx.stroke(); // 双开门中缝
+    ctx.fillStyle='#f5c542'; ctx.beginPath(); ctx.arc(2.6,-3.4,1.7,0,6.29); ctx.arc(2.6,3.4,1.7,0,6.29); ctx.fill(); // 门把手
+    ctx.restore();
+    if(isTea){ // 茶餐厅门口再标一句，远远就能看见入口在哪
+      ctx.fillStyle='#ffe9a8'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('🚪 入 口', b.door.x+eg.nx*34, b.door.y+eg.ny*34+4);
+    }
+    // 灯笼：挂在门两边
     if(b.lantern){
       const fl=Math.sin(performance.now()/600+b.x)*1.5;
       for(const s of [-1,1]){
-        const lx=b.x+b.w/2+s*(sw/2-4), ly=b.y+b.h+2+fl*.3;
-        ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(lx,b.y+b.h-4); ctx.lineTo(lx,ly); ctx.stroke();
-        ctx.fillStyle='#e8452c'; ctx.beginPath(); ctx.ellipse(lx,ly+7,6,8,0,0,6.29); ctx.fill();
-        ctx.fillStyle='#f5c542'; ctx.fillRect(lx-3,ly-1,6,2.4); ctx.fillRect(lx-3,ly+13.5,6,2.4);
+        const ax=eg.edgeX+eg.ex*s*(sw/2-4), ay=eg.edgeY+eg.ey*s*(sw/2-4);
+        const lx=ax+eg.nx*10+eg.ex*fl*.4, ly=ay+eg.ny*10+eg.ey*fl*.4;
+        ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(lx,ly); ctx.stroke();
+        ctx.fillStyle='#e8452c'; ctx.beginPath(); ctx.ellipse(lx,ly,6,8,0,0,6.29); ctx.fill();
+        ctx.fillStyle='#f5c542'; ctx.fillRect(lx-3,ly-8,6,2.4); ctx.fillRect(lx-3,ly+6,6,2.4);
       }
     }
   }
@@ -820,7 +1186,12 @@ function drawMinimap(){
 /* ---------------- 主循环 ---------------- */
 function loop(ts){
   const dt=Math.min(0.033,(ts-last)/1000||0.016); last=ts;
-  update(dt); draw(); drawMinimap();
+  update(dt);
+  if(gameState!=='play'){ // 菜单/对话/被抓时停掉引擎和警笛
+    AudioSys.setEngine(false,0); AudioSys.setSiren(0);
+    document.getElementById('doorPrompt').classList.remove('show');
+  }
+  draw(); drawMinimap();
   requestAnimationFrame(loop);
 }
 updateHUD();
