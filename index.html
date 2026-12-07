@@ -498,7 +498,20 @@ function sfx(name){
     case 'cash': beep(1320,0.07,'sine',0.22); setTimeout(function(){beep(1760,0.12,'sine',0.22);},70); break;
     case 'door': beep(300,0.09,'sawtooth',0.1,180); setTimeout(function(){beep(160,0.1,'sawtooth',0.12,110);},100); break;
     case 'crash': noiseBurst(0.25,0.5,700); beep(70,0.2,'sine',0.35,40); break;
-    case 'explosion': noiseBurst(0.7,0.8,400); beep(55,0.6,'sine',0.5,28); break;
+    case 'explosion':
+      /* A real boom, layered (David: the old single blip was far
+         too thin): a sharp crack on top, a long low rumble under
+         it, a deep sub thump — then two delayed, quieter re-booms
+         so the blast echoes off the blocks instead of stopping
+         dead. The echo callbacks are safe after the fact because
+         noiseBurst/beep re-check AC and muted themselves. */
+      noiseBurst(0.16,0.65,3400);
+      noiseBurst(0.95,1.0,420);
+      beep(46,0.95,'sine',0.9,23);
+      beep(74,0.5,'triangle',0.38,30);
+      setTimeout(function(){ noiseBurst(0.55,0.38,300); beep(50,0.55,'sine',0.30,25); },170);
+      setTimeout(function(){ noiseBurst(0.45,0.16,220); beep(44,0.4,'sine',0.14,24); },380);
+      break;
     case 'eat': beep(420,0.06,'sine',0.18,300); setTimeout(function(){beep(500,0.06,'sine',0.18,340);},90); break;
     case 'buy': beep(880,0.06,'sine',0.2); setTimeout(function(){beep(1174,0.1,'sine',0.2);},60); break;
     case 'hurt': beep(140,0.1,'sawtooth',0.2,90); break;
@@ -837,9 +850,13 @@ var INTERIORS = {
 };
 
 /* ---------------- Game state ---------------- */
-var player, peds, cars, bullets, parts, decals, drops, corpses, projectiles, fires, gasZones;
+var player, peds, cars, bullets, parts, decals, drops, corpses, projectiles, fires, gasZones, blasts;
 var gfPed = null, dating = null, gfRespawnT = -1;
 var cam = {x:0, y:0};
+/* Screen shake: shakeMag is the peak offset in px, shakeT counts
+   down from shakeDur; render() jitters the camera by
+   shakeMag × (shakeT/shakeDur), so a blast kicks hard and settles. */
+var shakeT = 0, shakeDur = 0.45, shakeMag = 0;
 var wanted = 0, heat = 0, heatDecay = 0;
 var rel = {michael:5, victor:0, anthony:0, richard:0, victoria:0, walker:0};
 var flags = {};
@@ -878,7 +895,8 @@ function newPlayer(){
 WEAPONS.forEach(function(w){ });
 function resetWorld(){
   player = newPlayer();
-  peds = []; cars = []; bullets = []; parts = []; decals = []; drops = []; corpses = []; projectiles = []; fires = []; gasZones = [];
+  peds = []; cars = []; bullets = []; parts = []; decals = []; drops = []; corpses = []; projectiles = []; fires = []; gasZones = []; blasts = [];
+  shakeT = 0; shakeMag = 0;
   wanted = 0; heat = 0; bustedMeter = 0; inInterior = null; mission = null; missionIdx = 0; sweet = null;
   maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 75;
   timeOfDay = 0.32; dayCount = 1;
@@ -1269,19 +1287,77 @@ function sparks(x,y,n,color){
   for (var i=0;i<n;i++){ var a=Math.random()*6.28, s=60+Math.random()*160;
     addPart(x,y,Math.cos(a)*s,Math.sin(a)*s,0.2+Math.random()*0.25,color||'#ffd83d',1.5+Math.random()*2); }
 }
+/* ---------------- Explosions ----------------
+   A real blast (David: the old one was 36 particles and a single
+   blip — "doesn't look like an explosion"). Every detonation now
+   goes through detonateFX(): an expanding white-hot fireball with
+   a shock ring (the blasts list, drawn additively over the world),
+   a big burst of flame in white/yellow/orange/red, fast sparks,
+   dark debris, a soot puff — and then the spot KEEPS burning via
+   the fires system (smoke:true), breathing flame and a dark smoke
+   column for several seconds. The ground keeps an irregular
+   scorched patch (three overlapping decals). addShake() kicks the
+   camera, harder the closer you stand, and a close blast buzzes
+   the phone. The area damage itself is unchanged. */
+var BOOM_FLAMES = ['#fff3b0','#ffd23e','#ff9f1c','#ff6b1a','#e5484d','#ff7b2e'];
+var BOOM_SMOKE = ['rgba(38,36,34,0.88)','rgba(64,60,56,0.82)','rgba(22,22,22,0.9)'];
+function addShake(x, y, base){
+  var d = player ? Math.hypot(player.x-x, player.y-y) : 0;
+  var f = Math.max(0.12, 1 - d/650);
+  var m = base * f;
+  if (shakeT<=0 || m>shakeMag){ shakeMag = m; shakeT = shakeDur; }
+  if (d<420) buzz([45, 35, 45], 60);
+}
+function detonateFX(x, y, scale, fireT){
+  blasts.push({x:x, y:y, t:0, dur:0.55, rad:64*scale});
+  if (blasts.length>6) blasts.splice(0, blasts.length-6);
+  var nf = Math.round(58*scale), i, a, sp;
+  for (i=0;i<nf;i++){ a = Math.random()*6.283; sp = (30+Math.random()*300)*scale;
+    addPart(x+(Math.random()*16-8), y+(Math.random()*16-8), Math.cos(a)*sp, Math.sin(a)*sp - 20, 0.45+Math.random()*0.75, BOOM_FLAMES[i%BOOM_FLAMES.length], 3+Math.random()*4.5); }
+  var ns = Math.round(34*scale);
+  for (i=0;i<ns;i++){ a = Math.random()*6.283; sp = (240+Math.random()*420)*scale;
+    addPart(x, y, Math.cos(a)*sp, Math.sin(a)*sp, 0.3+Math.random()*0.45, Math.random()<0.5?'#ffe9a8':'#ffd83d', 1.4+Math.random()*1.4); }
+  var nd = Math.round(13*scale);
+  for (i=0;i<nd;i++){ a = Math.random()*6.283; sp = (120+Math.random()*300)*scale;
+    addPart(x, y, Math.cos(a)*sp, Math.sin(a)*sp, 0.5+Math.random()*0.6, Math.random()<0.5?'#2b2b2b':'#4a4a4a', 2+Math.random()*2.5); }
+  var nm = Math.round(16*scale);
+  for (i=0;i<nm;i++){ a = Math.random()*6.283; sp = 16+Math.random()*60;
+    addPart(x+(Math.random()*20-10), y+(Math.random()*20-10), Math.cos(a)*sp, Math.sin(a)*sp - 34 - Math.random()*30, 1.1+Math.random()*1.1, BOOM_SMOKE[i%3], 6+Math.random()*6); }
+  pushDecal({x:x, y:y, r:34*scale, a:0.78, blood:false});
+  pushDecal({x:x+(Math.random()*30-15)*scale, y:y+(Math.random()*30-15)*scale, r:20*scale, a:0.6, blood:false});
+  pushDecal({x:x+(Math.random()*36-18)*scale, y:y+(Math.random()*36-18)*scale, r:14*scale, a:0.5, blood:false});
+  if (fireT>0) pushFire({x:x, y:y, r:Math.round(38*scale), t:fireT, smoke:true});
+  addShake(x, y, 15*scale);
+}
+function drawBlasts(){
+  for (var i=0;i<blasts.length;i++){ var b = blasts[i], p = Math.min(1, b.t/b.dur);
+    var grow = 1-Math.pow(1-p, 2.4), R = b.rad*(0.3+0.85*grow), fade = 1-p;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255,92,18,'+(0.5*fade).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,166,32,'+(0.7*fade).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(b.x, b.y, R*0.72, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,244,205,'+(0.95*(1-p*p)).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(b.x, b.y, R*0.46, 0, 6.29); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,'+(0.55*fade).toFixed(3)+')';
+    ctx.lineWidth = 1 + 5*fade;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 8 + b.rad*2.1*grow, 0, 6.29); ctx.stroke();
+  }
+}
 function explodeCar(c){
   sfx('explosion');
-  for (var i=0;i<36;i++){ var a=Math.random()*6.28, s=40+Math.random()*260;
-    addPart(c.x,c.y,Math.cos(a)*s,Math.sin(a)*s,0.4+Math.random()*0.7,['#ff7b2e','#ffb02e','#e5484d','#555'][i%4],3+Math.random()*4); }
-  pushDecal({x:c.x, y:c.y, r:30, a:0.6, blood:false});
+  detonateFX(c.x, c.y, 1.25, 6);
   hurtRadius(c.x, c.y, 95, 65, null);
+  /* the blast wrecks nearby vehicles too — and a wreck it sets off
+     chains into its own full explosion (each car dies once: the
+     dead flag is set in damageCar before it recurses) */
+  cars.forEach(function(oc){ if (oc!==c && !oc.dead && Math.hypot(oc.x-c.x, oc.y-c.y)<110) damageCar(oc, 55, player); });
   addHeatAt(c.x, c.y, 2.2);
 }
 function explodeAt(x, y, rad, dmg){
   sfx('explosion');
-  for (var i=0;i<30;i++){ var a = Math.random()*6.28, s = 40+Math.random()*240;
-    addPart(x, y, Math.cos(a)*s, Math.sin(a)*s, 0.35+Math.random()*0.6, ['#ff7b2e','#ffb02e','#e5484d','#555'][i%4], 3+Math.random()*4); }
-  pushDecal({x:x, y:y, r:rad*0.42, a:0.55, blood:false});
+  detonateFX(x, y, Math.max(0.8, rad/95), 3);
   peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-x, p.y-y)<rad) damagePed(p, dmg, Math.atan2(p.y-y, p.x-x), player); });
   cars.forEach(function(c){ if (!c.dead && Math.hypot(c.x-x, c.y-y)<rad+10) damageCar(c, dmg, player); });
   if (!player.inCar && Math.hypot(player.x-x, player.y-y)<rad) damagePlayer(dmg*0.55, x, y);
@@ -4071,6 +4147,12 @@ function render(){
   cam.x = Math.max(0, Math.min(WORLD-W, player.x - W/2));
   cam.y = Math.max(0, Math.min(WORLD-H, player.y - H/2));
   if (WORLD<W) cam.x = (WORLD-W)/2; if (WORLD<H) cam.y = (WORLD-H)/2;
+  /* explosion shake: a random jitter on the camera, scaled by how
+     much of the shake is left — hard kick at detonation, settling
+     to still. Only the world view moves; the HUD is DOM and stays
+     put, and the offset is a handful of px so aim/culling (which
+     read cam) are unaffected in any way that matters. */
+  if (shakeT>0){ var shk = shakeMag * (shakeT/shakeDur); cam.x += (Math.random()*2-1)*shk; cam.y += (Math.random()*2-1)*shk; }
   ctx.save(); ctx.translate(-cam.x, -cam.y);
   /* ground: countryside base, desert, city concrete */
   ctx.fillStyle = '#77894f'; ctx.fillRect(cam.x-10, cam.y-10, W+20, H+20);
@@ -4360,6 +4442,8 @@ function render(){
       ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.arc(pr.x, pr.y-(pr.h||0)-9, 3, 0, 6.29); ctx.fill();
     }
   });
+  /* explosion fireballs + shock rings — over the world, under the particles */
+  drawBlasts();
   /* particles */
   parts.forEach(function(pt){
     if (pt.x<cam.x-20 || pt.x>cam.x+W+20 || pt.y<cam.y-20 || pt.y>cam.y+H+20) return;
@@ -4451,7 +4535,9 @@ function renderInterior(){
   /* bullets/particles inside */
   ctx.save(); ctx.translate(ox, oy);
   parts.forEach(function(pt){ ctx.globalAlpha = Math.max(0, pt.life/pt.maxLife); ctx.fillStyle = pt.color; ctx.fillRect(pt.x-pt.size/2, pt.y-pt.size/2, pt.size, pt.size); });
-  ctx.globalAlpha = 1; ctx.restore();
+  ctx.globalAlpha = 1;
+  drawBlasts();
+  ctx.restore();
 }
 
 /* ---------------- HUD & minimap ---------------- */
@@ -5073,6 +5159,10 @@ function loop(ts){
     fr.t -= dt;
     /* ~30 particles/sec per fire instead of 60 — half the churn, same look */
     if (Math.random()<0.55) addPart(fr.x+(Math.random()*fr.r*1.2-fr.r*0.6), fr.y+(Math.random()*fr.r*1.2-fr.r*0.6), (Math.random()-0.5)*16, -26-Math.random()*22, 0.4+Math.random()*0.3, FIRE_COLORS[fi%3], 3+Math.random()*3);
+    /* a blast-born fire (smoke:true — a wreck, a grenade crater)
+       also breathes a dark smoke column: big slow soot particles
+       drifting up-screen for the fire's whole life */
+    if (fr.smoke && Math.random()<0.75) addPart(fr.x+(Math.random()*fr.r*1.1-fr.r*0.55), fr.y+(Math.random()*fr.r*0.7-fr.r*0.35), (Math.random()-0.5)*12, -38-Math.random()*30, 1.0+Math.random()*0.9, BOOM_SMOKE[Math.floor(Math.random()*3)], 5.5+Math.random()*5.5);
     if (!inInterior){
       peds.forEach(function(p){ if (!p.dead && p.kind!=='keeper' && Math.hypot(p.x-fr.x, p.y-fr.y)<fr.r){ p.hp -= 30*dt; p.barT = 2; if (p.hp<=0) killPed(p, player); } });
       if (!player.inCar && Math.hypot(player.x-fr.x, player.y-fr.y)<fr.r){ player.hp -= 6*dt; if (player.hp<=0 && !player.dead){ player.hp = 0; playerDie(false); } } /* 6 not 20: the same ×0.30 player-damage cut as damagePlayer (this tick bypasses that function) */
@@ -5086,6 +5176,8 @@ function loop(ts){
     if (!inInterior) peds.forEach(function(p){ if (!p.dead && p.kind!=='keeper' && Math.hypot(p.x-gz.x, p.y-gz.y)<gz.r){ p.state='flee'; p.fleeT = Math.max(p.fleeT, 0.6); p.target = null; } });
     if (gz.t<=0) gasZones.splice(gi2, 1);
   }
+  for (var bi=blasts.length-1; bi>=0; bi--){ blasts[bi].t += dt; if (blasts[bi].t>=blasts[bi].dur) blasts.splice(bi,1); }
+  if (shakeT>0) shakeT = Math.max(0, shakeT - dt);
   for (var i=bullets.length-1;i>=0;i--){ bullets[i].t -= dt; if (bullets[i].t<=0) bullets.splice(i,1); }
   for (var j=parts.length-1;j>=0;j--){ var pt = parts[j]; pt.life -= dt; pt.x += pt.vx*dt; pt.y += pt.vy*dt; pt.vx *= 0.88; pt.vy *= 0.88; if (pt.life<=0) parts.splice(j,1); }
   for (var k=corpses.length-1;k>=0;k--){ corpses[k].t -= dt; if (corpses[k].t<=0) corpses.splice(k,1); }
