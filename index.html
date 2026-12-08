@@ -130,10 +130,10 @@
       #btnCannon.cool { opacity: .45; }
       /* CALL button (gang war): JS shows it only while the player
          stands inside his own Eastside turf — it summons nearby
-         Lysander Family members to follow and fight. It sits on the
-         LEFT edge above the chat button, clear of the driving
-         cluster and the joystick's usual corner. */
-      #btnCall { left: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 66px; height: 66px; background: rgba(38,110,46,.88); border-color: rgba(125,208,105,.85); font-size: 14px; line-height: 1.2; display: none; }
+         Lysander Family members to follow and fight. It is pinned
+         to the LEFT edge at mid-screen height (David's chosen
+         spot), clear of the right-hand driving cluster. */
+      #btnCall { left: 10px; top: 50%; transform: translateY(-50%); width: 66px; height: 66px; background: rgba(38,110,46,.88); border-color: rgba(125,208,105,.85); font-size: 14px; line-height: 1.2; display: none; }
       /* Navigation readout pill: target name + distance + bearing
          arrow, pinned under the title block whenever a waypoint is
          set (on foot or driving). Pointer-events none — display only. */
@@ -209,7 +209,6 @@
       .kbRow { display: flex; align-items: baseline; gap: 9px; font-size: 13.5px; line-height: 1.5; color: #dfe6cf; }
       .kbKey { flex: none; font-weight: 900; color: #1c2416; background: linear-gradient(#ffe066, #f5b921); border: 1px solid #7a5200; border-radius: 5px; padding: 0 7px; font-size: 12.5px; white-space: nowrap; }
       .kbAct { flex: 1; min-width: 0; }
-      #kbTips { margin-top: 10px; font-size: 13px; line-height: 1.65; color: #cfd6c4; }
       #startBtn { min-height: 58px; padding: 12px 44px; font-size: 21px; font-weight: 900; letter-spacing: 2px; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
       #startLang { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
       /* ---------- ID save box (start screen) ---------- */
@@ -478,7 +477,6 @@
       <div id="kbBox">
         <div id="kbTitle"></div>
         <div id="kbGrid"></div>
-        <div id="kbTips"></div>
       </div>
       <div id="idBox">
         <label id="idLabel" for="idInput">🆔 你的玩家 ID —— 存档跟着 ID 走，换设备输 ID 就能继续</label>
@@ -622,7 +620,7 @@ var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: slide the stick on the left half of the screen to walk; FIRE shoots, CAR gets in and out of vehicles, USE interacts.<br>⌨️ PC: WASD move · mouse aim · click/Space fire · F enter/exit vehicle · E interact · Q weapon · R reload · C rally crew · M map · T chat (online) · driving: A/D steer, W gas, S brake/reverse.<br>🚗 Driving: push the stick where you want to go; hold GAS to drive, BRAKE to stop — keep holding BRAKE to reverse.<br>🚔 Don\u2019t let the cops see you commit a crime — at 5 stars they send a tank and a helicopter after you.<br>📞 In your own Eastside turf, tap CALL to rally your crew and claim rival turf — the further you get in the story, the more you can rally, up to 50.',zh:'📱 手机：按住屏幕左半边滑动摇杆走路；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格开火 · F 上下车 · E 互动 · Q 武器 · R 换弹 · C 召集 · M 地图 · T 聊天（联机） · 开车 A/D 转向、W 油门、S 刹车/倒车。<br>🚗 开车：摇杆推向哪边，车头就朝哪边；按住「油门」前进，「刹车」刹车，停稳后继续按住就倒车。<br>🚔 犯法别让警察看见——通缉到 5 星，警方会派坦克和直升机追你。<br>📞 站在东区自己的地盘里点「召集」，叫上家族兄弟去抢别帮的地盘——能召的人随任务推进越来越多，最多 50 个。'},
+  controls:{en:'📱 Touch: slide the stick on the left half of the screen to walk; FIRE shoots, CAR gets in and out of vehicles, USE interacts.<br>⌨️ PC: WASD move · mouse aim · click/Space fire · F enter/exit vehicle · E interact · Q weapon · R reload · C rally crew · M map · T chat (online) · driving: A/D steer, W gas, S brake/reverse.<br>🚗 Driving: push the stick where you want to go; hold GAS to drive, BRAKE to stop — keep holding BRAKE to reverse.',zh:'📱 手机：按住屏幕左半边滑动摇杆走路；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格开火 · F 上下车 · E 互动 · Q 武器 · R 换弹 · C 召集 · M 地图 · T 聊天（联机） · 开车 A/D 转向、W 油门、S 刹车/倒车。<br>🚗 开车：摇杆推向哪边，车头就朝哪边；按住「油门」前进，「刹车」刹车，停稳后继续按住就倒车。'},
   pcTitle:{en:'⌨️ KEYBOARD CONTROLS — computer detected: landscape layout, no touch buttons',zh:'⌨️ 键盘操作 —— 已检测到电脑：横屏布局，游戏里不显示触屏按钮'},
   pcKeys:{en:'<div class="kbRow"><span class="kbKey">W A S D / ←↑→↓</span><span class="kbAct">Move</span></div>'
     + '<div class="kbRow"><span class="kbKey">Mouse</span><span class="kbAct">Aim</span></div>'
@@ -648,7 +646,6 @@ var STR = {
     + '<div class="kbRow"><span class="kbKey">T</span><span class="kbAct">聊天（联机房间）—— 回车发送，Esc 关闭</span></div>'
     + '<div class="kbRow"><span class="kbKey">1 / 2</span><span class="kbAct">选择对话回应</span></div>'
     + '<div class="kbRow"><span class="kbKey">开车：W · S · A / D</span><span class="kbAct">油门 · 刹车 / 倒车 · 转向</span></div>'},
-  pcTips:{en:'📞 Take your crew into rival turf, clear it out, and it\u2019s Lysander turf.',zh:'📞 带上兄弟去把别帮的地盘清光，抢下来就归莱桑德家族。'},
   health:{en:'HEALTH',zh:'生命'},
   tapNext:{en:'tap to continue ▸',zh:'点一下继续 ▸'},
   chooseHint:{en:'choose a response ▾',zh:'选择一句回应 ▾'},
@@ -985,6 +982,7 @@ var GANG_BY_ID = {}, GANG_BY_KIND = {};
 GANGS.forEach(function(g){ GANG_BY_ID[g.id] = g; GANG_BY_KIND[g.kind] = g; });
 var turfOwner = null, turfContested = {};
 var playerTarget = null, playerTargetT = 0;   /* who the player last hit — his crew aims at the same man */
+var playerAttacker = null, playerAttackerT = 0;   /* who last landed a hit ON the player — his crew fights him back, whoever he is: cop, civilian, anyone (David) */
 function isEnemyGang(kind){ return kind==='balla' || kind==='shark' || kind==='viper' || kind==='royal'; }
 function gangOwner(g){ return GANG_BY_ID[turfOwner ? turfOwner[g.id] : g.id] || g; }
 var fields = [], trees = [];
@@ -1264,7 +1262,7 @@ function resetWorld(){
   player = newPlayer();
   peds = []; cars = []; bullets = []; parts = []; decals = []; drops = []; corpses = []; projectiles = []; fires = []; gasZones = []; blasts = [];
   shakeT = 0; shakeMag = 0;
-  wanted = 0; heat = 0; bustedMeter = 0; inInterior = null; mission = null; missionIdx = 0; sweet = null;
+  wanted = 0; heat = 0; bustedMeter = 0; inInterior = null; mission = null; missionIdx = 0; sweet = null; missionHot = false;
   maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 75;
   timeOfDay = 0.32; dayCount = 1;
   warTimer = 75; copSpawnT = 0; copTankT = 0; copHeliT = 0;
@@ -1299,7 +1297,8 @@ function resetWorld(){
   for (var k3=0;k3<14;k3++) spawnPed(5100+Math.random()*2400, 400+Math.random()*2300, 'civ');
   for (var k4=0;k4<5;k4++) spawnPed(300+Math.random()*7400, 300+Math.random()*7400, 'civ');
   turfOwner = {lysander:'lysander', moretti:'moretti', sharks:'sharks', vipers:'vipers', royals:'royals'};
-  turfContested = {}; playerTarget = null; playerTargetT = 0;
+  turfRaid = null; nextRaidDay = 3 + (Math.random()<0.5 ? 0 : 1); hintSeen = {};   /* first counterattack lands on day 3–4; one-time hints start fresh on a new game */
+  turfContested = {}; playerTarget = null; playerTargetT = 0; playerAttacker = null; playerAttackerT = 0;
   for (var g=0;g<5;g++) spawnPed(GROVE.x+80+Math.random()*950, GROVE.y+60+Math.random()*750, 'grove');
   for (var b2=0;b2<6;b2++) spawnPed(BALLA.x+60+Math.random()*680, BALLA.y+60+Math.random()*680, 'balla');
   for (var s1=0;s1<5;s1++) spawnPed(HARBOR_TURF.x+60+Math.random()*(HARBOR_TURF.w-120), HARBOR_TURF.y+60+Math.random()*(HARBOR_TURF.h-120), 'shark');
@@ -2001,7 +2000,16 @@ function fireHitscan(shooter, x, y, ang, w){
     if (done) break;
   }
   pushBullet({x1:x, y1:y, x2:cx, y2:cy, t:0.07});
-  if (hitObj===player){ damagePlayer(w.dmg*(0.7+Math.random()*0.5), cx, cy); }
+  if (hitObj===player){
+    /* Whoever lands a hit on the player is marked as his attacker
+       (David): the crew fights him back, cop, gang member or
+       civilian alike. Only a PERSON can be marked — the police
+       helicopter also fires through here with the aircraft itself
+       as shooter, and a vehicle is not in the peds list, so it can
+       never be marked (or chased on foot). */
+    if (shooter && shooter!==player && peds.indexOf(shooter)>=0){ playerAttacker = shooter; playerAttackerT = 5; }
+    damagePlayer(w.dmg*(0.7+Math.random()*0.5), cx, cy);
+  }
   else if (hitObj){ damagePed(hitObj, w.dmg, ang, shooter); }
   else if (hitCar){ damageCar(hitCar, w.dmg, shooter); sparks(cx, cy, 4); }
   else if (pointInBuilding(cx,cy)) sparks(cx, cy, 3, '#cfc8a8');
@@ -2031,6 +2039,15 @@ function pedShoot(p, target, dt){
 }
 function damagePed(p, dmg, ang, attacker){
   if (p.dead || p.kind==='keeper') return;
+  /* No friendly fire (David): the player's OWN damage never hurts
+     his own people — summoned followers, Lysander family members
+     on the street, and Michael. Bullets, fists, blasts and being
+     run over by his own car all funnel through here with the
+     player as attacker (fireHitscan, melee, hurtRadius,
+     explodeAt), so this one guard covers every damage type.
+     Co-op teammates need no guard: they are not local peds at
+     all, so nothing the player does can reach them either. */
+  if (attacker===player && (p.follow || p.kind==='grove' || p.kind==='sweet')) return;
   if (p.sharedFoe){
     /* Co-op mirror foe (online only): this body is a local stand-in
        for a foe in a TEAMMATE's game. My hits are reported to the
@@ -2649,10 +2666,23 @@ document.getElementById('dlg').addEventListener('touchend', function(e){ if (dlg
 
 /* ---------------- Toast / objective ---------------- */
 var toastTimer = null;
-function toast(txt, color){
+function toast(txt, color, dur){
   var el = document.getElementById('toast');
   el.textContent = txt; el.style.color = color||'#ffd83d'; el.style.opacity = 1;
-  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.style.opacity = 0; }, 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.style.opacity = 0; }, dur || 2200);
+}
+/* ---------------- One-time hints (David) ----------------
+   The general rule for explaining a game system: the FIRST time
+   it triggers, one bilingual hint pops up in-game — and never
+   again, for that save, ever. Nothing about these systems goes
+   into the start-screen guide. hintSeen is part of the save, so
+   "once" survives restarts, devices and the cloud sync. */
+var hintSeen = {};
+function hintOnce(key, en, zh, dur){
+  if (hintSeen[key]) return;
+  hintSeen[key] = 1;
+  toast(TL({en:en, zh:zh}), '#ffd83d', dur || 5200);
+  saveGame(false);   /* written down at once — it must never show twice */
 }
 var lastObjTxt = null;
 function setObjective(txt){
@@ -2704,6 +2734,7 @@ function sleepSixHours(){
       fade.style.opacity = '0';
       paused = false; sleeping = false;
       toast(TL({en:'You slept 6 hours — it is now ', zh:'睡了 6 个小时——现在是 '}) + fmtClock(), '#8fd06a');
+      setTimeout(function(){ hintOnce('sleep', '🛏️ First night: sleeping skips 6 hours, refills your health and autosaves the game.', '🛏️ 第一次过夜：睡觉会跳过 6 小时、回满生命，还会自动存档。'); }, 2800);
     }, 650);
   }, 800);
 }
@@ -2771,8 +2802,9 @@ function stepCount(s){ return (typeof s.n==='function') ? s.n() : (s.n||0); }
 function bossName(s){ return (typeof s.boss==='function') ? s.boss() : s.boss; }
 
 function startMission(){
-  if (missionIdx>=TOTAL_CH){ mission = null; setObjective(T('freeRoam')); warTimer = 45; return; }
+  if (missionIdx>=TOTAL_CH){ mission = null; missionHot = false; setObjective(T('freeRoam')); warTimer = 45; return; }
   buildMission(STORY[missionIdx]);
+  missionEngage();   /* accepted = under way (David): the moment a mission is taken, the crew stands down on the spot and summoning locks until the mission is passed or failed — the trip TO the mission point is already mission time */
   toast('🎬 ' + TL(STORY[missionIdx].t), '#ffe9a8');
   if (mission) setObjective(mission.obj);
 }
@@ -2780,7 +2812,7 @@ function buildMission(def){
   mission = { def:def, si:-1, st:null, talkMichael:false, stage:'go', marker:null, obj:'',
     refreshObj: function(){ missionObjText(); },
     talk: function(){
-      if (mission.st && mission.st.type==='talk') playLines(stepLines(mission.st.def, 'dlg'), function(){ advanceStep(); });
+      if (mission.st && mission.st.type==='talk'){ missionEngage(); playLines(stepLines(mission.st.def, 'dlg'), function(){ advanceStep(); }); }
     },
     update: function(dt){ stepUpdate(dt); },
     onKill: function(p){ if (mission.st && mission.st.type==='fight' && mission.st.spawned && p.foe) fightKill(); },
@@ -2802,11 +2834,12 @@ function enterStep(){
   if (s.t==='talk'){ m.talkMichael = true; if (sweet && !sweet.dead) m.marker = {x:sweet.x, y:sweet.y}; }
   else if (s.t==='go' || s.t==='fight' || s.t==='wave' || s.t==='escape'){ m.marker = {x:s.at[0], y:s.at[1]}; }
   if (s.t==='escape'){
+    missionEngage();   /* the chase is on the moment this step loads — the mission has begun, the crew stands down */
     wanted = s.stars || 4; heat = Math.max(heat, 6.5);
     toast(TL({en:'🚨 THE POLICE ARE ON YOU — RUN!', zh:'🚨 警察盯上你了——快跑！'}), '#e5484d');
   }
   missionObjText();
-  if (s.t==='dlg') playLines(stepLines(s, 'dlg'), function(){ advanceStep(); });
+  if (s.t==='dlg'){ missionEngage(); playLines(stepLines(s, 'dlg'), function(){ advanceStep(); }); }
 }
 function missionObjText(){
   var m = mission; if (!m || !m.st) return;
@@ -2830,14 +2863,14 @@ function stepUpdate(dt){
   if (s.t==='go'){
     if (st.started) return;
     if (Math.hypot(player.x-s.at[0], player.y-s.at[1]) < (s.r||115)){
-      st.started = true; m.marker = null;
+      st.started = true; m.marker = null; missionEngage();
       playLines(stepLines(s, 'dlg'), function(){ advanceStep(); });
     }
     return;
   }
   if (s.t==='fight'){
     if (!st.spawned && Math.hypot(player.x-s.at[0], player.y-s.at[1]) < (s.r||330)){
-      st.spawned = true; m.stage = 'fight';
+      st.spawned = true; m.stage = 'fight'; missionEngage();
       var n = stepCount(s);
       if (n>0){
         var foes = spawnFoes(s.at[0], s.at[1], n, s.kind);
@@ -2852,7 +2885,7 @@ function stepUpdate(dt){
   }
   if (s.t==='wave'){
     if (!st.started && Math.hypot(player.x-s.at[0], player.y-s.at[1]) < 230){
-      st.started = true; m.stage = 'war'; m.marker = null;
+      st.started = true; m.stage = 'war'; m.marker = null; missionEngage();
       playLines(stepLines(s, 'pre'), null);
       if (s.toastTxt) toast(s.toastTxt, '#e5484d');
       st.delay = 1.0;
@@ -2914,7 +2947,7 @@ function missionComplete(reward){
   sfx('mission');
   toast(T('missionPassed')+'  +$'+reward, '#7dd069');
   var wasLast = (missionIdx === TOTAL_CH-1);
-  missionIdx++; mission = null;
+  missionIdx++; mission = null; missionHot = false;   /* mission over — the crew can be rallied again */
   saveGame(false);   /* autosave on every mission completion */
   if (wasLast) setTimeout(showStoryEnd, 1900);
   else setTimeout(startMission, 1600);
@@ -2924,7 +2957,7 @@ function missionFail(reason){
   sfx('fail'); toast(T('missionFailed'), '#e5484d');
   if (sweet){ sweet.hp = sweet.maxHp; sweet.dead = false; sweet.x = 6560; sweet.y = 6980; sweet.state = 'idle'; sweet.target = null; }
   if (reason) setTimeout(function(){ toast(reason, '#e5484d'); }, 400);
-  var idx = missionIdx; mission = null;
+  var idx = missionIdx; mission = null; missionHot = false;
   setTimeout(function(){ missionIdx = idx; startMission(); }, 2200);
 }
 function showStoryEnd(){
@@ -3606,6 +3639,33 @@ function nearestEnemyOf(p){
   }
   return best;
 }
+/* Crew defense (David): who is attacking the PLAYER near this
+   follower? Not just rival gangs — ANYONE: a ped actively fighting
+   the player (his target is the player and he is in a fight/war
+   state — a gang member, a brave civilian trading punches, a
+   mission foe), a police officer closing in on the player under a
+   wanted level (at 2+ stars, where police open fire, he counts
+   from gunfight range; at 1 star only once he is close enough to
+   grab the player), or the man who most recently landed a hit on
+   the player (playerAttacker). Family (grove/sweet), shopkeepers,
+   the girlfriend, fellow followers and co-op mirror foes are never
+   valid answers — the crew does not turn on its own. */
+function crewThreatFor(p){
+  if (player.dead) return null;
+  var best = null, bd = 760;
+  for (var i=0;i<peds.length;i++){
+    var o = peds[i];
+    if (o.dead || o===p || o.follow || o.sharedFoe) continue;
+    if (o.kind==='grove' || o.kind==='sweet' || o.kind==='keeper' || o.kind==='gf') continue;
+    var atk = (o===playerAttacker && playerAttackerT>0)
+      || (o.target===player && (o.state==='fight' || o.state==='war'))
+      || (o.kind==='cop' && wanted>0 && Math.hypot(o.x-player.x, o.y-player.y) < (wanted>=2 ? 640 : 260));
+    if (!atk) continue;
+    var d = Math.hypot(o.x-p.x, o.y-p.y);
+    if (d<bd){ bd = d; best = o; }
+  }
+  return best;
+}
 function updatePed(p, dt){
   if (p.dead) return;
   if (p.kind==='gf' && dating && dating.active) return; /* date logic drives her */
@@ -3664,7 +3724,7 @@ function updatePed(p, dt){
       startSwing(p, 'fist');   /* his fist visibly punches, not just a sound */
       sfx('punch');
       sparks(p.x+Math.cos(p.a)*22, p.y+Math.sin(p.a)*22, 2, 'rgba(255,255,255,0.7)');
-      if (ct===player) damagePlayer(8 + Math.random()*8, p.x, p.y);
+      if (ct===player){ playerAttacker = p; playerAttackerT = 5; damagePlayer(8 + Math.random()*8, p.x, p.y); }   /* a civilian who punches the player is marked as his attacker, same as a shooter */
       else damagePed(ct, 9 + Math.random()*7, p.a, p);
     }
     return;
@@ -3703,8 +3763,10 @@ function updatePed(p, dt){
   }
   /* summoned crew (gang war): a Lysander member the player called
      with the 📞 button. He fights the man the player is fighting
-     (playerTarget), or the nearest rival gang member, and
-     otherwise falls into a loose formation around the player and
+     (playerTarget), or ANYONE attacking the player — a cop, a
+     civilian, whoever lands a hit on him (crewThreatFor) — or the
+     nearest rival gang member, and otherwise falls into a loose
+     formation around the player and
      follows him anywhere — on foot. If he falls hopelessly behind
      (the player drove off), he regroups off-screen rather than
      being lost forever. He is an ordinary local ped: in
@@ -3714,6 +3776,7 @@ function updatePed(p, dt){
     else {
       var ft = null;
       if (playerTarget && !playerTarget.dead && Math.hypot(playerTarget.x-p.x, playerTarget.y-p.y)<720) ft = playerTarget;
+      if (!ft){ var th = crewThreatFor(p); if (th) ft = th; }   /* defend the player: anyone attacking him is fought back, not just rival gangs */
       if (!ft){ var ne = nearestEnemyOf(p); if (ne && ne!==player) ft = ne; }
       if (ft){
         var fd = Math.hypot(ft.x-p.x, ft.y-p.y);
@@ -5536,10 +5599,14 @@ function updateHUD(){
   refreshEnterBtn();   /* round CAR button label: 上车 ⇄ 下车 with state */
   /* 📞 gang-war summon button: visible only while the player is
      on foot inside his own Eastside turf (in a car the driving CSS
-     hides it too). Written only on change, like every field here. */
+     hides it too), and never while a mission is under way
+     (missionHot — David: no crew during a mission), and never
+     while Eastside itself has been retaken by a rival gang in a
+     turf counterattack. Written only on change, like every
+     field here. */
   var callEl = document.getElementById('btnCall');
   if (callEl){
-    var showCall = !!(!inInterior && !player.inCar && !player.dead && inRect(player.x, player.y, GROVE));
+    var showCall = !!(!inInterior && !player.inCar && !player.dead && !(mission && missionHot) && (!turfOwner || turfOwner.lysander==='lysander') && inRect(player.x, player.y, GROVE));
     var callKey = (showCall ? '1' : '0') + '|' + lang + '|' + followersNow() + '/' + crewCap();
     if (hudCache.call !== callKey){
       hudCache.call = callKey;
@@ -5857,6 +5924,7 @@ window.addEventListener('resize', function(){ if (mapOpen){ sizeBigMap(); drawBi
 var freeWarActive = false;
 function updateFreeWar(dt){
   if (missionIdx<TOTAL_CH || mission) return;
+  if (turfOwner && turfOwner.moretti!=='moretti'){ freeWarActive = false; return; }   /* the Morettis lost their turf — a wiped-out gang never comes back (David) */
   var warAlive = 0;
   peds.forEach(function(p){ if (!p.dead && p.kind==='balla' && p.state==='war') warAlive++; });
   if (freeWarActive && warAlive===0){
@@ -5877,7 +5945,94 @@ function updateFreeWar(dt){
 /* ---------------- Gang war: summon & turf capture ----------------
    Works identically in single player and multiplayer: the crew are
    ordinary local NPCs, so in a room each player summons and sees
-   only his own — nothing about them goes over the network. */
+   only his own — nothing about them goes over the network.
+   Summoning is MANUAL ONLY (David): the only callers of summonCrew
+   anywhere in the game are the 📞 button and the C key — the game
+   itself never rallies the crew on its own, under any circumstances. */
+/* Mission rule (David): the moment a mission is ACCEPTED — loaded
+   by startMission, before the player has even travelled to the
+   mission point — every follower stands down on the spot
+   (crewDisband) and no crew can be summoned again until the
+   mission ends, passed or failed. The drive over to the mission
+   point is already mission time. After the mission ends,
+   summoning works as usual. missionHot is plain local state, so
+   in multiplayer each player is judged by his OWN mission: a
+   teammate starting his mission never disbands or blocks yours. */
+var missionHot = false;
+function crewDisband(){
+  var n = 0;
+  peds.forEach(function(p){ if (!p.dead && p.follow){ p.follow = false; p.state = 'idle'; p.target = null; n++; } });
+  return n;
+}
+function missionEngage(){
+  if (missionHot) return;
+  missionHot = true;
+  if (crewDisband()>0) toast(TL({en:'📞 Mission accepted — your crew stands down. No backup until it\'s done', zh:'📞 任务接下了——兄弟们先散了，任务做完之前不能带人'}), '#ffd83d');
+}
+/* ---------------- Turf counterattacks (David) ----------------
+   Taken turf is not safe forever. Every 2–3 in-game days a small
+   rival squad (3–5 men) hits back: they appear on ONE of your
+   turfs — a captured rival turf, or Eastside itself — and the
+   turf is theirs again on the spot (its colour and label flip to
+   their gang everywhere: world, radar, big map — all three read
+   turfOwner live). Kill every last raider and the turf flips
+   straight back to the family. While Eastside is in enemy hands
+   there is no summoning there — the 📞 button hides and the C key
+   refuses — until it is retaken. Raids only ever launch in free
+   roam: never while a mission is loaded (mission / missionHot),
+   so one can only land after a mission has ended.
+   The San Andreas rule: raids keep coming while ANY rival gang
+   still holds its home turf — the attacking squad is always drawn
+   from a gang that still stands. Take ALL FOUR rival turfs and
+   it ends for good: no more raid squads, and a wiped-out gang is
+   never topped up or respawned anywhere again (gangTick only
+   replenishes a gang on turf it still owns, the free-roam Grove
+   attacks stop once the Morettis fall, and raid squads only ever
+   come from gangs still holding ground). Like turf ownership
+   itself, raid state is runtime-only and is not saved. */
+var turfRaid = null;      /* {turfId, gangId, members:[ped…]} — the one counterattack in progress */
+var nextRaidDay = 4;      /* dayCount on/after which the next counterattack may land (resetWorld re-rolls it) */
+function rivalsStanding(){
+  if (!turfOwner) return [];
+  return GANGS.filter(function(g){ return g.id!=='lysander' && turfOwner[g.id]===g.id; });
+}
+function raidTick(){
+  if (!turfOwner || !player || player.dead) return;
+  if (turfRaid){
+    var alive = false;
+    turfRaid.members.forEach(function(p){ if (p && !p.dead) alive = true; });
+    if (!alive){
+      var tg = GANG_BY_ID[turfRaid.turfId];
+      turfOwner[turfRaid.turfId] = 'lysander';
+      turfRaid = null;
+      nextRaidDay = dayCount + 2 + (Math.random()<0.5 ? 0 : 1);   /* next hit in 2–3 days */
+      sfx('mission');
+      toast(TL({en:'🏴 Turf retaken! ' + TL(tg.turfName) + ' belongs to the Lysander Family again.', zh:'🏴 地盘抢回来了！' + TL(tg.turfName) + '重新归莱桑德家族了。'}), '#7dd069');
+      if (mapOpen) drawBigMap();
+    }
+    return;
+  }
+  if (mission || missionHot) return;                       /* never during a mission — only in free roam, or after one ends */
+  if (typeof dlgOpen!=='undefined' && dlgOpen) return;
+  if (dayCount < nextRaidDay) return;
+  var attackers = rivalsStanding();
+  if (!attackers.length) return;                            /* every rival turf taken — the counterattacks are over for good */
+  var targets = GANGS.filter(function(g){ return turfOwner[g.id]==='lysander'; });
+  if (!targets.length) return;
+  var ag = attackers[Math.floor(Math.random()*attackers.length)];
+  var tg2 = targets[Math.floor(Math.random()*targets.length)];
+  var t = tg2.turf, n = 3 + Math.floor(Math.random()*3), members = [];
+  for (var i=0;i<n;i++){
+    var rp = spawnPed(t.x+60+Math.random()*Math.max(60, t.w-120), t.y+60+Math.random()*Math.max(60, t.h-120), ag.kind);
+    if (rp) members.push(rp);
+  }
+  if (!members.length) return;
+  turfOwner[tg2.id] = ag.id;                                /* they arrived — the turf is theirs again, colour and all */
+  turfRaid = {turfId: tg2.id, gangId: ag.id, members: members};
+  sfx('fail');
+  toast(TL({en:'⚠ Turf under attack! The ' + TL(ag.name) + ' have retaken ' + TL(tg2.turfName) + ' — go kill every one of them there to take it back.', zh:'⚠ 地盘被反扑了！' + TL(ag.name) + '抢走了' + TL(tg2.turfName) + '——去把那儿的人杀光，把地盘抢回来。'}), '#e5484d', 5200);
+  if (mapOpen) drawBigMap();
+}
 function followersNow(){ var n = 0; peds.forEach(function(p){ if (!p.dead && p.follow) n++; }); return n; }
 /* Crew cap grows with David's standing (David): it starts at 6,
    gains +1 for every main-story mission completed and +1 more
@@ -5909,6 +6064,8 @@ function followSlotOffset(slot){
 function summonCrew(){
   if (!player || player.dead || inInterior || !gameOn || paused) return;
   if (typeof dlgOpen!=='undefined' && dlgOpen) return;
+  if (mission && missionHot){ toast(TL({en:'📞 No crew during a mission — finish it first', zh:'📞 任务期间不能召集兄弟——先把任务做完'}), '#ffd83d'); return; }   /* the button is hidden then too; this covers the C key */
+  if (turfOwner && turfOwner.lysander!=='lysander'){ toast(TL({en:'📞 Eastside is in enemy hands — kill the gang holding it and take it back before you can rally the family', zh:'📞 东区被敌对帮派占了——先把占着东区的人杀光、把东区抢回来，才能召集家族成员'}), '#ffd83d'); return; }   /* Eastside lost to a counterattack: no rallying there until it is retaken (button hidden too) */
   if (!inRect(player.x, player.y, GROVE)) return;   /* the 📞 button only appears in Eastside — the C key obeys the same rule */
   var cap = crewCap();
   var have = followersNow();
@@ -5980,7 +6137,7 @@ function gangTick(){
       });
       if (inside<5 && total<8) spawnPed(t.x+50+Math.random()*(t.w-100), t.y+50+Math.random()*(t.h-100), g.kind);
       var pIn = player.x>t.x-120 && player.x<t.x+t.w+120 && player.y>t.y-120 && player.y<t.y+t.h+120;
-      if (pIn && inside>0) turfContested[g.id] = true;
+      if (pIn && inside>0){ turfContested[g.id] = true; hintOnce('turf', '🏴 Turf war: in Eastside, tap 📞 CALL to rally the family — the further you get in the story, the more you can rally, up to 50 — then kill every rival gang member in a turf to take it. A turf\'s colour always shows who owns it, and until you hold EVERY turf on the map, the other gangs will hit back every few days and retake ground.', '🏴 地盘战：在东区点「📞 召集」叫上家族兄弟——剧情越往后能召的人越多，最多 50 个——把一块地盘里的敌对帮派成员杀光就能抢下它。地盘的颜色永远代表归属，在你抢下地图上全部地盘之前，别的帮派每隔几天就会反扑，把地盘抢回去。', 8000); }   /* the turf-war explainer: once, the first time he comes to take a turf — never again, and never on the start screen (David) */
       if (pIn && inside===0 && turfContested[g.id]){
         turfContested[g.id] = false;
         turfOwner[g.id] = 'lysander';
@@ -6037,6 +6194,11 @@ function loop(ts){
     toast('🌙 ' + TL({en:'Day ', zh:'第 '}) + dayCount + TL({en:' — a new day begins · 00:00', zh:' 天 · 新的一天开始了 · 00:00'}), '#aebfff');
   }
   updatePlayer(dt);
+  /* one-time hints, checked on the frame they first become true:
+     first tank drive, first 5-star wanted, first actual flight */
+  if (player.inCar && player.inCar.vtype==='tank') hintOnce('tank', '🛡 First time in a tank: tap CANNON to fire the main gun (Space on PC) — one shell settles almost anything.', '🛡 第一次开坦克：点「开炮」（电脑按空格）发射主炮——一发炮弹能解决几乎任何麻烦。');
+  if (wanted>=5) hintOnce('stars5', '🚔 Five stars: the police now send a tank and a helicopter after you — keep moving and break their line of sight to cool down.', '🚔 五星通缉：警方会派坦克和直升机来追你——别停下，甩开警察的视线才能降下来。');
+  if (player.inCar && isPlane(player.inCar) && (player.inCar.z||0)>42) hintOnce('plane', '✈️ First flight: you are airborne — steer gently, and slow right down to land; you can\'t get out mid-air.', '✈️ 第一次开飞机：你已经飞起来了——转向轻一点，降落前先减速；空中不能下飞机。');
   if (!inInterior){
     var zn2 = zoneAt(player.x, player.y);
     var znName = zn2.city ? TL(zn2.city.name) : TL({en:'THE COUNTRYSIDE', zh:'乡村'});
@@ -6142,8 +6304,9 @@ function loop(ts){
         }
       }
       var groveN = 0; peds.forEach(function(p){ if (!p.dead && p.kind==='grove') groveN++; });
-      if (groveN<4) spawnPed(GROVE.x+80+Math.random()*480, GROVE.y+60+Math.random()*280, 'grove');
+      if (groveN<4 && (!turfOwner || turfOwner.lysander==='lysander')) spawnPed(GROVE.x+80+Math.random()*480, GROVE.y+60+Math.random()*280, 'grove');   /* no family top-up while Eastside itself is in enemy hands */
       gangTick();   /* rival gangs top up their own turf; cleared turfs flip to Lysander */
+      raidTick();   /* turf counterattacks: every few days a rival squad retakes one of your turfs (free roam only) */
     }
     /* navigation waypoint: arriving clears it */
     if (waypoint && Math.hypot(player.x-waypoint.x, player.y-waypoint.y)<75){
@@ -6193,7 +6356,7 @@ function loop(ts){
        drifting up-screen for the fire's whole life */
     if (fr.smoke && Math.random()<0.75) addPart(fr.x+(Math.random()*fr.r*1.1-fr.r*0.55), fr.y+(Math.random()*fr.r*0.7-fr.r*0.35), (Math.random()-0.5)*12, -38-Math.random()*30, 1.0+Math.random()*0.9, BOOM_SMOKE[Math.floor(Math.random()*3)], 5.5+Math.random()*5.5);
     if (!inInterior){
-      peds.forEach(function(p){ if (!p.dead && p.kind!=='keeper' && Math.hypot(p.x-fr.x, p.y-fr.y)<fr.r){ p.hp -= 30*dt; p.barT = 2; if (p.hp<=0) killPed(p, player); } });
+      peds.forEach(function(p){ if (!p.dead && p.kind!=='keeper' && p.kind!=='grove' && p.kind!=='sweet' && !p.follow && Math.hypot(p.x-fr.x, p.y-fr.y)<fr.r){ p.hp -= 30*dt; p.barT = 2; if (p.hp<=0) killPed(p, player); } });   /* family & followers never burn either — no friendly fire, any source (David) */
       if (!player.inCar && Math.hypot(player.x-fr.x, player.y-fr.y)<fr.r){ player.hp -= 6*dt; if (player.hp<=0 && !player.dead){ player.hp = 0; playerDie(false); } } /* 6 not 20: the same ×0.30 player-damage cut as damagePlayer (this tick bypasses that function) */
       cars.forEach(function(c){ if (!c.dead && Math.hypot(c.x-fr.x, c.y-fr.y)<fr.r+8){ c.hp -= 22*dt; if (c.hp<=0) damageCar(c, 999, player); } });
     }
@@ -6223,6 +6386,7 @@ function loop(ts){
     if (rc3.dead && rc3!==player.inCar) cars.splice(rci, 1); }
   if (player.inCar && player.inCar.dead) player.inCar = null;
   if (playerTargetT>0){ playerTargetT -= dt; if (playerTargetT<=0) playerTarget = null; }
+  if (playerAttackerT>0){ playerAttackerT -= dt; if (playerAttackerT<=0) playerAttacker = null; }
   if (playerTarget && playerTarget.dead) playerTarget = null;
   if (typeof mpTick==='function') mpTick(dt);
   updateHUD();
@@ -6334,7 +6498,7 @@ function collectSave(){
     missionIdx: missionIdx, wanted: wanted,
     dating: dating ? {met: dating.met, progress: dating.progress, rewarded: dating.rewarded} : null,
     rel: rel, flags: flags,
-    timeOfDay: timeOfDay, dayCount: dayCount, lang: lang
+    timeOfDay: timeOfDay, dayCount: dayCount, lang: lang, hints: hintSeen
   };
 }
 function saveGame(manual){
@@ -6376,6 +6540,7 @@ function applySave(d){
   if (d.flags) flags = d.flags;
   if (typeof d.timeOfDay === 'number') timeOfDay = d.timeOfDay;
   if (typeof d.dayCount === 'number') dayCount = Math.max(1, Math.floor(d.dayCount));
+  if (d.hints && typeof d.hints === 'object') hintSeen = d.hints;   /* one-time hints stay seen across saves */
   startMission();
 }
 function idWarn(msg){
@@ -7234,6 +7399,7 @@ function mpOnEntered(){
     mpActive = true;
     document.getElementById('chatBtn').style.display = 'flex';
     toast(TL({en:'🌐 Online · Room ', zh:'🌐 联机 · 房间 '}) + mpRoom + ' · ' + mpName, '#8fd06a');
+    setTimeout(function(){ hintOnce('mp', '🌐 First time online: everyone in this room shares the same city — when a teammate starts a mission, an offer bar appears so you can go help, and your kills count toward their mission.', '🌐 第一次联机：同一个房间的玩家共享这座城市——队友开始任务时会出现邀请条，你可以过去帮忙，你的击杀也算进他的任务。'); }, 2800);
     mpChatSys(TL({en:'Room ', zh:'房间 '}) + mpRoom + TL({en:' — say hi!', zh:' ——打个招呼吧！'}));
   }
 }
@@ -7293,7 +7459,6 @@ function applyLang(){
      filled in both languages like every other start-screen text. */
   document.getElementById('kbTitle').textContent = T('pcTitle');
   document.getElementById('kbGrid').innerHTML = T('pcKeys');
-  document.getElementById('kbTips').innerHTML = T('pcTips');
   document.getElementById('hpLabel').textContent = T('health');
   document.getElementById('rhTitle').textContent = lang==='zh' ? '请把手机竖过来' : 'ROTATE YOUR PHONE';
   document.getElementById('rhSub').textContent = lang==='zh' ? '本游戏是竖屏的——转回竖屏就继续，进度不会丢。' : 'This game plays in portrait — turn your phone upright to keep playing. Nothing is lost.';
