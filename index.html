@@ -7512,12 +7512,14 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .3 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .4 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 + .2 + .3) in one announcement. Future entries must NOT
-   carry fullHistory — each new release announces only its own
-   changes, per the standing rule. */
-var GAME_VERSION = '20261208.3';
+   (.1 + .2 + .3 + .4) in one announcement — the version bump makes
+   it pop once more for every player, including those who already
+   dismissed the .3 popup. Future entries must NOT carry
+   fullHistory — each new release announces only its own changes,
+   per the standing rule. */
+var GAME_VERSION = '20261208.4';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7558,11 +7560,16 @@ var CHANGELOG = [
       {zh:'安卓安装包新增横屏模式：横过来玩，按钮、HUD、对话框和全屏地图都按横屏重新排布（网页版仍是竖屏，见下方修正）', en:'Landscape mode added to the Android app: play sideways with buttons, HUD, dialogue and the full-screen map rearranged for landscape (the web version stays portrait — see the correction below)'}
     ]}
   ]},
-  { v:'20261208.3', date:'2026-12-08', fullHistory:true, groups:[
-    { title:{zh:'横屏归属修正（本次更新）', en:'Landscape Correction (This Update)'}, items:[
+  { v:'20261208.3', date:'2026-12-08', groups:[
+    { title:{zh:'横屏归属修正', en:'Landscape Correction'}, items:[
       {zh:'网页版改回竖屏：手机横过来会提示「请把手机竖过来」，游戏会暂停，竖回来自动继续——横屏模式只在安卓安装包里有', en:'The web version is portrait-only again: turning a phone sideways shows a rotate-back prompt and pauses the game until it is upright — landscape mode lives only in the Android app'},
       {zh:'电脑版不变：打开就是横屏布局，键盘操作', en:'Desktop is unchanged: landscape layout by default, keyboard controls'},
       {zh:'震动反馈保留：开枪、被打中、爆炸、开炮、捡东西、任务完成都会轻震一下', en:'Vibration feedback stays: shooting, taking a hit, explosions, cannon fire, pickups and mission completion all buzz lightly'}
+    ]}
+  ]},
+  { v:'20261208.4', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'完整公告（本次更新）', en:'Full Announcement (This Update)'}, items:[
+      {zh:'今天的全部更新内容汇总在本公告里一次看完：即使之前已经关掉过公告，这次也会再弹一次', en:'Every update from today is collected in this one announcement — it pops up once more even if you already dismissed an earlier one'}
     ]}
   ]}
 ];
