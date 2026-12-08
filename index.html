@@ -211,6 +211,23 @@
       .kbAct { flex: 1; min-width: 0; }
       #startBtn { min-height: 58px; padding: 12px 44px; font-size: 21px; font-weight: 900; letter-spacing: 2px; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
       #startLang { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
+      /* ---------- Version update announcement (start screen only) ----------
+         Fixed overlay above #startScr (z 40). Shown once per game version
+         on the start screen; the body scrolls because the notes are long. */
+      #verModal { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; background: rgba(4,6,3,.78); padding: 14px; }
+      #verModal.open { display: flex; }
+      #verCard { width: min(94vw, 520px); max-height: min(86vh, 720px); display: flex; flex-direction: column; background: linear-gradient(180deg, #232d18, #141a0e); border: 2px solid #55663f; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.65); overflow: hidden; }
+      #verHead { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 18px; border-bottom: 1px solid #43512f; }
+      #verHeadTxt { flex: 1; min-width: 0; text-align: left; }
+      #verTitle { font-size: 20px; font-weight: 900; letter-spacing: 2px; color: #ffe9a8; }
+      #verVer { font-size: 12px; font-weight: 700; color: #8fd06a; letter-spacing: 1px; margin-top: 2px; }
+      #verClose { flex: none; width: 46px; height: 46px; font-size: 22px; font-weight: 900; line-height: 1; border-radius: 10px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
+      #verBody { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 18px 18px; text-align: left; }
+      .verGroup { margin-top: 14px; }
+      .verGroup h3 { font-size: 15.5px; font-weight: 900; color: #f5f2df; margin: 0 0 6px; letter-spacing: .5px; }
+      .verGroup h3 .verDate { color: #8fd06a; font-size: 13px; font-weight: 800; margin-right: 8px; letter-spacing: 1px; }
+      .verGroup ul { margin: 0; padding-left: 20px; }
+      .verGroup li { color: #dfe6cf; font-size: 14px; line-height: 1.65; margin: 2px 0; }
       /* ---------- ID save box (start screen) ---------- */
       #idBox { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
       #idLabel, #pwLabel { display: block; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
@@ -515,6 +532,14 @@
       </div>
       <button id="startBtn"></button><br />
       <button id="startLang">English / 中文</button>
+    </div></div>
+
+    <div id="verModal" role="dialog" aria-modal="true"><div id="verCard">
+      <div id="verHead">
+        <div id="verHeadTxt"><div id="verTitle"></div><div id="verVer"></div></div>
+        <button id="verClose" aria-label="Close">✕</button>
+      </div>
+      <div id="verBody"></div>
     </div></div>
 
 <script>
@@ -7440,6 +7465,97 @@ document.getElementById('chatSend').onclick = function(){ mpSendChat(); };
 document.getElementById('chatInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') mpSendChat(); if (e.key === 'Escape'){ mpSetChatOpen(false); this.blur(); } e.stopPropagation(); });
 document.getElementById('chatInput').addEventListener('keyup', function(e){ e.stopPropagation(); });
 
+/* ---------------- Version update announcement ----------------
+   Release ritual: bump GAME_VERSION and append ONE new entry to
+   CHANGELOG (newest LAST). The modal pops on the start screen when
+   the version stored in localStorage ('sl_seen_ver') differs from
+   GAME_VERSION; tapping the ✕ stores the current version, so it
+   stays hidden until the next release. Display rule: if the newest
+   entry carries fullHistory:true, every entry is shown; otherwise
+   only entries newer than the stored version (a brand-new player
+   sees just the newest entry). Start screen only — it is never
+   triggered from inside the game. */
+var GAME_VERSION = '20261208.1';
+var CHANGELOG = [
+  { v:'20261208.1', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
+      {zh:'车辆爆炸效果：火焰、火花、爆炸声', en:'Car explosions with fire, sparks and sound'},
+      {zh:'血液飞溅，每次击打都有惨叫', en:'Blood spray, every hit screams'},
+      {zh:'人物体积碰撞，不能再穿过 NPC', en:'Solid body collision, no more walking through NPCs'},
+      {zh:'打死敌人掉落武器和弹药，街头 NPC 随机持武器', en:'Enemies drop weapons and ammo; street NPCs carry random weapons'},
+      {zh:'每个帮派不同颜色的衣服', en:'Each gang has its own outfit colors'},
+      {zh:'武器模型、走路动作、近战挥舞', en:'Weapon models, walking animation, melee swings'}
+    ]},
+    { title:{zh:'坦克与通缉', en:'Tank & Wanted'}, items:[
+      {zh:'坦克可以开炮', en:'Tank can fire its cannon'},
+      {zh:'通缉分 5 级，5 星出动警用坦克和直升机', en:'5 wanted tiers; at 5 stars police send a tank and a helicopter'},
+      {zh:'机场有 3 种飞机，午夜会提示新的一天', en:'3 plane types at airports, midnight toast for a new day'}
+    ]},
+    { title:{zh:'联机', en:'Multiplayer'}, items:[
+      {zh:'联机模式：房间 ID，密码 1979，4 个可选角色，联机聊天', en:'Multiplayer: room ID, password 1979, 4 characters, in-game chat'},
+      {zh:'帮派火拼：召集按钮，抢地盘，新增 3 个帮派', en:'Gang wars: summon button, capture turf, 3 new gangs'},
+      {zh:'合作任务：可以帮队友打任务', en:'Co-op missions: help teammates on their missions'},
+      {zh:'电脑自动横屏，键盘操作', en:'Desktop auto-landscape with keyboard controls'},
+      {zh:'云存档：ID+密码跨设备同步', en:'Cloud saves: ID + password sync across devices'},
+      {zh:'游客模式（不用 ID 也能玩）', en:'Guest mode (play without an ID)'}
+    ]},
+    { title:{zh:'召唤成长', en:'Crew Growth'}, items:[
+      {zh:'召集人数随任务推进从 6 人成长到最多 50 人', en:'Crew size grows from 6 to 50 as you complete missions'}
+    ]},
+    { title:{zh:'帮派规则（本次更新）', en:'Gang Rules (This Update)'}, items:[
+      {zh:'接任务后帮派成员马上解散', en:'Crew disbands as soon as you accept a mission'},
+      {zh:'自己人打不伤（帮派成员和联机队友）', en:'No friendly fire on your crew and co-op teammates'},
+      {zh:'地盘每 2–3 天会被反扑，全部抢完永久停刷', en:'Turf gets counterattacked every 2–3 days; capturing all turf stops raids forever'},
+      {zh:'重要设定第一次触发时提示一次，之后不再提示', en:'New mechanics show a one-time hint on first trigger'},
+      {zh:'开始界面只保留按键操作说明', en:'Start screen now shows controls only'}
+    ]}
+  ]}
+];
+var verModalOpen = false;
+function verCmp(a, b){
+  var pa = String(a).split('.'), pb = String(b).split('.');
+  for (var i = 0; i < Math.max(pa.length, pb.length); i++){
+    var na = parseInt(pa[i], 10) || 0, nb = parseInt(pb[i], 10) || 0;
+    if (na !== nb) return na < nb ? -1 : 1;
+  }
+  return 0;
+}
+function verSeenVersion(){
+  try { return localStorage.getItem('sl_seen_ver'); } catch(e){ return null; }
+}
+function verEntriesToShow(){
+  var latest = CHANGELOG[CHANGELOG.length - 1];
+  if (latest.fullHistory) return CHANGELOG.slice();
+  var seen = verSeenVersion();
+  if (!seen) return [latest];
+  return CHANGELOG.filter(function(en){ return verCmp(en.v, seen) > 0; });
+}
+function renderVerModal(){
+  if (!verModalOpen) return;
+  document.getElementById('verTitle').textContent = lang==='zh' ? '更新公告' : "WHAT'S NEW";
+  document.getElementById('verVer').textContent = 'v' + GAME_VERSION;
+  var html = '';
+  verEntriesToShow().forEach(function(en){
+    en.groups.forEach(function(g){
+      html += '<div class="verGroup"><h3><span class="verDate">' + en.date + '</span>' + (lang==='zh' ? g.title.zh : g.title.en) + '</h3><ul>';
+      g.items.forEach(function(it){ html += '<li>' + (lang==='zh' ? it.zh : it.en) + '</li>'; });
+      html += '</ul></div>';
+    });
+  });
+  document.getElementById('verBody').innerHTML = html;
+}
+function maybeShowVerModal(){
+  if (verSeenVersion() === GAME_VERSION) return;
+  verModalOpen = true;
+  document.getElementById('verModal').classList.add('open');
+  renderVerModal();
+}
+document.getElementById('verClose').onclick = function(){
+  verModalOpen = false;
+  document.getElementById('verModal').classList.remove('open');
+  try { localStorage.setItem('sl_seen_ver', GAME_VERSION); } catch(e){}
+};
+
 /* ---------------- Language / UI wiring ---------------- */
 function applyLang(){
   document.documentElement.lang = lang==='zh' ? 'zh' : 'en';
@@ -7455,6 +7571,7 @@ function applyLang(){
   document.getElementById('stTitleSub').textContent = 'EVERY MAN HAS A PRICE. EVERY KING HAS A PAST.';
   document.getElementById('stIntro').textContent = T('intro');
   document.getElementById('stControls').innerHTML = T('controls');
+  renderVerModal();   /* update-notes modal follows the language while open */
   /* PC keyboard panel: only visible under body.desktop (CSS), but
      filled in both languages like every other start-screen text. */
   document.getElementById('kbTitle').textContent = T('pcTitle');
@@ -7490,6 +7607,7 @@ document.getElementById('muteBtn').onclick = function(){
 };
 document.getElementById('startBtn').onclick = function(){ if (typeof mpGate==='function') mpGate(false); else startNewGame(); };
 applyLang();
+maybeShowVerModal();   /* version update announcement: once per release, start screen only */
 /* prefill the last used ID so CONTINUE is one tap away */
 try {
   var lastId = localStorage.getItem('sa2d_lastId');
