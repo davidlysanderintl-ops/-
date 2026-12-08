@@ -206,6 +206,55 @@
       .idRow button.ghost { background: #232a1b; color: #dfe6cf; border-color: #43512f; }
       .idRow button:disabled { opacity: .45; cursor: default; }
       #codeArea { width: 100%; margin-top: 10px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; padding: 8px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #cfd6c4; resize: vertical; user-select: text; -webkit-user-select: text; }
+      /* ---------- Multiplayer (start screen) ---------- */
+      #mpBox { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+      #mpModeRow { display: flex; gap: 8px; }
+      .mpModeBtn { flex: 1; min-height: 48px; font-size: 16px; font-weight: 800; border-radius: 9px; border: 2px solid #43512f; background: #232a1b; color: #dfe6cf; cursor: pointer; padding: 6px 8px; }
+      .mpModeBtn.sel { background: linear-gradient(#ffe066, #f5b921); color: #1c2416; border-color: #7a5200; }
+      #mpPanel { margin-top: 12px; }
+      #mpPwRow { display: none; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: stretch; }
+      #mpPwInput { flex: 1; min-width: 130px; min-height: 48px; font-size: 18px; font-weight: 700; letter-spacing: 3px; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
+      #mpPwInput:focus { border-color: #ffd83d; }
+      #mpPwBtn { min-height: 48px; padding: 6px 20px; font-size: 15px; font-weight: 800; border-radius: 9px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
+      #mpPwHint { flex-basis: 100%; font-size: 13px; line-height: 1.5; color: #aeb89c; min-height: 18px; }
+      #mpPwHint.warn { color: #ffb3ab; }
+      #mpCharLabel { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
+      #mpChars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .mpChar { background: #232a1b; border: 2px solid #43512f; border-radius: 10px; padding: 10px; color: #f2f2e9; cursor: pointer; text-align: left; min-height: 64px; }
+      .mpChar.sel { border-color: #ffd83d; background: #33351d; }
+      .mpChar.taken { opacity: .42; cursor: default; }
+      .mpChar .mcTop { display: flex; align-items: center; gap: 8px; }
+      .mpChar .mcFace { width: 30px; height: 30px; border-radius: 50%; flex: none; border: 2px solid rgba(0,0,0,.5); }
+      .mpChar .mcName { font-weight: 900; font-size: 15px; flex: 1; }
+      .mpChar .mcTag { display: block; font-size: 12px; color: #aeb89c; margin-top: 5px; line-height: 1.4; }
+      #mpNameInput { width: 100%; min-height: 46px; margin-top: 10px; font-size: 16px; font-weight: 700; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
+      #mpNameInput:focus { border-color: #ffd83d; }
+      #mpNameInput:disabled { opacity: .55; }
+      .mpRoomRow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .mpRoomRow button { flex: 1; min-width: 110px; min-height: 48px; font-size: 15px; font-weight: 800; border-radius: 9px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; padding: 6px 8px; }
+      .mpRoomRow button.ghost { background: #232a1b; color: #dfe6cf; border-color: #43512f; }
+      .mpRoomRow button:disabled { opacity: .45; cursor: default; }
+      #mpRoomInput { flex: 1.2; min-width: 120px; min-height: 48px; font-size: 18px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
+      #mpRoomInput:focus { border-color: #ffd83d; }
+      #mpCodeRow { display: none; align-items: center; gap: 8px; margin-top: 12px; background: rgba(255,216,61,.1); border: 1px dashed rgba(255,216,61,.55); border-radius: 10px; padding: 10px 12px; }
+      #mpCodeTxt { flex: 1; font-size: 26px; font-weight: 900; letter-spacing: 5px; color: #ffd83d; text-align: center; user-select: text; -webkit-user-select: text; }
+      #mpCopyBtn { min-height: 44px; padding: 6px 14px; font-size: 14px; font-weight: 800; border-radius: 8px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
+      #mpStatus { font-size: 13px; line-height: 1.5; color: #aeb89c; margin-top: 10px; min-height: 20px; }
+      #mpStatus.warn { color: #ffb3ab; }
+      #mpStatus.ok { color: #8fd06a; }
+      /* ---------- Multiplayer chat (in-game, online only) ---------- */
+      #chatBtn { position: fixed; left: 14px; bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), 0px)); z-index: 9; width: 54px; height: 54px; border-radius: 50%; border: 2px solid rgba(0,0,0,.55); background: rgba(38,90,160,.85); color: #fff; font-size: 23px; cursor: pointer; display: none; align-items: center; justify-content: center; pointer-events: auto; }
+      #chatBtn:active { filter: brightness(1.35); }
+      #chatBadge { position: absolute; top: -5px; right: -5px; min-width: 21px; height: 21px; border-radius: 11px; background: #e5484d; color: #fff; font-size: 12px; font-weight: 900; line-height: 21px; text-align: center; padding: 0 5px; display: none; }
+      #chatPanel { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), 0px)); width: min(94vw, 540px); z-index: 26; background: rgba(8,10,7,.94); border: 2px solid #55663f; border-radius: 12px; padding: 10px; display: none; }
+      #chatLog { max-height: 168px; overflow-y: auto; font-size: 14px; line-height: 1.5; color: #e8ecd9; padding: 2px 4px 8px; user-select: text; -webkit-user-select: text; }
+      #chatLog .cn { font-weight: 900; color: #8fd06a; }
+      #chatLog .cs { color: #9aa48c; font-style: italic; }
+      #chatRow { display: flex; gap: 7px; }
+      #chatInput { flex: 1; min-width: 0; min-height: 46px; font-size: 16px; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
+      #chatInput:focus { border-color: #ffd83d; }
+      #chatSend { min-height: 46px; padding: 6px 16px; font-size: 15px; font-weight: 800; border-radius: 8px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
+      #chatClose { min-height: 46px; width: 46px; font-size: 16px; font-weight: 900; border-radius: 8px; border: 2px solid #43512f; background: #232a1b; color: #dfe6cf; cursor: pointer; }
       #endScr { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(10,0,0,.72); }
       #endCard { text-align: center; }
       #endTitle { font-size: clamp(44px, 12vw, 84px); font-weight: 900; letter-spacing: 8px; color: #c0272d; text-shadow: 0 4px 0 #000; margin: 0; }
@@ -246,6 +295,7 @@
         #startCard { display: flex; flex-direction: column; }
         #startCard > br { display: none; }
         #idBox { order: 1; }
+        #mpBox { order: 1; }
         #startBtn { order: 2; align-self: center; }
         #startLang { order: 3; align-self: center; }
         #stIntro { order: 4; }
@@ -295,6 +345,15 @@
       <button class="actBtn" id="btnCannon">开炮<small>CANNON</small></button>
     </div>
     <button id="interactBtn"></button>
+    <button id="chatBtn" aria-label="Chat">💬<span id="chatBadge"></span></button>
+    <div id="chatPanel">
+      <div id="chatLog"></div>
+      <div id="chatRow">
+        <input id="chatInput" type="text" maxlength="200" autocomplete="off" />
+        <button id="chatSend"></button>
+        <button id="chatClose" aria-label="Close">✕</button>
+      </div>
+    </div>
 
     <div id="dlg"><div id="dlgTop"><div id="dlgPortrait"></div><div id="dlgMain"><div id="dlgName"></div><div id="dlgText"></div></div></div><div id="dlgChoices"></div><div id="dlgHint"></div></div>
 
@@ -353,6 +412,31 @@
           <button id="importBtn" class="ghost"></button>
         </div>
         <textarea id="codeArea" rows="3" style="display:none"></textarea>
+      </div>
+      <div id="mpBox">
+        <div id="mpModeRow">
+          <button class="mpModeBtn sel" id="mpModeSingle"></button>
+          <button class="mpModeBtn" id="mpModeOnline"></button>
+        </div>
+        <div id="mpPwRow" style="display:none">
+          <input id="mpPwInput" type="password" inputmode="numeric" maxlength="12" autocomplete="off" />
+          <button id="mpPwBtn"></button>
+          <div id="mpPwHint"></div>
+        </div>
+        <div id="mpPanel" style="display:none">
+          <div id="mpCharLabel"></div>
+          <div id="mpChars"></div>
+          <input id="mpNameInput" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <div class="mpRoomRow">
+            <button id="mpCreateBtn"></button>
+          </div>
+          <div class="mpRoomRow">
+            <input id="mpRoomInput" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button id="mpJoinBtn" class="ghost"></button>
+          </div>
+          <div id="mpCodeRow"><span id="mpCodeTxt"></span><button id="mpCopyBtn"></button></div>
+          <div id="mpStatus"></div>
+        </div>
       </div>
       <button id="startBtn"></button><br />
       <button id="startLang">English / 中文</button>
@@ -2244,11 +2328,12 @@ function renderDlg(){
   stopType();
   var L = dlgLines[dlgIdx];
   if (!L){ closeDlg(); return; }
-  var chip = speakerChip(L.who);
+  var whoShown = (typeof mpDisplayWho==='function') ? mpDisplayWho(L.who) : L.who;
+  var chip = speakerChip(whoShown);
   var p = document.getElementById('dlgPortrait');
   p.textContent = chip.i; p.style.background = chip.c;
-  document.getElementById('dlgName').textContent = L.who;
-  dlgFull = TL(L); dlgShown = 0; dlgChoosing = false;
+  document.getElementById('dlgName').textContent = whoShown;
+  dlgFull = (typeof mpRenameText==='function') ? mpRenameText(TL(L)) : TL(L); dlgShown = 0; dlgChoosing = false;
   document.getElementById('dlgChoices').innerHTML = '';
   document.getElementById('dlgText').textContent = '';
   document.getElementById('dlgHint').textContent = '';
@@ -2273,7 +2358,7 @@ function showChoices(L){
     var b = document.createElement('button');
     b.className = 'dlgChoice';
     b.type = 'button';
-    b.textContent = (i+1) + '. ' + TL(c);
+    b.textContent = (i+1) + '. ' + ((typeof mpRenameText==='function') ? mpRenameText(TL(c)) : TL(c));
     /* The button must handle the tap ITSELF: the #dlg container's
        touchstart handler calls preventDefault(), which on iOS kills
        the click event a child button would otherwise receive — that
@@ -4872,7 +4957,7 @@ function render(){
     var pFrac = player.hp/player.maxHp;
     hpBar(player.x, player.y-30, 52, pFrac, hpColor(pFrac, '#7dd069'));
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('David Lysander · ' + Math.ceil(player.hp), player.x, player.y-34);
+    ctx.fillText(((typeof mpMyName==='function') ? mpMyName() : 'David Lysander') + ' · ' + Math.ceil(player.hp), player.x, player.y-34);
     if (player.reloadT>0){ ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(T('reloading'), player.x, player.y-44); }
   }
   if (player.inCar && !player.dead){
@@ -4880,8 +4965,10 @@ function render(){
     var cFrac = player.hp/player.maxHp;
     hpBar(player.x, player.y-40, 52, cFrac, hpColor(cFrac, '#7dd069'));
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('David Lysander · ' + Math.ceil(player.hp), player.x, player.y-44);
+    ctx.fillText(((typeof mpMyName==='function') ? mpMyName() : 'David Lysander') + ' · ' + Math.ceil(player.hp), player.x, player.y-44);
   }
+  /* remote players (multiplayer only — a no-op in single player) */
+  if (typeof drawRemotePlayers==='function') drawRemotePlayers();
   /* bullets (tracers) */
   bullets.forEach(function(b){
     ctx.strokeStyle = 'rgba(255,220,110,0.9)'; ctx.lineWidth = 2;
@@ -5076,6 +5163,15 @@ function drawMinimap(){
     }
     if (Math.floor(perfNow/350)%2===0){ mm.fillStyle = '#ff3c5a'; mm.beginPath(); mm.arc(Math.max(7, Math.min(229, MX(waypoint.x))), Math.max(7, Math.min(229, MY(waypoint.y))), 5.5, 0, 6.29); mm.fill();
       mm.fillStyle = '#fff'; mm.beginPath(); mm.arc(Math.max(7, Math.min(229, MX(waypoint.x))), Math.max(7, Math.min(229, MY(waypoint.y))), 2, 0, 6.29); mm.fill(); }
+  }
+  /* remote players on the radar (multiplayer only) */
+  if (typeof mpPeers!=='undefined' && mpPeers){
+    for (var mpk in mpPeers){ var mpp = mpPeers[mpk];
+      if (!mpp || typeof mpp.x!=='number') continue;
+      var mpx = Math.max(5, Math.min(231, MX(mpp.x))), mpy = Math.max(5, Math.min(231, MY(mpp.y)));
+      mm.beginPath(); mm.arc(mpx, mpy, 4.5, 0, 6.29); mm.fillStyle = '#ffd83d'; mm.fill();
+      mm.lineWidth = 1.5; mm.strokeStyle = 'rgba(0,0,0,0.7)'; mm.stroke();
+    }
   }
   /* player arrow at center */
   mm.save(); mm.translate(118, 118); mm.rotate(player.a);
@@ -5679,6 +5775,7 @@ function loop(ts){
   for (var rci=cars.length-1; rci>=0; rci--){ var rc3 = cars[rci];
     if (rc3.dead && rc3!==player.inCar) cars.splice(rci, 1); }
   if (player.inCar && player.inCar.dead) player.inCar = null;
+  if (typeof mpTick==='function') mpTick(dt);
   updateHUD();
 }
 requestAnimationFrame(loop);
@@ -5760,6 +5857,7 @@ function idWarn(msg){
   h.className = 'warn'; h.textContent = msg;
 }
 function refreshStartUI(){
+  if (typeof mpRefreshUI === 'function') mpRefreshUI();
   var id = sidInput();
   var sv = readSave(id);
   var hint = document.getElementById('idHint');
@@ -5835,7 +5933,7 @@ function decodeSaveCode(s){
   return d;
 }
 document.getElementById('idInput').addEventListener('input', function(){ pendingOverwrite = false; refreshStartUI(); });
-document.getElementById('continueBtn').onclick = function(){ continueGame(); };
+document.getElementById('continueBtn').onclick = function(){ if (typeof mpGate==='function') mpGate(true); else continueGame(); };
 document.getElementById('exportBtn').onclick = function(){
   var id = sidInput();
   var sv = readSave(id);
@@ -5889,6 +5987,429 @@ document.addEventListener('visibilitychange', function(){
   }
 });
 
+/* ---------------- Multiplayer (relay) ----------------
+   Same game, second mode. Single player never touches any of
+   this: no socket is opened unless the player picks ONLINE on
+   the start screen, unlocks it with the password, and creates or
+   joins a room. The relay only forwards JSON between the (max 4)
+   clients in a room — position/state sync and chat. Missions,
+   money and saves stay per-player, exactly like single player.
+   The wire name encodes the character slot as "slot:Name" so the
+   joined/peer-joined rosters reveal which characters are taken
+   (the server forwards names verbatim). */
+var MP_URL = 'wss://street-ledger-relay-hx7nbckq-davidlysander.cloady.io';
+var MP_PASSWORD = '1979';
+var MP_CHARS = [
+  { shirt:'#e8e4da', skin:'#f0c8a0', hair:'#d9b45c', style:'tank',   car:'#b03a2e', defName:null },
+  { shirt:'#2e5fb0', skin:'#c89878', hair:'#191410', style:'jacket', car:'#2e5fb0', defName:{en:'Marco', zh:'马可'} },
+  { shirt:'#2e8c5a', skin:'#8a5a34', hair:'#0d0d0d', style:'denim',  car:'#2e8c5a', defName:{en:'Kenji', zh:'健二'} },
+  { shirt:'#c24d7e', skin:'#f0c8a0', hair:'#3a2418', style:'gf',     car:'#c24d7e', defName:{en:'Luna', zh:'露娜'} }
+];
+var mpMode = 'single';            /* 'single' | 'online' — start-screen selection */
+var mpUnlocked = false;
+try { mpUnlocked = localStorage.getItem('sl_mp_unlocked') === '1'; } catch(e){}
+var mpCharSel = 0;                /* character card selected on the start screen */
+var mpWs = null, mpMyId = null, mpRoom = null, mpName = null, mpChar = 0;
+var mpReady = false;              /* joined a room, waiting on the start screen */
+var mpActive = false;             /* in-game with multiplayer live */
+var mpWant = false;               /* we want the socket open (drives reconnect) */
+var mpIntentionalClose = false;
+var mpReconnectTimer = null;
+var mpPeers = {};                 /* id -> remote player render state */
+var mpTaken = {};                 /* char slot -> display name (from rosters) */
+var mpSendT = 0, mpUnread = 0, mpChatOpen = false;
+function mpCharDefName(i){ return i===0 ? 'David Lysander' : TL(MP_CHARS[i].defName); }
+function mpMyName(){ return (mpActive && mpName) ? mpName : 'David Lysander'; }
+function mpParseWireName(raw){
+  var m = /^([0-3]):([\s\S]*)$/.exec(raw || '');
+  if (m) return { c: parseInt(m[1], 10), name: m[2] || '' };
+  return { c: -1, name: raw || '' };
+}
+function mpRenameText(s){
+  if (!mpActive || !mpName || mpName === 'David Lysander' || !s) return s;
+  var first = mpName.split(' ')[0] || mpName;
+  return s.split('David Lysander').join(mpName).split('David').join(first);
+}
+function mpDisplayWho(who){
+  if (mpActive && mpName && who === 'David Lysander') return mpName;
+  return who;
+}
+function mpSetStatus(msg, cls){
+  var el = document.getElementById('mpStatus');
+  if (!el) return;
+  el.className = cls || ''; el.textContent = msg || '';
+}
+function mpSelectedName(){
+  if (mpCharSel === 0) return 'David Lysander';
+  var v = document.getElementById('mpNameInput').value.trim();
+  return v || mpCharDefName(mpCharSel);
+}
+function mpRefreshChars(){
+  var box = document.getElementById('mpChars');
+  if (!box) return;
+  box.innerHTML = '';
+  MP_CHARS.forEach(function(ch, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mpChar' + (i === mpCharSel ? ' sel' : '') + (mpTaken[i] ? ' taken' : '');
+    var nm = i === 0 ? 'David Lysander' : mpCharDefName(i);
+    var tag = i === 0
+      ? TL({en:'The host — fixed character', zh:'房主 · 固定角色'})
+      : (i === 3 ? TL({en:'Female · custom name below', zh:'女性 · 名字可在下方自定义'}) : TL({en:'Male · custom name below', zh:'男性 · 名字可在下方自定义'}));
+    if (mpTaken[i]) tag = TL({en:'Taken by ', zh:'已被占用：'}) + mpTaken[i];
+    b.innerHTML = '<span class="mcTop"><span class="mcFace"></span><span class="mcName"></span></span><span class="mcTag"></span>';
+    b.querySelector('.mcFace').style.background = 'linear-gradient(180deg, ' + ch.hair + ' 0 42%, ' + ch.skin + ' 42% 100%)';
+    b.querySelector('.mcName').textContent = nm;
+    b.querySelector('.mcTag').textContent = tag;
+    b.onclick = function(){
+      if (mpTaken[i]){ mpSetStatus(TL({en:'That character is already taken in this room.', zh:'这个角色在这个房间里已经被选走了。'}), 'warn'); return; }
+      mpCharSel = i; mpRefreshChars(); mpSyncNameInput();
+    };
+    box.appendChild(b);
+  });
+  mpSyncNameInput();
+}
+function mpSyncNameInput(){
+  var inp = document.getElementById('mpNameInput');
+  if (!inp) return;
+  if (mpCharSel === 0){ inp.value = ''; inp.disabled = true; inp.placeholder = 'David Lysander'; }
+  else { inp.disabled = false; inp.placeholder = TL({en:'Name (default: ', zh:'名字（默认：'}) + mpCharDefName(mpCharSel) + ')'; }
+}
+function mpRefreshUI(){
+  var on = mpMode === 'online';
+  document.getElementById('mpModeSingle').textContent = TL({en:'🎮 SINGLE PLAYER', zh:'🎮 单机'});
+  document.getElementById('mpModeOnline').textContent = TL({en:'🌐 ONLINE', zh:'🌐 联机'});
+  document.getElementById('mpModeSingle').className = 'mpModeBtn' + (!on ? ' sel' : '');
+  document.getElementById('mpModeOnline').className = 'mpModeBtn' + (on ? ' sel' : '');
+  document.getElementById('mpPwRow').style.display = (!on && mpPwPrompt) ? 'flex' : 'none';
+  document.getElementById('mpPwBtn').textContent = TL({en:'Unlock', zh:'解锁'});
+  document.getElementById('mpPwInput').placeholder = TL({en:'Multiplayer password', zh:'联机密码'});
+  document.getElementById('mpPanel').style.display = on ? 'block' : 'none';
+  if (!on) return;
+  document.getElementById('mpCharLabel').textContent = TL({en:'👤 CHARACTER — the host is always David Lysander; guests pick one of the other three', zh:'👤 选择角色 —— 房主固定是 David Lysander，加入的人从另外三个里选'});
+  document.getElementById('mpCreateBtn').textContent = TL({en:'＋ CREATE ROOM', zh:'＋ 创建房间'});
+  document.getElementById('mpJoinBtn').textContent = TL({en:'JOIN ▸', zh:'加入 ▸'});
+  document.getElementById('mpRoomInput').placeholder = TL({en:'ROOM CODE', zh:'房间号'});
+  document.getElementById('mpCopyBtn').textContent = TL({en:'Copy', zh:'复制'});
+  document.getElementById('chatSend').textContent = TL({en:'Send', zh:'发送'});
+  document.getElementById('chatInput').placeholder = TL({en:'Type a message…', zh:'输入消息…'});
+  mpRefreshChars();
+}
+var mpPwPrompt = false;
+function mpSetMode(m){
+  if (m === 'online' && !mpUnlocked){
+    /* Password gate: the game link is public, so online play is
+       locked. One correct entry is remembered on this device. */
+    mpPwPrompt = true;
+    mpRefreshUI();
+    var inp = document.getElementById('mpPwInput');
+    inp.value = ''; inp.focus();
+    return;
+  }
+  mpPwPrompt = false;
+  mpMode = m;
+  mpRefreshUI();
+  if (m === 'online' && !mpWs && !mpReady)
+    mpSetStatus(TL({en:'Create a room to get a code for your friends, or enter a code to join theirs.', zh:'创建房间拿到房间号发给朋友，或输入朋友的房间号加入。'}), '');
+}
+function mpTryUnlock(){
+  var v = document.getElementById('mpPwInput').value.trim();
+  if (v === MP_PASSWORD){
+    mpUnlocked = true;
+    try { localStorage.setItem('sl_mp_unlocked', '1'); } catch(e){}
+    mpPwPrompt = false;
+    mpMode = 'online';
+    mpRefreshUI();
+    mpSetStatus(TL({en:'Online unlocked on this device.', zh:'联机已解锁，这台设备下次不用再输密码。'}), 'ok');
+  } else {
+    var h = document.getElementById('mpPwHint');
+    h.className = 'warn';
+    h.textContent = TL({en:'Wrong password — online stays locked.', zh:'密码错误——联机没有解锁。'});
+  }
+}
+function mpGenRoom(){
+  var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+  for (var i = 0; i < 6; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+  return s;
+}
+function mpWireName(){ return mpChar + ':' + mpName; }
+function mpConnect(room, isCreate){
+  mpRoom = room; mpWant = true; mpIntentionalClose = false;
+  mpSetStatus(TL({en:'Connecting…', zh:'正在连接服务器…'}), '');
+  try { mpWs = new WebSocket(MP_URL); } catch(e){ mpSetStatus(TL({en:'Could not open the connection.', zh:'连接打不开。'}), 'warn'); return; }
+  mpWs.onopen = function(){
+    mpWs.send(JSON.stringify({ type:'join', room: mpRoom, name: mpWireName() }));
+  };
+  mpWs.onmessage = function(ev){
+    var m = null;
+    try { m = JSON.parse(ev.data); } catch(e){ return; }
+    if (!m || !m.type) return;
+    if (m.type === 'joined') mpOnJoined(m, isCreate);
+    else if (m.type === 'peer-joined') mpOnPeerJoined(m);
+    else if (m.type === 'peer-left') mpOnPeerLeft(m);
+    else if (m.type === 'state') mpOnState(m);
+    else if (m.type === 'chat') mpOnChat(m);
+    else if (m.type === 'error') mpOnError(m);
+  };
+  mpWs.onclose = function(){
+    mpWs = null;
+    if (mpIntentionalClose || !mpWant) return;
+    /* dropped — reconnect to the same room with the same identity */
+    if (mpActive) toast(TL({en:'📡 Connection lost — reconnecting…', zh:'📡 连接断了——正在重连…'}), '#ffb3ab');
+    mpSetStatus(TL({en:'Connection lost — reconnecting to room ', zh:'连接断了——正在重连房间 '}) + mpRoom + '…', 'warn');
+    if (mpReconnectTimer) clearTimeout(mpReconnectTimer);
+    mpReconnectTimer = setTimeout(function(){ if (mpWant) mpConnect(mpRoom, false); }, 2500);
+  };
+  mpWs.onerror = function(){ try { mpWs.close(); } catch(e){} };
+}
+function mpDisconnect(){
+  mpWant = false; mpIntentionalClose = true;
+  if (mpReconnectTimer){ clearTimeout(mpReconnectTimer); mpReconnectTimer = null; }
+  if (mpWs){ try { mpWs.close(); } catch(e){} mpWs = null; }
+  mpReady = false; mpActive = false; mpPeers = {}; mpTaken = {};
+}
+function mpOnJoined(m, isCreate){
+  mpMyId = m.id; mpRoom = m.room || mpRoom;
+  mpTaken = {}; mpPeers = {};
+  var conflict = false;
+  (m.players || []).forEach(function(p){
+    if (p.id === m.id) return;
+    var pw = mpParseWireName(p.name);
+    if (pw.c >= 0){ mpTaken[pw.c] = pw.name; if (pw.c === mpChar) conflict = true; }
+    mpPeers[p.id] = mpNewPeer(p.id, pw);
+  });
+  if (conflict){
+    mpDisconnect();
+    mpRefreshChars();
+    mpSetStatus(TL({en:'That character was just taken by someone else — pick another one.', zh:'这个角色刚被别人选走了——换一个角色再加入。'}), 'warn');
+    return;
+  }
+  mpReady = true;
+  mpRefreshChars();
+  var n = (m.players || []).length;
+  if (isCreate){
+    var row = document.getElementById('mpCodeRow');
+    row.style.display = 'flex';
+    document.getElementById('mpCodeTxt').textContent = mpRoom;
+    mpSetStatus(TL({en:'Room created — send the code to your friends, then tap NEW GAME or CONTINUE to play.', zh:'房间建好了——把房间号发给朋友，然后点「开始新游戏」或「继续游戏」进游戏。'}), 'ok');
+  } else {
+    mpSetStatus(TL({en:'Joined room ', zh:'已加入房间 '}) + mpRoom + TL({en:' · ', zh:' · '}) + n + TL({en:' player(s) inside. Tap NEW GAME or CONTINUE to play.', zh:' 人在房间里。点「开始新游戏」或「继续游戏」进游戏。'}), 'ok');
+  }
+  if (mpActive) toast(TL({en:'📡 Reconnected to room ', zh:'📡 已重连到房间 '}) + mpRoom, '#8fd06a');
+}
+function mpOnPeerJoined(m){
+  var pw = mpParseWireName(m.name);
+  if (pw.c >= 0) mpTaken[pw.c] = pw.name;
+  if (!mpPeers[m.id]) mpPeers[m.id] = mpNewPeer(m.id, pw);
+  else { mpPeers[m.id].name = pw.name; if (pw.c >= 0) mpPeers[m.id].c = pw.c; }
+  mpRefreshChars();
+  if (mpActive){
+    toast('👋 ' + pw.name + TL({en:' joined the room', zh:' 加入了房间'}), '#8fd06a');
+    mpChatSys('👋 ' + pw.name + TL({en:' joined', zh:' 加入了房间'}));
+  }
+}
+function mpOnPeerLeft(m){
+  var pw = mpParseWireName(m.name);
+  var nm = (mpPeers[m.id] && mpPeers[m.id].name) || pw.name || '?';
+  if (pw.c >= 0 && mpTaken[pw.c] === pw.name) delete mpTaken[pw.c];
+  delete mpPeers[m.id];
+  mpRefreshChars();
+  if (mpActive){
+    toast('👋 ' + nm + TL({en:' left the room', zh:' 离开了房间'}), '#aeb89c');
+    mpChatSys('👋 ' + nm + TL({en:' left', zh:' 离开了房间'}));
+  }
+}
+function mpOnError(m){
+  if (m.code === 'room-full'){
+    mpDisconnect();
+    mpSetStatus(TL({en:'That room is full (4 players max).', zh:'这个房间满了（最多 4 人）。'}), 'warn');
+    if (mpActive) toast(TL({en:'Room is full.', zh:'房间满了。'}), '#ffb3ab');
+  } else {
+    mpSetStatus(TL({en:'Server error: ', zh:'服务器错误：'}) + (m.code || ''), 'warn');
+  }
+}
+function mpNewPeer(id, pw){
+  return { id:id, name:pw.name || '?', c:(pw.c >= 0 ? pw.c : 1 + (String(id).charCodeAt(0) % 3)),
+           x:0, y:0, tx:0, ty:0, a:0, ta:0, hp:100, v:'', va:0, vc:'', z:0, w:0, seen:false };
+}
+function mpOnState(m){
+  var p = mpPeers[m.id];
+  if (!p){
+    p = mpNewPeer(m.id, { c:(typeof m.c === 'number' ? m.c : -1), name:m.n || '?' });
+    mpPeers[m.id] = p;
+  }
+  if (typeof m.n === 'string' && m.n) p.name = m.n;
+  if (typeof m.c === 'number') p.c = m.c;
+  if (typeof m.x === 'number') p.tx = m.x;
+  if (typeof m.y === 'number') p.ty = m.y;
+  if (typeof m.a === 'number') p.ta = m.a;
+  if (typeof m.hp === 'number') p.hp = m.hp;
+  p.v = m.v || ''; p.va = (typeof m.va === 'number') ? m.va : p.ta;
+  p.vc = m.vc || ''; if (typeof m.z === 'number') p.z = m.z;
+  if (!p.seen){ p.x = p.tx; p.y = p.ty; p.a = p.ta; p.seen = true; }
+}
+function mpTick(dt){
+  if (!mpActive) return;
+  /* smooth remote players toward their latest reported position */
+  for (var id in mpPeers){ var p = mpPeers[id];
+    if (!p.seen) continue;
+    var dx = p.tx - p.x, dy = p.ty - p.y;
+    var dist = Math.hypot(dx, dy);
+    if (dist > 900){ p.x = p.tx; p.y = p.ty; }        /* too far behind — snap, don't glide across the map */
+    else { var k = Math.min(1, dt * 11); p.x += dx * k; p.y += dy * k; }
+    var da = p.ta - p.a;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    p.a += da * Math.min(1, dt * 14);
+    if (dist > 2 && !p.v) p.w += Math.min(dist, 60) * 0.055;
+  }
+  /* broadcast my state ~14×/s */
+  mpSendT -= dt;
+  if (mpSendT <= 0){
+    mpSendT = 0.07;
+    if (mpWs && mpWs.readyState === 1 && player && !player.dead){
+      var sx = player.x, sy = player.y;
+      if (inInterior){ sx = inInterior.doorX; sy = inInterior.doorY + 30; }
+      var msg = { type:'state', x:Math.round(sx), y:Math.round(sy), a:Math.round(player.a * 100) / 100,
+                  hp:Math.ceil(player.hp), c:mpChar, n:mpName, v:'', z:0 };
+      if (player.inCar){
+        msg.v = player.inCar.vtype || 'sedan';
+        msg.va = Math.round(player.inCar.a * 100) / 100;
+        msg.vc = player.inCar.color || '';
+        msg.z = Math.round(player.inCar.z || 0);
+      }
+      try { mpWs.send(JSON.stringify(msg)); } catch(e){}
+    }
+  }
+}
+function drawRemotePlayers(){
+  if (!mpActive) return;
+  for (var id in mpPeers){ var p = mpPeers[id];
+    if (!p.seen) continue;
+    if (p.x < cam.x - 90 || p.x > cam.x + W + 90 || p.y < cam.y - 90 || p.y > cam.y + H + 90) continue;
+    var ch = MP_CHARS[p.c] || MP_CHARS[1];
+    if (p.v){
+      var vt = VTYPES[p.v] || VTYPES.sedan;
+      drawCarShape({ x:p.x, y:p.y, a:p.a, vtype:p.v, color:p.vc || ch.car, l:vt.l, w:vt.w, dead:false, hp:100, maxHp:100, z:p.z || 0, riderShirt:ch.shirt });
+      hpBar(p.x, p.y - 46, 52, Math.max(0, p.hp) / 100, hpColor(Math.max(0, p.hp) / 100, '#ffd83d'));
+      ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.name + ' · ' + Math.max(0, Math.ceil(p.hp)), p.x, p.y - 50);
+    } else {
+      drawPerson(p.x, p.y, p.a, ch.shirt, ch.skin, 1.05, false, p.w, ch.style, false, ch.hair);
+      hpBar(p.x, p.y - 30, 52, Math.max(0, p.hp) / 100, hpColor(Math.max(0, p.hp) / 100, '#ffd83d'));
+      ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.name + ' · ' + Math.max(0, Math.ceil(p.hp)), p.x, p.y - 34);
+    }
+  }
+}
+/* ---------------- Multiplayer chat (online only) ---------------- */
+function mpChatLine(html){
+  var log = document.getElementById('chatLog');
+  var d = document.createElement('div');
+  d.innerHTML = html;
+  log.appendChild(d);
+  while (log.children.length > 60) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+function mpChatSys(text){
+  var d = document.createElement('div');
+  var s = document.createElement('span'); s.className = 'cs'; s.textContent = text;
+  d.appendChild(s);
+  var log = document.getElementById('chatLog');
+  log.appendChild(d);
+  while (log.children.length > 60) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+function mpOnChat(m){
+  var pw = mpParseWireName(m.name || '');
+  var nm = (mpPeers[m.id] && mpPeers[m.id].name) || pw.name || m.name || '?';
+  var d = document.createElement('div');
+  var s = document.createElement('span'); s.className = 'cn'; s.textContent = nm + ': ';
+  d.appendChild(s);
+  d.appendChild(document.createTextNode(String(m.text || '').slice(0, 200)));
+  var log = document.getElementById('chatLog');
+  log.appendChild(d);
+  while (log.children.length > 60) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+  if (!mpChatOpen){
+    mpUnread++;
+    var b = document.getElementById('chatBadge');
+    b.style.display = 'block'; b.textContent = mpUnread > 9 ? '9+' : String(mpUnread);
+  }
+}
+function mpSendChat(){
+  var inp = document.getElementById('chatInput');
+  var t = inp.value.trim().slice(0, 200);
+  if (!t) return;
+  if (mpWs && mpWs.readyState === 1){
+    try { mpWs.send(JSON.stringify({ type:'chat', text:t })); } catch(e){}
+    inp.value = '';
+  }
+}
+function mpSetChatOpen(open){
+  mpChatOpen = open;
+  document.getElementById('chatPanel').style.display = open ? 'block' : 'none';
+  if (open){
+    mpUnread = 0;
+    document.getElementById('chatBadge').style.display = 'none';
+    var log = document.getElementById('chatLog');
+    log.scrollTop = log.scrollHeight;
+    setTimeout(function(){ try { document.getElementById('chatInput').focus(); } catch(e){} }, 60);
+  }
+}
+function mpGate(isContinue){
+  if (mpMode !== 'online'){ if (isContinue) continueGame(); else startNewGame(); return; }
+  if (!mpReady || !mpWs || mpWs.readyState !== 1){
+    mpSetStatus(TL({en:'Connect first: create a room or join one with a room code.', zh:'先连上房间：创建一个房间，或输入房间号加入。'}), 'warn');
+    var box = document.getElementById('mpBox');
+    if (box && box.scrollIntoView) box.scrollIntoView({ block:'center' });
+    return;
+  }
+  if (isContinue) continueGame(); else startNewGame();
+  if (gameOn && document.getElementById('startScr').style.display === 'none'){
+    mpActive = true;
+    document.getElementById('chatBtn').style.display = 'flex';
+    toast(TL({en:'🌐 Online · Room ', zh:'🌐 联机 · 房间 '}) + mpRoom + ' · ' + mpName, '#8fd06a');
+    mpChatSys(TL({en:'Room ', zh:'房间 '}) + mpRoom + TL({en:' — say hi!', zh:' ——打个招呼吧！'}));
+  }
+}
+document.getElementById('mpModeSingle').onclick = function(){ mpSetMode('single'); };
+document.getElementById('mpModeOnline').onclick = function(){ mpSetMode('online'); };
+document.getElementById('mpPwBtn').onclick = function(){ mpTryUnlock(); };
+document.getElementById('mpPwInput').addEventListener('keydown', function(e){ e.stopPropagation(); if (e.key === 'Enter') mpTryUnlock(); });
+document.getElementById('mpPwInput').addEventListener('keyup', function(e){ e.stopPropagation(); });
+document.getElementById('mpCreateBtn').onclick = function(){
+  initAudio();
+  if (mpWs || mpReady){ mpSetStatus(TL({en:'Already connected — room ', zh:'已经连上了——房间 '}) + (mpRoom || ''), 'ok'); return; }
+  mpChar = 0; mpCharSel = 0; mpName = 'David Lysander';
+  mpRefreshChars();
+  mpConnect(mpGenRoom(), true);
+};
+document.getElementById('mpJoinBtn').onclick = function(){
+  initAudio();
+  if (mpWs || mpReady){ mpSetStatus(TL({en:'Already connected — room ', zh:'已经连上了——房间 '}) + (mpRoom || ''), 'ok'); return; }
+  var code = document.getElementById('mpRoomInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code){ mpSetStatus(TL({en:'Enter a room code first.', zh:'先输入房间号。'}), 'warn'); return; }
+  if (mpCharSel === 0){ mpSetStatus(TL({en:'David Lysander is the host\u2019s character — pick one of the other three to join.', zh:'David Lysander 是房主的角色——选另外三个角色之一再加入。'}), 'warn'); return; }
+  if (mpTaken[mpCharSel]){ mpSetStatus(TL({en:'That character is already taken in this room.', zh:'这个角色在这个房间里已经被选走了。'}), 'warn'); return; }
+  mpChar = mpCharSel; mpName = mpSelectedName();
+  mpConnect(code, false);
+};
+document.getElementById('mpCopyBtn').onclick = function(){
+  var code = mpRoom || '';
+  function done(){ mpSetStatus(TL({en:'Room code copied: ', zh:'房间号已复制：'}) + code, 'ok'); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done, function(){ mpSetStatus(TL({en:'Room code: ', zh:'房间号：'}) + code + TL({en:' — long-press the big code to copy it.', zh:' ——长按上面的大号房间号可以复制。'}), ''); });
+  } else {
+    mpSetStatus(TL({en:'Room code: ', zh:'房间号：'}) + code + TL({en:' — long-press the big code to copy it.', zh:' ——长按上面的大号房间号可以复制。'}), '');
+  }
+};
+document.getElementById('chatBtn').onclick = function(){ mpSetChatOpen(true); };
+document.getElementById('chatClose').onclick = function(){ mpSetChatOpen(false); };
+document.getElementById('chatSend').onclick = function(){ mpSendChat(); };
+document.getElementById('chatInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') mpSendChat(); e.stopPropagation(); });
+document.getElementById('chatInput').addEventListener('keyup', function(e){ e.stopPropagation(); });
+
 /* ---------------- Language / UI wiring ---------------- */
 function applyLang(){
   document.documentElement.lang = lang==='zh' ? 'zh' : 'en';
@@ -5933,7 +6454,7 @@ document.getElementById('muteBtn').onclick = function(){
   this.textContent = muted ? '🔇' : '🔊';
   if (masterGain) masterGain.gain.value = muted ? 0 : 0.55;
 };
-document.getElementById('startBtn').onclick = function(){ startNewGame(); };
+document.getElementById('startBtn').onclick = function(){ if (typeof mpGate==='function') mpGate(false); else startNewGame(); };
 applyLang();
 /* prefill the last used ID so CONTINUE is one tap away */
 try {
