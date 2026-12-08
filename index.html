@@ -124,21 +124,23 @@
       #btnGas { right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 84px; height: 124px; border-radius: 16px; background: linear-gradient(180deg, rgba(52,64,44,.92), rgba(24,32,18,.94)); border-color: rgba(125,208,105,.75); font-size: 21px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnGas small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 3px; color: #aeb89c; margin-top: 3px; }
       #btnGas.on { filter: brightness(1.5); background: linear-gradient(180deg, rgba(84,110,58,.95), rgba(38,54,24,.96)); }
-      /* BRAKE PEDAL (driving only): bottom of the LEFT-hand driving
-         column (David's layout) — cannon on top, exit in the middle,
-         brake at the bottom-left corner; the gas pedal stays alone
-         at the bottom right. Hold it to brake; once the car has
+      /* BRAKE PEDAL (driving only): bottom-left corner (original
+         layout); the gas pedal stays alone at the bottom right.
+         Hold it to brake; once the car has
          stopped, keep holding and it reverses — GTA mobile style. */
       #btnBrake { left: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 76px; height: 104px; border-radius: 16px; background: linear-gradient(180deg, rgba(76,46,40,.92), rgba(36,20,16,.94)); border-color: rgba(255,122,90,.8); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnBrake small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #d8aFA5; margin-top: 3px; }
       #btnBrake.on { filter: brightness(1.55); background: linear-gradient(180deg, rgba(122,58,44,.95), rgba(56,26,18,.96)); }
-      /* CANNON button (tank only): top of the LEFT-hand driving
-         column, above the EXIT button (David's layout). Hidden by
+      /* CANNON button (tank only): sits BESIDE the EXIT button on
+         the right-hand side (David's layout) — same bottom line as
+         EXIT (bottom:96px), immediately to EXIT's left with a 16px
+         gap, so the two sit side by side in one row. Not on the
+         left, not above EXIT. Hidden by
          default — body.tankdrive is set only while the player's
          vehicle is a tank, so it never appears in any other car,
          in a plane, or on foot. While the cannon is on cooldown it
          dims (.cool) until it's ready. */
-      #btnCannon { left: 18px; bottom: calc(230px + env(safe-area-inset-bottom)); width: 76px; height: 76px; background: rgba(122,54,16,.88); border-color: rgba(255,176,46,.9); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
+      #btnCannon { right: 196px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 76px; height: 76px; background: rgba(122,54,16,.88); border-color: rgba(255,176,46,.9); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnCannon small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #ffd9a8; margin-top: 2px; }
       body.tankdrive #btnCannon { display: block; }
       #btnCannon.cool { opacity: .45; }
@@ -164,7 +166,9 @@
       body.driving #btnGas { display: block; }
       body.driving #btnBrake { display: block; }
       body.driving #btnFire, body.driving #btnAct, body.driving #btnWeap, body.driving #sysBtns, body.driving #interactBtn, body.driving #btnCall { display: none !important; }
-      body.driving #btnEnter { width: 74px; height: 74px; font-size: 16px; left: 18px; right: auto; bottom: calc(142px + env(safe-area-inset-bottom)); }
+      /* EXIT keeps its original spot while driving too (right:118px,
+         bottom:96px, 62x62 from the base #btnEnter rule) — no
+         driving override moves it to the left any more. */
       /* Interact sits ABOVE the whole right-hand button cluster
          (highest top edge there is 188px from the bottom) and is
          width-capped, so a long label can never reach the FIRE /
@@ -7149,7 +7153,15 @@ function startNewGame(){
      instead of writing a save nobody could ever load back).
      Whatever is typed in the ID box is ignored here: playing under
      an ID goes through CONTINUE (loads that ID's save, or starts
-     fresh for a first-time ID) or NEW GAME (always fresh). */
+     fresh for a first-time ID) or NEW GAME (always fresh).
+     CLOUD SAFETY (David): guest entry NEVER touches any cloud
+     save — it has no ID and no password, so it performs no cloud
+     push, no wipe-pending marking and no cloud overwrite, and it
+     never deletes any ID's cloud save. It only removes the
+     guest's own local slot (the 'guest' save key) on this device.
+     The ONLY path that wipes a cloud save is the ID new-game
+     flow: the player typed that ID + password on the start
+     screen, tapped 🆕 NEW GAME and confirmed. */
   cloudId = null; cloudPwHash = null; cloudDead = false;
   try { localStorage.removeItem(saveKeyFor('guest')); } catch(e){}
   currentId = 'guest'; pendingOverwrite = false;
@@ -8135,15 +8147,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .10 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .11 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .10) in one consolidated announcement — the version bump
+   (.1 – .11) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.10';
+var GAME_VERSION = '20261208.11';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -8255,7 +8267,7 @@ var CHANGELOG = [
       {zh:'今天（12 月 8 日）的全部更新（.1–.9）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .9, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]},
-  { v:'20261208.10', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.10', date:'2026-12-08', groups:[
     { title:{zh:'开炮按钮', en:'Driving Buttons'}, items:[
       {zh:'驾驶按钮改到左侧一列：开炮（棕色）在最上、下车（绿色）在中间、刹车在左下角；油门还是右下角。开炮还是只在开坦克时出现，冷却 1.15 秒不变', en:'The driving buttons moved to a left-hand column: CANNON (brown) on top, EXIT (green) in the middle, BRAKE at the bottom-left corner — GAS stays at the bottom right. CANNON still appears only in a tank, with the same 1.15-second reload'}
     ]},
@@ -8282,6 +8294,16 @@ var CHANGELOG = [
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.10）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .10, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.11', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'驾驶按钮布局修正', en:'Driving Button Layout Fix'}, items:[
+      {zh:'驾驶按钮恢复原来的布局，不再左右分开：刹车回到左下角，油门回到右下角，下车回到右侧原来的位置（油门左上方）', en:'The driving buttons are back to the original layout, no longer split left and right: BRAKE back at the bottom-left corner, GAS back at the bottom-right corner, and EXIT back in its original spot on the right (above and to the left of GAS)'},
+      {zh:'只动开炮一个按钮：开炮（棕色）现在和下车并排在同一排，紧贴下车的左边，同一条底线，不在左边、也不在下车正上方。开炮还是只在开坦克时出现，冷却 1.15 秒不变', en:'Only the CANNON button moved: CANNON (brown) now sits side by side with EXIT in the same row, immediately to EXIT\u2019s left on the same bottom line — not on the left side of the screen and not above EXIT. CANNON still appears only in a tank, with the same 1.15-second reload'},
+      {zh:'游客模式不会删任何云端存档：游客没有 ID 和密码，进游戏只清本机上游客自己的本地存档，不碰任何 ID 的云存档。只有在开始界面输入自己的 ID 和密码、点「🆕 新游戏」并确认，才会清空那个 ID 的本地 + 云端旧存档', en:'Guest mode never deletes any cloud save: a guest has no ID and no password, so entering as a guest only clears the guest\u2019s own local save on this device and never touches any ID\u2019s cloud save. A cloud save is wiped only when you type your own ID and password on the start screen, tap 🆕 NEW GAME and confirm — that clears that ID\u2019s local + cloud save'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.11）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .11, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
