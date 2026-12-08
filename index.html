@@ -128,6 +128,12 @@
       #btnCannon small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #ffd9a8; margin-top: 2px; }
       body.tankdrive #btnCannon { display: block; }
       #btnCannon.cool { opacity: .45; }
+      /* CALL button (gang war): JS shows it only while the player
+         stands inside his own Eastside turf — it summons nearby
+         Lysander Family members to follow and fight. It sits on the
+         LEFT edge above the chat button, clear of the driving
+         cluster and the joystick's usual corner. */
+      #btnCall { left: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 66px; height: 66px; background: rgba(38,110,46,.88); border-color: rgba(125,208,105,.85); font-size: 14px; line-height: 1.2; display: none; }
       /* Navigation readout pill: target name + distance + bearing
          arrow, pinned under the title block whenever a waypoint is
          set (on foot or driving). Pointer-events none — display only. */
@@ -140,7 +146,7 @@
          not controls you can fat-finger mid-corner. */
       body.driving #btnGas { display: block; }
       body.driving #btnBrake { display: block; }
-      body.driving #btnFire, body.driving #btnAct, body.driving #btnWeap, body.driving #sysBtns, body.driving #interactBtn { display: none !important; }
+      body.driving #btnFire, body.driving #btnAct, body.driving #btnWeap, body.driving #sysBtns, body.driving #interactBtn, body.driving #btnCall { display: none !important; }
       body.driving #btnEnter { width: 74px; height: 74px; font-size: 16px; right: 112px; bottom: calc(142px + env(safe-area-inset-bottom)); }
       /* Interact sits ABOVE the whole right-hand button cluster
          (highest top edge there is 188px from the bottom) and is
@@ -343,6 +349,7 @@
       <button class="actBtn" id="btnGas">油门<small>GAS</small></button>
       <button class="actBtn" id="btnBrake">刹车<small>BRAKE</small></button>
       <button class="actBtn" id="btnCannon">开炮<small>CANNON</small></button>
+      <button class="actBtn" id="btnCall">📞 召集</button>
     </div>
     <button id="interactBtn"></button>
     <button id="chatBtn" aria-label="Chat">💬<span id="chatBadge"></span></button>
@@ -515,7 +522,7 @@ var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>🚗 Driving: once you\u2019re in a car every other button hides. Point the stick where you want the car to face — the nose turns straight to that direction, even spinning a full 360° on the spot, no wide loops and no dead zone: the lightest push already turns, and the harder you push the faster it turns. Two pedals sit bottom-right: hold GAS to go, hold BRAKE to brake — keep holding BRAKE once stopped to reverse. Only the EXIT button stays.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload · in a car: A/D steer, W gas, S brake / reverse<br>✈️ Both airstrips park three aircraft each — a little prop plane, the classic, and a fast jet. Hold the gas on the runway to take off, ease off to land. The desert tank crushes cars and fires its cannon — the CANNON button appears only while you drive it (Space on PC). At 5 stars the police send a tank AND a helicopter — shoot the chopper down if you can.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：上车后其他按钮全部隐藏。把摇杆推向你想让车头朝的方向，车头就直接转过去——停着也能原地转满 360°，不用绕圈；没有死角，轻推就有反应，推得越大转得越快。右下角两个踏板：按住「油门」前进，按住「刹车」刹车，停稳后继续按住「刹车」就倒车。只留一个「下车」按钮。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹 · 开车时 A/D 转向、W 油门、S 刹车/倒车<br>✈️ 两个机场各停三架飞机——小型螺旋桨飞机、经典款和速度快的喷气式飞机。在跑道上按住油门加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆，还能开炮——只有开坦克时才会出现「开炮」按钮（电脑按空格）。通缉到 5 星，警方会派坦克和直升机来追你——有本事就把直升机打下来。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。'},
+  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>🚗 Driving: once you\u2019re in a car every other button hides. Point the stick where you want the car to face — the nose turns straight to that direction, even spinning a full 360° on the spot, no wide loops and no dead zone: the lightest push already turns, and the harder you push the faster it turns. Two pedals sit bottom-right: hold GAS to go, hold BRAKE to brake — keep holding BRAKE once stopped to reverse. Only the EXIT button stays.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload · in a car: A/D steer, W gas, S brake / reverse<br>✈️ Both airstrips park three aircraft each — a little prop plane, the classic, and a fast jet. Hold the gas on the runway to take off, ease off to land. The desert tank crushes cars and fires its cannon — the CANNON button appears only while you drive it (Space on PC). At 5 stars the police send a tank AND a helicopter — shoot the chopper down if you can.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.<br>📞 Gang war: standing in your own Eastside turf, tap 📞 CALL (C on PC) to rally up to 6 nearby Lysander Family members — they follow you and fight whoever you fight. Take them into Moretti (purple), Harbor Sharks (blue), Red Valley Vipers (red) or Downtown Royals (orange) turf and clear every rival out to claim it: captured turf turns Lysander green on the map.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：上车后其他按钮全部隐藏。把摇杆推向你想让车头朝的方向，车头就直接转过去——停着也能原地转满 360°，不用绕圈；没有死角，轻推就有反应，推得越大转得越快。右下角两个踏板：按住「油门」前进，按住「刹车」刹车，停稳后继续按住「刹车」就倒车。只留一个「下车」按钮。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹 · 开车时 A/D 转向、W 油门、S 刹车/倒车<br>✈️ 两个机场各停三架飞机——小型螺旋桨飞机、经典款和速度快的喷气式飞机。在跑道上按住油门加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆，还能开炮——只有开坦克时才会出现「开炮」按钮（电脑按空格）。通缉到 5 星，警方会派坦克和直升机来追你——有本事就把直升机打下来。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。<br>📞 帮派火拼：站在东区自己的地盘里，点「📞 召集」（电脑按 C）就能叫来附近最多 6 个莱桑德家族成员跟着你、打你打的人。带他们去莫雷蒂（紫）、港口帮（蓝）、红谷帮（红）或市中心帮（橙）的地盘，把那里的人清光，地盘就归莱桑德家族，地图上会变绿。'},
   health:{en:'HEALTH',zh:'生命'},
   tapNext:{en:'tap to continue ▸',zh:'点一下继续 ▸'},
   chooseHint:{en:'choose a response ▾',zh:'选择一句回应 ▾'},
@@ -550,6 +557,10 @@ var STR = {
   police:{en:'POLICE',zh:'警察'},
   ballasTag:{en:'MORETTI',zh:'莫雷蒂'},
   groveTag:{en:'EASTSIDE',zh:'东区'},
+  sharkTag:{en:'SHARKS',zh:'港口帮'},
+  viperTag:{en:'VIPERS',zh:'红谷帮'},
+  royalTag:{en:'ROYALS',zh:'市中心帮'},
+  callBtn:{en:'📞 CALL',zh:'📞 召集'},
   clerkTag:{en:'CLERK',zh:'店员'},
   entrance:{en:'ENTRANCE',zh:'入口'},
   exitSign:{en:'EXIT',zh:'出口'}
@@ -827,6 +838,29 @@ var CITY_LV = {x:4900, y:150, w:2750, h:2750, name:{en:'WEST HILLS', zh:'西山'
 var DESERT = {x:2950, y:150, w:1900, h:2050, name:{en:'RED VALLEY', zh:'红谷'}};
 var GROVE = {x:6150, y:6600, w:1150, h:950};       // Eastside turf (green)
 var BALLA = {x:5050, y:5450, w:800, h:800};        // Morettis turf, the Eastside (purple)
+/* ---------------- Gang war: turfs & factions ----------------
+   Five gangs, five turfs. Eastside belongs to the Lysander Family;
+   the Morettis hold their purple block, and three new rival gangs
+   hold the harbor, the Red Valley and downtown. Turf OWNERSHIP is
+   runtime-only state (turfOwner) — it is deliberately NOT part of
+   the save format: clearing every rival out of a turf flips it to
+   Lysander green on the world, the radar and the big map. */
+var HARBOR_TURF = {x:1480, y:820, w:780, h:680};    // Harbor Sharks, in the Harbor District
+var VIPER_TURF  = {x:3400, y:480, w:760, h:640};    // Red Valley Vipers, in the desert
+var ROYAL_TURF  = {x:6200, y:4970, w:900, h:330};   // Downtown Royals, in the city centre
+var GANGS = [
+  {id:'lysander', kind:'grove', turf:GROVE,       color:'#3f9e4d', fill:'rgba(63,158,77,0.28)',  mmFill:'rgba(63,158,77,0.5)',  name:{en:'Lysander Family',zh:'莱桑德家族'},   short:{en:'LYSANDER',zh:'莱桑德'},   turfName:{en:'EASTSIDE',zh:'东区'}},
+  {id:'moretti',  kind:'balla', turf:BALLA,       color:'#7a3a8c', fill:'rgba(122,58,140,0.25)', mmFill:'rgba(150,70,180,0.45)', name:{en:'Moretti Family',zh:'莫雷蒂家族'},   short:{en:'MORETTI',zh:'莫雷蒂'},   turfName:{en:'MORETTI TURF',zh:'莫雷蒂地盘'}},
+  {id:'sharks',   kind:'shark', turf:HARBOR_TURF, color:'#2e6fd6', fill:'rgba(46,111,214,0.26)', mmFill:'rgba(46,111,214,0.5)',  name:{en:'Harbor Sharks',zh:'港口帮'},       short:{en:'SHARKS',zh:'港口帮'},   turfName:{en:'HARBOR SHARKS TURF',zh:'港口帮地盘'}},
+  {id:'vipers',   kind:'viper', turf:VIPER_TURF,  color:'#c0272d', fill:'rgba(192,39,45,0.24)',  mmFill:'rgba(192,39,45,0.5)',   name:{en:'Red Valley Vipers',zh:'红谷帮'},   short:{en:'VIPERS',zh:'红谷帮'},   turfName:{en:'RED VALLEY VIPERS TURF',zh:'红谷帮地盘'}},
+  {id:'royals',   kind:'royal', turf:ROYAL_TURF,  color:'#e07b24', fill:'rgba(224,123,36,0.26)', mmFill:'rgba(224,123,36,0.5)',  name:{en:'Downtown Royals',zh:'市中心帮'},   short:{en:'ROYALS',zh:'市中心帮'}, turfName:{en:'DOWNTOWN ROYALS TURF',zh:'市中心帮地盘'}}
+];
+var GANG_BY_ID = {}, GANG_BY_KIND = {};
+GANGS.forEach(function(g){ GANG_BY_ID[g.id] = g; GANG_BY_KIND[g.kind] = g; });
+var turfOwner = null, turfContested = {};
+var playerTarget = null, playerTargetT = 0;   /* who the player last hit — his crew aims at the same man */
+function isEnemyGang(kind){ return kind==='balla' || kind==='shark' || kind==='viper' || kind==='royal'; }
+function gangOwner(g){ return GANG_BY_ID[turfOwner ? turfOwner[g.id] : g.id] || g; }
 var fields = [], trees = [];
 var MTZ = {x:3000, y:3050, w:1850, h:1850, name:{en:'MOUNT VESPER', zh:'维斯珀山'}};
 var peaks = [];
@@ -1138,8 +1172,13 @@ function resetWorld(){
   for (var k2=0;k2<14;k2++) spawnPed(400+Math.random()*2300, 400+Math.random()*2300, 'civ');
   for (var k3=0;k3<14;k3++) spawnPed(5100+Math.random()*2400, 400+Math.random()*2300, 'civ');
   for (var k4=0;k4<5;k4++) spawnPed(300+Math.random()*7400, 300+Math.random()*7400, 'civ');
+  turfOwner = {lysander:'lysander', moretti:'moretti', sharks:'sharks', vipers:'vipers', royals:'royals'};
+  turfContested = {}; playerTarget = null; playerTargetT = 0;
   for (var g=0;g<5;g++) spawnPed(GROVE.x+80+Math.random()*950, GROVE.y+60+Math.random()*750, 'grove');
   for (var b2=0;b2<6;b2++) spawnPed(BALLA.x+60+Math.random()*680, BALLA.y+60+Math.random()*680, 'balla');
+  for (var s1=0;s1<5;s1++) spawnPed(HARBOR_TURF.x+60+Math.random()*(HARBOR_TURF.w-120), HARBOR_TURF.y+60+Math.random()*(HARBOR_TURF.h-120), 'shark');
+  for (var s2=0;s2<5;s2++) spawnPed(VIPER_TURF.x+60+Math.random()*(VIPER_TURF.w-120), VIPER_TURF.y+60+Math.random()*(VIPER_TURF.h-120), 'viper');
+  for (var s3=0;s3<5;s3++) spawnPed(ROYAL_TURF.x+60+Math.random()*(ROYAL_TURF.w-120), ROYAL_TURF.y+50+Math.random()*(ROYAL_TURF.h-100), 'royal');
   sweet = spawnPed(6560, 6980, 'sweet');
   gfPed = spawnPed(6135, 7075, 'gf');
 }
@@ -1363,6 +1402,9 @@ function spawnPed(x,y,kind){
      keep their dark-navy uniform. */
   if (kind==='grove'){ p.shirt = '#3f9e4d'; p.style = 'hoodie'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Lysander Family',zh:'莱桑德家族'}); p.speed = 130; }
   if (kind==='balla'){ p.shirt = '#7a3a8c'; p.style = 'suit'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Morettis',zh:'莫雷蒂家族'}); p.speed = 130; }
+  if (kind==='shark'){ p.shirt = '#2e6fd6'; p.style = 'jacket'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Harbor Sharks',zh:'港口帮'}); p.speed = 130; }
+  if (kind==='viper'){ p.shirt = '#c0272d'; p.style = 'tank'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Red Valley Vipers',zh:'红谷帮'}); p.speed = 130; }
+  if (kind==='royal'){ p.shirt = '#e07b24'; p.style = 'suit'; p.wpn = randomNpcWeapon(); p.name = TL({en:'Downtown Royals',zh:'市中心帮'}); p.speed = 130; }
   if (kind==='cop'){ p.shirt = '#22355e'; p.style = 'cop'; p.wpn = randomNpcWeapon(); p.hp = 120; p.maxHp = 120; p.name = TL({en:'police',zh:'警察'}); p.speed = 142; }
   if (kind==='sweet'){ p.shirt = '#2e7d32'; p.style = 'hoodie'; p.wpn = 'smg'; p.hp = 300; p.maxHp = 300; p.name = 'Michael Romano'; p.speed = 140; }
   if (kind==='keeper'){ p.shirt = '#c9a227'; p.style = 'tee'; p.name = TL({en:'Clerk',zh:'店员'}); }
@@ -1381,6 +1423,7 @@ window.addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true
     var dLine = (typeof dlgLines!=='undefined') ? dlgLines[dlgIdx] : null;
     if (dn>=1 && dLine && dLine.ch && dLine.ch[dn-1]){ chooseOption(dLine.ch[dn-1]); return; }
   }
+  if (e.key.toLowerCase()==='c') summonCrew();
   if (e.key.toLowerCase()==='e') doInteract();
   if (e.key.toLowerCase()==='f') doEnterCar();
   if (e.key.toLowerCase()==='q') openWheel();
@@ -1453,6 +1496,7 @@ bindBtn('btnWeap', function(){ openWheel(); });
 bindBtn('btnGas', function(){ pedalHeld = true; var g = document.getElementById('btnGas'); if (g) g.classList.add('on'); }, function(){ pedalHeld = false; var g = document.getElementById('btnGas'); if (g) g.classList.remove('on'); });
 bindBtn('btnBrake', function(){ brakeHeld = true; var g = document.getElementById('btnBrake'); if (g) g.classList.add('on'); }, function(){ brakeHeld = false; var g = document.getElementById('btnBrake'); if (g) g.classList.remove('on'); });
 bindBtn('btnCannon', function(){ if (player && player.inCar) fireTankCannon(player.inCar); });   /* the button only exists in a tank; fireTankCannon re-checks the vehicle and the reload */
+bindBtn('btnCall', function(){ summonCrew(); });   /* 📞 gang-war summon — the button itself only appears inside Eastside (updateHUD) */
 
 var moveScratch = {x:0, y:0};
 function moveInput(){
@@ -1863,7 +1907,8 @@ function damagePed(p, dmg, ang, attacker){
     }
   }
   if (attacker===player){
-    if (p.kind==='balla' || p.kind==='grove' || p.kind==='cop') { p.target = player; p.state='fight'; }
+    if (p.hp>0){ playerTarget = p; playerTargetT = 5; }   /* the player's crew aims at whoever he's hitting */
+    if (isEnemyGang(p.kind) || p.kind==='cop' || (p.kind==='grove' && !p.follow)) { p.target = player; p.state='fight'; }
     if (p.kind==='cop') addHeat(1.6);
   } else if (attacker && attacker.kind && p.kind!=='civ'){
     p.target = attacker; p.state = 'fight';
@@ -1903,7 +1948,7 @@ function killPed(p, attacker){
     if (dating){ dating.progress = Math.max(0, dating.progress-12); dating.active = null; restoreObjective(); }
     toast(TL({en:'Victoria is in hospital… ❤ dropped',zh:'维多利亚住院了……❤ 好感下降'}), '#e5484d');
   }
-  if (attacker===player && (p.kind==='balla')) addHeat(0.9);
+  if (attacker===player && isEnemyGang(p.kind)) addHeat(0.9);
   if (mission) mission.onKill && mission.onKill(p);
   if (p===sweet && mission){ missionFail(T('sweetDown')); }
 }
@@ -3371,12 +3416,12 @@ function movePedToward(p, tx, ty, dt){
 function nearestEnemyOf(p){
   var best = null, bd = 340;
   function consider(o){ var d = Math.hypot(o.x-p.x, o.y-p.y); if (d<bd){ bd = d; best = o; } }
-  if (p.kind==='balla'){
+  if (isEnemyGang(p.kind)){
     if (!player.dead && !player.inCar) consider(player);
     peds.forEach(function(o){ if (!o.dead && (o.kind==='grove'||o.kind==='sweet')) consider(o); });
   } else if (p.kind==='grove' || p.kind==='sweet'){
-    peds.forEach(function(o){ if (!o.dead && o.kind==='balla') consider(o); });
-    if (p.kind==='sweet' && mission && mission.stage==='fight') peds.forEach(function(o){ if (!o.dead && o.kind==='balla') consider(o); });
+    peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });
+    if (p.kind==='sweet' && mission && mission.stage==='fight') peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });
   } else if (p.kind==='cop'){
     if (!player.dead) consider(player);
   }
@@ -3477,7 +3522,42 @@ function updatePed(p, dt){
       if (p.state!=='fight') return;
     }
   }
-  if (p.kind==='balla' || p.kind==='grove' || p.kind==='sweet'){
+  /* summoned crew (gang war): a Lysander member the player called
+     with the 📞 button. He fights the man the player is fighting
+     (playerTarget), or the nearest rival gang member, and
+     otherwise falls into a loose formation around the player and
+     follows him anywhere — on foot. If he falls hopelessly behind
+     (the player drove off), he regroups off-screen rather than
+     being lost forever. He is an ordinary local ped: in
+     multiplayer he exists only on his summoner's screen. */
+  if (p.follow){
+    if (player.dead){ p.follow = false; p.state = 'idle'; }
+    else {
+      var ft = null;
+      if (playerTarget && !playerTarget.dead && Math.hypot(playerTarget.x-p.x, playerTarget.y-p.y)<720) ft = playerTarget;
+      if (!ft){ var ne = nearestEnemyOf(p); if (ne && ne!==player) ft = ne; }
+      if (ft){
+        var fd = Math.hypot(ft.x-p.x, ft.y-p.y);
+        var fw = WById(p.wpn), fClose = fw.melee ? Math.max(30, fw.range-16) : 230, fBack = fw.melee ? 0 : 100;
+        if (fd>fClose) movePedToward(p, ft.x, ft.y, dt);
+        else if (fd<fBack) movePedToward(p, p.x+(p.x-ft.x)*0.6, p.y+(p.y-ft.y)*0.6, dt);
+        else p.a = Math.atan2(ft.y-p.y, ft.x-p.x);
+        if (fd<300) pedShoot(p, ft, dt);
+        p.state = 'fight';
+        return;
+      }
+      var slots = [[-52,34],[52,34],[-76,-16],[76,-16],[-48,-64],[48,-64]];
+      var so = slots[(p.followSlot||0)%6];
+      var fx2 = player.x+so[0], fy2 = player.y+so[1];
+      var fdd = Math.hypot(fx2-p.x, fy2-p.y);
+      if (fdd>820){ var rp = collideBuildings(fx2, fy2, p.r); p.x = rp.x; p.y = rp.y; }
+      else if (fdd>30){ var osp = p.speed; p.speed = fdd>260 ? 208 : 154; movePedToward(p, fx2, fy2, dt); p.speed = osp; }
+      else p.a = player.a;
+      p.state = 'follow';
+      return;
+    }
+  }
+  if (p.kind==='balla' || p.kind==='grove' || p.kind==='sweet' || isEnemyGang(p.kind)){
     var enemy = (p.target && !p.target.dead) ? p.target : nearestEnemyOf(p);
     if (p.target && p.target.dead) p.target = null;
     if (enemy && !(enemy===player && player.inCar)){
@@ -3495,7 +3575,7 @@ function updatePed(p, dt){
       p.state = 'fight';
       return;
     }
-    if (enemy===player && player.inCar && p.kind==='balla'){ p.state='idle'; }
+    if (enemy===player && player.inCar && isEnemyGang(p.kind)){ p.state='idle'; }
   }
   /* sweet follows during missions (handled in mission update too) */
   if (p.kind==='sweet' && mission && mission.stage!=='go'){ /* combat above handles */ }
@@ -4735,13 +4815,16 @@ function render(){
     ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '900 54px sans-serif';
     ctx.fillText(TL(c.name), c.x+60, c.y+90);
   });
-  /* turf zones */
-  ctx.fillStyle = 'rgba(63,158,77,0.28)'; ctx.fillRect(GROVE.x, GROVE.y, GROVE.w, GROVE.h);
-  ctx.fillStyle = 'rgba(122,58,140,0.25)'; ctx.fillRect(BALLA.x, BALLA.y, BALLA.w, BALLA.h);
-  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(lang==='zh'?'东区':'EASTSIDE', GROVE.x+14, GROVE.y+30);
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  ctx.fillText(lang==='zh'?'莫雷蒂地盘':'MORETTI TURF', BALLA.x+14, BALLA.y+30);
+  /* turf zones — every gang's block is painted in its CURRENT
+     owner's colour, so a captured turf visibly turns Lysander
+     green (and says so) the moment it flips */
+  GANGS.forEach(function(g){
+    if (g.turf.x+g.turf.w<cam.x || g.turf.x>cam.x+W || g.turf.y+g.turf.h<cam.y || g.turf.y>cam.y+H) return;
+    var og = gangOwner(g);
+    ctx.fillStyle = og.fill; ctx.fillRect(g.turf.x, g.turf.y, g.turf.w, g.turf.h);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(TL(g.turfName) + (og!==g ? ' · ' + TL(og.short) : ''), g.turf.x+14, g.turf.y+30);
+  });
   /* roads */
   ctx.fillStyle = '#3d3d40';
   ROADL.forEach(function(r){ ctx.fillRect(cam.x-10, r-ROADW/2, W+20, ROADW); ctx.fillRect(r-ROADW/2, cam.y-10, ROADW, H+20); });
@@ -4924,7 +5007,7 @@ function render(){
     drawPerson(p.x, p.y, p.a, p.shirt, p.skin, 1, p.hitFlash>0, p.walkPh, p.style, p.wpn!=='fist', undefined, pSw);
     drawWeaponInHand(p.x, p.y, p.a, p.wpn, pSw);
     {
-      var baseCol = p.kind==='balla' ? '#c77dd6' : p.kind==='cop' ? '#7da2ff' : p.kind==='gf' ? '#ff7dab' : p.kind==='grove' || p.kind==='sweet' ? '#8fd06a' : '#d8e6b0';
+      var baseCol = p.kind==='balla' ? '#c77dd6' : p.kind==='shark' ? '#6db3ff' : p.kind==='viper' ? '#ff8a7a' : p.kind==='royal' ? '#ffb35c' : p.kind==='cop' ? '#7da2ff' : p.kind==='gf' ? '#ff7dab' : p.kind==='grove' || p.kind==='sweet' ? '#8fd06a' : '#d8e6b0';
       var frac = p.hp/p.maxHp;
       /* bar sits above the head; name / badge labels sit above the bar */
       hpBar(p.x, p.y-27, p.kind==='sweet' ? 48 : 42, frac, hpColor(frac, baseCol));
@@ -4943,9 +5026,18 @@ function render(){
       } else if (p.kind==='balla'){
         ctx.fillStyle = '#e9b8f5'; ctx.font = 'bold 9px sans-serif';
         ctx.fillText(T('ballasTag'), p.x, p.y-31);
+      } else if (p.kind==='shark'){
+        ctx.fillStyle = '#a8ccff'; ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(T('sharkTag'), p.x, p.y-31);
+      } else if (p.kind==='viper'){
+        ctx.fillStyle = '#ffb0a3'; ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(T('viperTag'), p.x, p.y-31);
+      } else if (p.kind==='royal'){
+        ctx.fillStyle = '#ffd9a8'; ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(T('royalTag'), p.x, p.y-31);
       } else if (p.kind==='grove'){
         ctx.fillStyle = '#a8e6a1'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('groveTag'), p.x, p.y-31);
+        ctx.fillText(T('groveTag') + (p.follow ? ' 📞' : ''), p.x, p.y-31);
       }
     }
   });
@@ -5113,8 +5205,7 @@ function drawMinimap(){
   var zn = zoneAt(player.x, player.y);
   mm.fillStyle = zn.type==='desert' ? '#4a3f28' : zn.type==='mountain' ? '#3d382e' : zn.type==='city' ? '#2c2f2a' : '#26301f';
   mm.fillRect(0, 0, 236, 236);
-  mm.fillStyle = 'rgba(63,158,77,0.5)'; mm.fillRect(MX(GROVE.x), MY(GROVE.y), GROVE.w*S, GROVE.h*S);
-  mm.fillStyle = 'rgba(150,70,180,0.45)'; mm.fillRect(MX(BALLA.x), MY(BALLA.y), BALLA.w*S, BALLA.h*S);
+  GANGS.forEach(function(g){ mm.fillStyle = gangOwner(g).mmFill; mm.fillRect(MX(g.turf.x), MY(g.turf.y), g.turf.w*S, g.turf.h*S); });
   mm.fillStyle = 'rgba(140,128,108,0.55)'; mm.fillRect(MX(MTZ.x), MY(MTZ.y), MTZ.w*S, MTZ.h*S);
   peaks.forEach(function(pk){ mm.fillStyle = '#9a9284'; mm.fillRect(MX(pk.x)-2, MY(pk.y)-2, 4, 4); });
   runways.forEach(function(rw){ mm.fillStyle = '#101114'; mm.fillRect(MX(rw.x), MY(rw.y), Math.max(3, rw.w*S), Math.max(2, rw.h*S)); });
@@ -5138,6 +5229,9 @@ function drawMinimap(){
   peds.forEach(function(p){ if (p.dead) return;
     if (p.kind==='cop'){ mm.fillStyle = '#7da2ff'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
     else if (p.kind==='balla'){ mm.fillStyle = '#d68ae0'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
+    else if (p.kind==='shark'){ mm.fillStyle = '#6db3ff'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
+    else if (p.kind==='viper'){ mm.fillStyle = '#ff8a7a'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
+    else if (p.kind==='royal'){ mm.fillStyle = '#ffb35c'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
     else if (p.kind==='grove'||p.kind==='sweet'){ mm.fillStyle = '#69d66f'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
     else if (p.kind==='gf'){ var gx = MX(p.x), gy = MY(p.y);
       /* same badge plate as the shop dots: dark disc + pink ring under the heart */
@@ -5237,6 +5331,19 @@ function updateHUD(){
     if (navEl) navEl.style.display = 'none';
   }
   refreshEnterBtn();   /* round CAR button label: 上车 ⇄ 下车 with state */
+  /* 📞 gang-war summon button: visible only while the player is
+     on foot inside his own Eastside turf (in a car the driving CSS
+     hides it too). Written only on change, like every field here. */
+  var callEl = document.getElementById('btnCall');
+  if (callEl){
+    var showCall = !!(!inInterior && !player.inCar && !player.dead && inRect(player.x, player.y, GROVE));
+    var callKey = (showCall ? '1' : '0') + '|' + lang + '|' + followersNow();
+    if (hudCache.call !== callKey){
+      hudCache.call = callKey;
+      callEl.style.display = showCall ? 'block' : 'none';
+      if (showCall) callEl.textContent = T('callBtn') + (followersNow()>0 ? ' ' + followersNow() + '/6' : '');
+    }
+  }
   if (hudFrame % 4 === 0) drawMinimap();   /* radar at ~15 fps — plenty for a minimap, half the canvas cost */
 }
 
@@ -5311,8 +5418,8 @@ function refreshMapTexts(){
   document.getElementById('mapNavPoi').textContent = TL({en:'🧭 Navigate Here', zh:'🧭 导航到这里'});
   document.getElementById('mapClearWp').textContent = TL({en:'Clear Nav', zh:'清除导航'});
   document.getElementById('mapLegend').innerHTML = TL({
-    en:'Tap a place icon to see its name, then 🧭 Navigate Here &nbsp;·&nbsp; 🏠 Home / safehouse &nbsp;·&nbsp; 🔫 Gun shop &nbsp;·&nbsp; 🍔 Food &nbsp;·&nbsp; 👕 Clothes &nbsp;·&nbsp; 🏪 Mart &nbsp;·&nbsp; ✈️ Airstrip &nbsp;·&nbsp; <span style="color:#ffd83d">★</span> Mission &nbsp;·&nbsp; <span style="color:#ff7dab">♥</span> Victoria &nbsp;·&nbsp; <span style="color:#ff3c5a">●</span> Waypoint',
-    zh:'点地点图标看名字，再点「🧭 导航到这里」导航过去 &nbsp;·&nbsp; 🏠 家 / 安全屋 &nbsp;·&nbsp; 🔫 武器店 &nbsp;·&nbsp; 🍔 餐厅 &nbsp;·&nbsp; 👕 服装店 &nbsp;·&nbsp; 🏪 便利店 &nbsp;·&nbsp; ✈️ 机场 &nbsp;·&nbsp; <span style="color:#ffd83d">★</span> 任务 &nbsp;·&nbsp; <span style="color:#ff7dab">♥</span> 维多利亚 &nbsp;·&nbsp; <span style="color:#ff3c5a">●</span> 导航目标'});
+    en:'Tap a place icon to see its name, then 🧭 Navigate Here &nbsp;·&nbsp; 🏠 Home / safehouse &nbsp;·&nbsp; 🔫 Gun shop &nbsp;·&nbsp; 🍔 Food &nbsp;·&nbsp; 👕 Clothes &nbsp;·&nbsp; 🏪 Mart &nbsp;·&nbsp; ✈️ Airstrip &nbsp;·&nbsp; <span style="color:#ffd83d">★</span> Mission &nbsp;·&nbsp; <span style="color:#ff7dab">♥</span> Victoria &nbsp;·&nbsp; <span style="color:#ff3c5a">●</span> Waypoint<br>Gang turf: <span style="color:#3f9e4d">■</span> Lysander (Eastside) &nbsp;·&nbsp; <span style="color:#7a3a8c">■</span> Moretti &nbsp;·&nbsp; <span style="color:#2e6fd6">■</span> Harbor Sharks &nbsp;·&nbsp; <span style="color:#c0272d">■</span> Red Valley Vipers &nbsp;·&nbsp; <span style="color:#e07b24">■</span> Downtown Royals — cleared turf turns Lysander green',
+    zh:'点地点图标看名字，再点「🧭 导航到这里」导航过去 &nbsp;·&nbsp; 🏠 家 / 安全屋 &nbsp;·&nbsp; 🔫 武器店 &nbsp;·&nbsp; 🍔 餐厅 &nbsp;·&nbsp; 👕 服装店 &nbsp;·&nbsp; 🏪 便利店 &nbsp;·&nbsp; ✈️ 机场 &nbsp;·&nbsp; <span style="color:#ffd83d">★</span> 任务 &nbsp;·&nbsp; <span style="color:#ff7dab">♥</span> 维多利亚 &nbsp;·&nbsp; <span style="color:#ff3c5a">●</span> 导航目标<br>帮派地盘：<span style="color:#3f9e4d">■</span> 莱桑德（东区）&nbsp;·&nbsp; <span style="color:#7a3a8c">■</span> 莫雷蒂 &nbsp;·&nbsp; <span style="color:#2e6fd6">■</span> 港口帮 &nbsp;·&nbsp; <span style="color:#c0272d">■</span> 红谷帮 &nbsp;·&nbsp; <span style="color:#e07b24">■</span> 市中心帮——抢下的地盘会变成莱桑德的绿色'});
   updateMapInfo();
 }
 function sizeBigMap(){
@@ -5368,8 +5475,7 @@ function drawBigMap(){
   c.fillStyle = '#2e3a22'; c.fillRect(0, 0, mapW, mapH);
   c.fillStyle = '#54492c'; c.fillRect(mX(DESERT.x), mY(DESERT.y), DESERT.w*s, DESERT.h*s);
   CITIES3.forEach(function(ct){ c.fillStyle = '#454a41'; c.fillRect(mX(ct.x), mY(ct.y), ct.w*s, ct.h*s); });
-  c.fillStyle = 'rgba(63,158,77,0.4)'; c.fillRect(mX(GROVE.x), mY(GROVE.y), GROVE.w*s, GROVE.h*s);
-  c.fillStyle = 'rgba(150,70,180,0.35)'; c.fillRect(mX(BALLA.x), mY(BALLA.y), BALLA.w*s, BALLA.h*s);
+  GANGS.forEach(function(g){ c.fillStyle = gangOwner(g).mmFill; c.fillRect(mX(g.turf.x), mY(g.turf.y), g.turf.w*s, g.turf.h*s); });
   c.fillStyle = 'rgba(112,102,88,0.5)'; c.fillRect(mX(MTZ.x), mY(MTZ.y), MTZ.w*s, MTZ.h*s);
   peaks.forEach(function(pk){
     var px2 = mX(pk.x), py2 = mY(pk.y), pr2 = Math.max(3, pk.r*s);
@@ -5405,10 +5511,12 @@ function drawBigMap(){
   c.font = '900 ' + Math.max(13, Math.min(30, 620*s)) + 'px sans-serif';
   ZONES5.forEach(function(ct){ c.fillText(TL(ct.name), mX(ct.x)+10, mY(ct.y)+Math.max(18, Math.min(36, 700*s))); });
   if (s>0.045){
-    c.font = '700 12px sans-serif'; c.fillStyle = 'rgba(168,230,161,0.9)';
-    c.fillText(lang==='zh'?'东区':'EASTSIDE', mX(GROVE.x)+6, mY(GROVE.y)+16);
-    c.fillStyle = 'rgba(233,184,245,0.9)';
-    c.fillText(lang==='zh'?'莫雷蒂地盘':'MORETTI TURF', mX(BALLA.x)+6, mY(BALLA.y)+16);
+    c.font = '700 12px sans-serif';
+    GANGS.forEach(function(g){
+      var og = gangOwner(g);
+      c.fillStyle = og.color;
+      c.fillText(TL(g.turfName) + (og!==g ? ' · ' + TL(og.short) : ''), mX(g.turf.x)+6, mY(g.turf.y)+16);
+    });
   }
   /* navigation route */
   if (waypoint && navRoute && navRoute.length>1){
@@ -5550,6 +5658,76 @@ function updateFreeWar(dt){
   }
 }
 
+/* ---------------- Gang war: summon & turf capture ----------------
+   Works identically in single player and multiplayer: the crew are
+   ordinary local NPCs, so in a room each player summons and sees
+   only his own — nothing about them goes over the network. */
+function followersNow(){ var n = 0; peds.forEach(function(p){ if (!p.dead && p.follow) n++; }); return n; }
+function summonCrew(){
+  if (!player || player.dead || inInterior || !gameOn || paused) return;
+  if (typeof dlgOpen!=='undefined' && dlgOpen) return;
+  if (!inRect(player.x, player.y, GROVE)) return;   /* the 📞 button only appears in Eastside — the C key obeys the same rule */
+  var have = followersNow();
+  if (have>=6){ toast(TL({en:'📞 Your crew is full — 6 members are already with you', zh:'📞 队伍满了——已经有 6 个成员跟着你了'}), '#ffd83d'); return; }
+  var near = [];
+  peds.forEach(function(p){
+    if (!p.dead && p.kind==='grove' && !p.follow){
+      var d = Math.hypot(p.x-player.x, p.y-player.y);
+      if (d<800) near.push({p:p, d:d});
+    }
+  });
+  near.sort(function(a, b){ return a.d-b.d; });
+  var added = 0;
+  for (var i=0; i<near.length && have+added<6; i++){
+    var mp2 = near[i].p;
+    mp2.follow = true; mp2.followSlot = have+added; mp2.state = 'follow'; mp2.target = null;
+    added++;
+  }
+  if (added>0){
+    sfx('buy'); buzzTap();
+    toast(TL({en:'📞 ' + added + ' family member' + (added>1?'s':'') + ' with you — lead them into a rival turf and clear it out to take it!', zh:'📞 ' + added + ' 个家族成员跟上你了——带他们去敌对帮派的地盘，把那里的人清光就能抢下地盘！'}), '#7dd069');
+  } else {
+    toast(TL({en:'📞 No family members within reach — more of the family gathers in Eastside over time', zh:'📞 附近没有能召集的家族成员——东区会慢慢补充新人'}), '#ffd83d');
+  }
+}
+/* Runs on the 2.5 s ambient beat: every rival gang still holding
+   its turf slowly replaces its losses there (capped, so a turf
+   never floods); a turf whose defenders are ALL gone while the
+   player stands in it flips to the Lysander Family — and captured
+   turf then slowly gains Lysander guards of its own. A turf only
+   becomes capturable after the player has stood in it with live
+   defenders present (turfContested), so it can never flip just
+   because its members wandered off. */
+function gangTick(){
+  if (!turfOwner || !player || player.dead) return;
+  GANGS.forEach(function(g){
+    if (g.id==='lysander') return;
+    var t = g.turf, owner = turfOwner[g.id];
+    if (owner===g.id){
+      var inside = 0, total = 0;
+      peds.forEach(function(p){
+        if (p.dead || p.kind!==g.kind) return;
+        total++;
+        if (p.x>t.x-160 && p.x<t.x+t.w+160 && p.y>t.y-160 && p.y<t.y+t.h+160) inside++;
+      });
+      if (inside<5 && total<8) spawnPed(t.x+50+Math.random()*(t.w-100), t.y+50+Math.random()*(t.h-100), g.kind);
+      var pIn = player.x>t.x-120 && player.x<t.x+t.w+120 && player.y>t.y-120 && player.y<t.y+t.h+120;
+      if (pIn && inside>0) turfContested[g.id] = true;
+      if (pIn && inside===0 && turfContested[g.id]){
+        turfContested[g.id] = false;
+        turfOwner[g.id] = 'lysander';
+        sfx('mission');
+        toast(TL({en:'🏴 Turf captured! The ' + TL(g.name) + ' turf now belongs to the Lysander Family.', zh:'🏴 地盘拿下了！' + TL(g.name) + '的地盘现在归莱桑德家族了。'}), '#7dd069');
+        if (mapOpen) drawBigMap();
+      }
+    } else if (owner==='lysander'){
+      var gn = 0;
+      peds.forEach(function(p){ if (!p.dead && p.kind==='grove' && p.x>t.x && p.x<t.x+t.w && p.y>t.y && p.y<t.y+t.h) gn++; });
+      if (gn<3) spawnPed(t.x+50+Math.random()*(t.w-100), t.y+50+Math.random()*(t.h-100), 'grove');
+    }
+  });
+}
+
 /* ---------------- Main loop ---------------- */
 var lastT = 0, sweetRespawnT = -1, lastZoneName = '';
 var frameNo = 0, slowFrameMs = 0, slowFrameN = 0;
@@ -5608,7 +5786,7 @@ function loop(ts){
        Cops, Michael, Victoria, mission foes and anyone fighting
        always update, wherever they are. */
     peds.forEach(function(p){
-      if (!p.dead && !p.foe && p.kind!=='cop' && p.kind!=='sweet' && p.kind!=='gf' && p.state!=='fight' && p.state!=='war'
+      if (!p.dead && !p.foe && !p.follow && p.kind!=='cop' && p.kind!=='sweet' && p.kind!=='gf' && p.state!=='fight' && p.state!=='war'
           && Math.max(Math.abs(p.x-player.x), Math.abs(p.y-player.y))>2100) return;
       updatePed(p, dt);
     });
@@ -5697,6 +5875,7 @@ function loop(ts){
       }
       var groveN = 0; peds.forEach(function(p){ if (!p.dead && p.kind==='grove') groveN++; });
       if (groveN<4) spawnPed(GROVE.x+80+Math.random()*480, GROVE.y+60+Math.random()*280, 'grove');
+      gangTick();   /* rival gangs top up their own turf; cleared turfs flip to Lysander */
     }
     /* navigation waypoint: arriving clears it */
     if (waypoint && Math.hypot(player.x-waypoint.x, player.y-waypoint.y)<75){
@@ -5775,6 +5954,8 @@ function loop(ts){
   for (var rci=cars.length-1; rci>=0; rci--){ var rc3 = cars[rci];
     if (rc3.dead && rc3!==player.inCar) cars.splice(rci, 1); }
   if (player.inCar && player.inCar.dead) player.inCar = null;
+  if (playerTargetT>0){ playerTargetT -= dt; if (playerTargetT<=0) playerTarget = null; }
+  if (playerTarget && playerTarget.dead) playerTarget = null;
   if (typeof mpTick==='function') mpTick(dt);
   updateHUD();
 }
@@ -6303,10 +6484,13 @@ function drawRemotePlayers(){
   }
 }
 /* ---------------- Multiplayer chat (online only) ---------------- */
-function mpChatLine(html){
+function mpChatLine(text){
+  /* Chat strings come from OTHER players over the relay — they are
+     rendered strictly as text, never as markup, so a message can
+     never inject HTML into another player's page. */
   var log = document.getElementById('chatLog');
   var d = document.createElement('div');
-  d.innerHTML = html;
+  d.textContent = String(text == null ? '' : text);
   log.appendChild(d);
   while (log.children.length > 60) log.removeChild(log.firstChild);
   log.scrollTop = log.scrollHeight;
