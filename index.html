@@ -200,8 +200,9 @@
       /* ---------- PC keyboard panel (start screen, desktop only) ----------
          Hidden everywhere by default; body.desktop (set by the JS
          auto-detect: wide screen + fine pointer + hover) reveals it
-         and hides the touch-oriented .controls explainer instead, so
-         a computer player sees every key listed before starting. */
+         alongside the .controls explainer, so a computer player sees
+         the gameplay intro (including its PC line) AND every key
+         listed in detail before starting. */
       #kbBox { display: none; text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
       #kbTitle { font-size: 14.5px; font-weight: 900; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 9px; }
       #kbGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 24px; }
@@ -342,8 +343,9 @@
          here: EVERY touch control hides (the keyboard does it all),
          the rotate-your-phone prompt can never appear, the start
          card goes wide with the ID box and multiplayer box side by
-         side, the touch explainer swaps for the keyboard key list,
-         and the dialogue box widens for the landscape screen.
+         side, the gameplay explainer stays visible next to the
+         detailed keyboard key list, and the dialogue box widens
+         for the landscape screen.
          Phones never get body.desktop, so portrait play — including
          the landscape rotate prompt and the frozen world behind
          it — is completely untouched. */
@@ -351,7 +353,7 @@
       body.desktop #interactBtn { display: none !important; }
       body.desktop #chatBtn { display: none !important; }
       body.desktop #rotateHint { display: none !important; }
-      body.desktop #stControls { display: none; }
+      body.desktop #stControls { display: block; }
       body.desktop #kbBox { display: block; }
       body.desktop #dlg { width: min(94vw, 780px); }
       body.desktop #startCard { display: flex; flex-wrap: wrap; align-items: flex-start; width: min(97vw, 1040px); column-gap: 14px; }
@@ -620,7 +622,7 @@ var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: slide the stick on the left half of the screen to walk; FIRE shoots, CAR gets in and out of vehicles, USE interacts.<br>🚗 Driving: push the stick where you want to go; hold GAS to drive, BRAKE to stop — keep holding BRAKE to reverse.<br>✈️ Planes wait at the airports: hold the gas on the runway to take off, ease off to land. The desert tank fires its cannon.<br>🚔 Don\u2019t let the cops see you commit a crime — at 5 stars they send a tank and a helicopter after you.<br>📞 In your own Eastside turf, tap CALL to rally your crew, then take them into rival turf and clear it out to claim it.',zh:'📱 手机：按住屏幕左半边滑动摇杆走路；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：摇杆推向哪边，车头就朝哪边；按住「油门」前进，「刹车」刹车，停稳后继续按住就倒车。<br>✈️ 机场有飞机：按住油门在跑道上加速起飞，松开降落。沙漠里的坦克能开炮。<br>🚔 犯法别让警察看见——通缉到 5 星，警方会派坦克和直升机追你。<br>📞 站在东区自己的地盘里点「召集」，叫上家族兄弟，去把别帮的地盘抢下来。'},
+  controls:{en:'📱 Touch: slide the stick on the left half of the screen to walk; FIRE shoots, CAR gets in and out of vehicles, USE interacts.<br>⌨️ PC: WASD move · mouse aim · click/Space fire · F enter/exit vehicle · E interact · Q weapon · R reload · C rally crew · M map · T chat (online) · driving: A/D steer, W gas, S brake/reverse.<br>🚗 Driving: push the stick where you want to go; hold GAS to drive, BRAKE to stop — keep holding BRAKE to reverse.<br>✈️ Planes wait at the airports: hold the gas on the runway to take off, ease off to land. The desert tank fires its cannon.<br>🚔 Don\u2019t let the cops see you commit a crime — at 5 stars they send a tank and a helicopter after you.<br>📞 In your own Eastside turf, tap CALL to rally your crew, then take them into rival turf and clear it out to claim it.',zh:'📱 手机：按住屏幕左半边滑动摇杆走路；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格开火 · F 上下车 · E 互动 · Q 武器 · R 换弹 · C 召集 · M 地图 · T 聊天（联机） · 开车 A/D 转向、W 油门、S 刹车/倒车。<br>🚗 开车：摇杆推向哪边，车头就朝哪边；按住「油门」前进，「刹车」刹车，停稳后继续按住就倒车。<br>✈️ 机场有飞机：按住油门在跑道上加速起飞，松开降落。沙漠里的坦克能开炮。<br>🚔 犯法别让警察看见——通缉到 5 星，警方会派坦克和直升机追你。<br>📞 站在东区自己的地盘里点「召集」，叫上家族兄弟，去把别帮的地盘抢下来。'},
   pcTitle:{en:'⌨️ KEYBOARD CONTROLS — computer detected: landscape layout, no touch buttons',zh:'⌨️ 键盘操作 —— 已检测到电脑：横屏布局，游戏里不显示触屏按钮'},
   pcKeys:{en:'<div class="kbRow"><span class="kbKey">W A S D / ←↑→↓</span><span class="kbAct">Move</span></div>'
     + '<div class="kbRow"><span class="kbKey">Mouse</span><span class="kbAct">Aim</span></div>'
