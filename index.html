@@ -1678,7 +1678,7 @@ function damagePed(p, dmg, ang, attacker){
   sfx('hit');
   /* On a lethal hit, no pain cry at all: killPed below plays the
      death cry, and the two must never race for the same moment. */
-  if (p.hp>0) sfxScream(p.voice==='f', false);   /* EVERY hit cries out (David: 100%, no roll) — the 0.3 s throttle inside sfxScream still stops auto-fire stacking into noise */
+  if (p.hp>0 && attacker===player) sfxScream(p.voice==='f', false);   /* EVERY hit by the player cries out (David: 100%, no roll) — but a ped only cries when the PLAYER hurt him: NPC-vs-NPC fights, traffic running someone over, other non-player damage stay silent (blood still sprays). The 0.3 s throttle inside sfxScream still stops auto-fire stacking into noise */
   if (p.kind==='civ' && attacker){
     /* Pedestrian reaction, by personality (see spawnPed):
        BRAVE + attacker on foot → he fights back (target set; the
@@ -1705,7 +1705,7 @@ function damagePed(p, dmg, ang, attacker){
 function killPed(p, attacker){
   p.dead = true;
   bloodBurst(p.x, p.y, 48, true, p.lastAng);
-  sfxScream(p.voice==='f', true);   /* a death ALWAYS cries out */
+  if (attacker===player) sfxScream(p.voice==='f', true);   /* a death cries out only when the PLAYER landed the kill — deaths from NPC fights, traffic or other non-player damage are silent */
   pushCorpse({x:p.x, y:p.y, a:p.a, shirt:p.shirt, skin:p.skin, t:7, name:p.name});
   /* Drops: EVERY NPC drops a medkit; money is random (55%); the
      weapon in the NPC's hand ALWAYS drops — exactly that weapon,
