@@ -186,7 +186,7 @@
       #startLang { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
       /* ---------- ID save box (start screen) ---------- */
       #idBox { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
-      #idLabel { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
+      #idLabel { display: block; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
       #idInput { width: 100%; min-height: 46px; font-size: 17px; font-weight: 700; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
       #idInput:focus { border-color: #ffd83d; }
       #idHint { font-size: 13px; line-height: 1.5; color: #aeb89c; margin-top: 8px; min-height: 20px; }
@@ -203,6 +203,26 @@
       #endTitle.busted { color: #e8e8e8; }
       #endSub { color: #d8d8d8; font-size: 16px; margin: 10px 0 20px; }
       #endBtn { min-height: 54px; padding: 10px 40px; font-size: 19px; font-weight: 900; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
+      /* Desktop start screen (≥561px only): tighter vertical rhythm so
+         the primary start button and the language toggle under it sit
+         ABOVE the fold at 1440×900 — no scrolling to reach 开始新游戏.
+         Phone widths keep the original roomier spacing untouched. */
+      @media (min-width: 561px) {
+        #startScr { padding: 8px 16px; }
+        #startCard h1 { margin: 2px 0 0; font-size: clamp(38px, 6vw, 50px); }
+        #startCard h1 .en { font-size: clamp(15px, 2.6vw, 19px); letter-spacing: 5px; }
+        #startCard .credit { margin-top: 4px; }
+        #startCard p { margin: 8px 0; line-height: 1.45; }
+        #startCard .controls { margin: 8px 0; padding: 8px 14px; line-height: 1.5; }
+        #idBox { margin: 8px 0; padding: 9px 14px; }
+        #idLabel { margin-bottom: 5px; }
+        #idInput { min-height: 42px; }
+        #idHint { margin-top: 5px; }
+        .idRow { margin-top: 7px; }
+        .idRow button { min-height: 42px; }
+        #startBtn { min-height: 52px; padding: 9px 44px; }
+        #startLang { margin-top: 8px; min-height: 40px; }
+      }
       @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 274px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #stats { width: 152px; } #money { font-size: 20px; } #clock { font-size: 11.5px; padding: 3px 5px; } #heroNameBox { left: 124px; right: 170px; } #heroName { font-size: 10px; letter-spacing: 0; } #heroCredit { font-size: 9px; letter-spacing: .5px; } #heroSub { font-size: 9.5px; letter-spacing: 0; } }
       @media (max-width: 560px) { #navHud { top: calc(max(8px, env(safe-area-inset-top)) + 66px); font-size: 12px; padding: 4px 10px; } }
     </style>
@@ -295,7 +315,7 @@
       <p id="stIntro"></p>
       <div class="controls" id="stControls"></div>
       <div id="idBox">
-        <div id="idLabel"></div>
+        <label id="idLabel" for="idInput">🆔 你的玩家 ID —— 每个 ID 一个存档，存在这个浏览器里</label>
         <input id="idInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" />
         <div id="idHint"></div>
         <div class="idRow">
