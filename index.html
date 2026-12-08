@@ -1330,6 +1330,17 @@ function resetWorld(){
   spawnCar(5370, 4760, 0, false, false, 'ambulance');
   spawnCar(6970, 4760, 0, false, false, 'firetruck');
   spawnCar(4050, 1900, Math.PI/4, false, false, 'tank');
+  /* six MORE drivable tanks around Red Valley (David): the
+     desert now holds a small armoured fleet, spread over spots
+     a driver can hardly miss — both ends of the Red Valley
+     airstrip, the desert's main-road crossings and its east and
+     west edges. The original rusting tank above is untouched. */
+  spawnCar(3350, 2270, 0, false, false, 'tank');          /* Red Valley Airstrip, west end */
+  spawnCar(4700, 2270, Math.PI, false, false, 'tank');    /* Red Valley Airstrip, east end */
+  spawnCar(3775, 420, Math.PI/2, false, false, 'tank');   /* north desert, by the 3700-road crossing */
+  spawnCar(4575, 1240, Math.PI/2, false, false, 'tank');  /* east desert, beside the 4500 road */
+  spawnCar(2975, 1375, 0, false, false, 'tank');          /* west desert edge, by the 1300 road */
+  spawnCar(4435, 2025, Math.PI, false, false, 'tank');    /* south desert, near the 2100 road */
   /* both airstrips now park THREE aircraft each (David: more
      planes, more kinds) — the classic, a little prop plane and a
      jet at every strip */
@@ -1858,12 +1869,15 @@ function drawBlasts(){
 function explodeCar(c){
   sfx('explosion');
   detonateFX(c.x, c.y, 1.25, 6);
+  var wasDead = peds.map(function(p){ return p.dead; });
   hurtRadius(c.x, c.y, 95, 65, null);
   /* the blast wrecks nearby vehicles too — and a wreck it sets off
      chains into its own full explosion (each car dies once: the
      dead flag is set in damageCar before it recurses) */
   cars.forEach(function(oc){ if (oc!==c && !oc.dead && Math.hypot(oc.x-c.x, oc.y-c.y)<110) damageCar(oc, 55, player); });
-  addHeatAt(c.x, c.y, 2.2);
+  /* no flat heat for the explosion itself (David) — only the
+     people it actually killed are priced, by blastKillHeat */
+  blastKillHeat(c.x, c.y, wasDead);
 }
 function explodeAt(x, y, rad, dmg, src, spareCar){
   sfx('explosion');
@@ -1879,10 +1893,14 @@ function explodeAt(x, y, rad, dmg, src, spareCar){
      stood right in front of the barrel — must not wreck the tank
      that fired it. */
   var pedSrc = (src && src!==player) ? null : player;
+  var wasDead = peds.map(function(p){ return p.dead; });
   peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-x, p.y-y)<rad) damagePed(p, dmg, Math.atan2(p.y-y, p.x-x), pedSrc); });
   cars.forEach(function(c){ if (!c.dead && c!==spareCar && Math.hypot(c.x-x, c.y-y)<rad+10) damageCar(c, dmg, src||player); });
   if (!player.inCar && Math.hypot(player.x-x, player.y-y)<rad) damagePlayer(dmg*0.55, x, y);
-  addHeatAt(x, y, 1.8);
+  /* no flat heat for the blast itself (David): only the people it
+     actually killed are priced, and only when the blast was the
+     player's own — a police shell never heats the player */
+  if (pedSrc===player) blastKillHeat(x, y, wasDead);
 }
 /* ---------------- Tank cannon ----------------
    The tank always COULD crush cars; now it shoots too (David).
@@ -1928,6 +1946,54 @@ function fireTankCannon(c){
 function hurtRadius(x,y,rad,dmg,except){
   if (Math.hypot(player.x-x, player.y-y)<rad && !player.inCar && except!==player) damagePlayer(dmg*0.7, x, y);
   peds.forEach(function(p){ if (!p.dead && p!==except && Math.hypot(p.x-x,p.y-y)<rad) damagePed(p, dmg, Math.atan2(p.y-y,p.x-x), player); });
+}
+function blastKillHeat(x, y, wasDead){
+  /* Explosion heat is priced per actual kill (David): the old
+     flat per-blast charge is gone. An officer killed by a blast
+     already paid the standard kill heat in killPed; every other
+     non-gang body a blast kills — a civilian above all — adds
+     1.2 here. Rival gang members killed by a blast add NOTHING:
+     a firefight is not a reported crime, by shell, grenade or
+     exploding car alike. blastCounted keeps a chained explosion
+     from pricing the same body twice. */
+  for (var i=0;i<peds.length;i++){ var p = peds[i];
+    if (p.dead && wasDead[i]===false && !p.blastCounted && p.kind!=='cop' && !isEnemyGang(p.kind)){ p.blastCounted = true; addHeatAt(x, y, 1.2); } }
+}
+function bouncePed(p, c){
+  /* Knocked flying by a vehicle (David): shoved a good distance
+     along the car's travel direction and left staggering
+     (stumbleT — updatePed stands him still while it runs down,
+     then he carries on with his life). No damage happens here;
+     the caller adds any chip damage itself. */
+  var dir = (c.spd||0) < -5 ? -1 : 1;
+  var ba = c.a + (dir<0 ? Math.PI : 0);
+  var bp = collideBuildings(p.x + Math.cos(ba)*56, p.y + Math.sin(ba)*56, p.r);
+  p.x = bp.x; p.y = bp.y; p.a = ba;
+  p.stumbleT = 0.7;
+  sparks(p.x, p.y, 3, 'rgba(205,195,165,0.8)');
+}
+function carHitPed(p, c, dmg, attacker){
+  /* One rule for every car-vs-person impact (David):
+     · a TANK kills whoever it runs over — a summoned follower
+       included (hence the null attacker for followers: the
+       no-friendly-fire guard in damagePed must not save him
+       from a tank);
+     · any OTHER vehicle can never kill a summoned follower or a
+       civilian: it knocks them flying instead. A follower takes
+       no damage at all; a civilian takes a small chip that can
+       never finish him (his health floors at 1);
+     · rival gang members and police take the full hit, exactly
+       as before. The player himself is not a ped and is not
+       touched by any of this. */
+  if (c.vtype==='tank'){ damagePed(p, dmg, c.a, p.follow ? null : attacker); return; }
+  if (p.follow){ bouncePed(p, c); return; }
+  if (p.kind==='civ'){
+    bouncePed(p, c);
+    var chip = Math.min(10, Math.max(0, p.hp-1));
+    if (chip>0) damagePed(p, chip, c.a, attacker);
+    return;
+  }
+  damagePed(p, dmg, c.a, attacker);
 }
 
 /* ---------------- Wanted / heat ----------------
@@ -1999,7 +2065,7 @@ function playerShoot(dt){
     peds.forEach(function(p){ if (!p.dead){ var d = Math.hypot(p.x-player.x,p.y-player.y); if (d<hd){ hd=d; hit=p; } } });
     var px = player.x+Math.cos(player.a)*30, py = player.y+Math.sin(player.a)*30;
     sparks(px, py, 2, 'rgba(255,255,255,0.7)');
-    if (hit){ player.a = Math.atan2(hit.y-player.y, hit.x-player.x); damagePed(hit, w.dmg, player.a, player); crimeWitness(player.x, player.y, 0.55); }
+    if (hit){ player.a = Math.atan2(hit.y-player.y, hit.x-player.x); damagePed(hit, w.dmg, player.a, player); if (!isEnemyGang(hit.kind)) crimeWitness(player.x, player.y, 0.55); }   /* a fist landed on a rival gang member is a firefight, not a reported crime (David) */
     else { cars.forEach(function(c){ if (!c.dead && c!==player.inCar && Math.hypot(c.x-player.x,c.y-player.y)<w.range+26){ damageCar(c, w.dmg, player); } }); }
     return;
   }
@@ -2036,15 +2102,26 @@ function playerShoot(dt){
   var mx = player.x+Math.cos(player.a)*20, my = player.y+Math.sin(player.a)*20;
   addPart(mx, my, Math.cos(player.a)*30, Math.sin(player.a)*30, 0.06, '#ffdf6b', 5);
   var lastEp = null;
+  /* Gang-fight bookkeeping for the witness heat below: a shot is
+     a "gang shot" when it was aimed at a rival gang member, or
+     fired into the rival the player is already fighting, or it
+     actually landed on one. Any hit on anyone or anything else
+     (hitOther) makes the shot reportable again. */
+  var gangShot = (tgt && !tgt.isCar && isEnemyGang(tgt.obj.kind)) || (playerTarget && !playerTarget.dead && playerTargetT>0 && isEnemyGang(playerTarget.kind)), hitOther = false;
   for (var pi=0; pi<w.pellets; pi++){
     var ang = player.a + (Math.random()-0.5)*2*w.spread*3;
     lastEp = fireHitscan(player, mx, my, ang, w);
+    if (lastEp && lastEp.hitKind){ if (isEnemyGang(lastEp.hitKind)) gangShot = true; else hitOther = true; }
   }
   if (w.flame && lastEp){
     for (var fi2=0; fi2<5; fi2++) addPart(lastEp.x+(Math.random()*22-11), lastEp.y+(Math.random()*22-11), Math.cos(player.a)*40, Math.sin(player.a)*40, 0.3+Math.random()*0.25, FIRE_COLORS[fi2%3], 3.5);
     if (Math.random()<0.22) pushFire({x:lastEp.x, y:lastEp.y, r:36, t:1.6});
   }
-  crimeWitness(player.x, player.y, 0.8*(w.heatMul||1));
+  /* Gunfire in a gang firefight raises no heat (David): rounds
+     that only concern rival gang members are never reported.
+     Shots that hit police, civilians, cars or anything else —
+     and plain noise with no gang target — report as before. */
+  if (!(gangShot && !hitOther)) crimeWitness(player.x, player.y, 0.8*(w.heatMul||1));
   if ((player.mag[player.weapon]||0)<=0) startReload();
 }
 function fireHitscan(shooter, x, y, ang, w){
@@ -2085,7 +2162,7 @@ function fireHitscan(shooter, x, y, ang, w){
   else if (hitObj){ damagePed(hitObj, w.dmg, ang, shooter); }
   else if (hitCar){ damageCar(hitCar, w.dmg, shooter); sparks(cx, cy, 4); }
   else if (pointInBuilding(cx,cy)) sparks(cx, cy, 3, '#cfc8a8');
-  return {x:cx, y:cy};
+  return {x:cx, y:cy, hitKind: hitObj ? hitObj.kind : (hitCar ? 'car' : null)};
 }
 function pedShoot(p, target, dt){
   var w = WById(p.wpn);
@@ -2206,7 +2283,11 @@ function killPed(p, attacker){
     if (dating){ dating.progress = Math.max(0, dating.progress-12); dating.active = null; restoreObjective(); }
     toast(TL({en:'Victoria is in hospital… ❤ dropped',zh:'维多利亚住院了……❤ 好感下降'}), '#e5484d');
   }
-  if (attacker===player && isEnemyGang(p.kind)) addHeat(0.9);
+  /* Killing a rival gang member raises NO heat (David): a gang
+     firefight is not a reported crime. Killing a cop still pays
+     its 2.4 above; a civilian killed by hand adds none, exactly
+     as before — only explosions price civilian kills per body
+     (see blastKillHeat). */
   if (mission) mission.onKill && mission.onKill(p);
   if (p===sweet && mission){ missionFail(T('sweetDown')); }
 }
@@ -3756,6 +3837,7 @@ function updatePed(p, dt){
   if (p.swT>0) p.swT = Math.max(0, p.swT-dt);   /* melee swing clock */
   if (inInterior && p!==interiorPed) return;
   if (!inInterior && p===interiorPed) return;
+  if ((p.stumbleT||0)>0){ p.stumbleT -= dt; return; }   /* knocked flying by a car (see carHitPed): stand still and stagger it off, then carry on — a follower falls straight back into formation */
   var distP = Math.hypot(player.x-p.x, player.y-p.y);
   /* flee — run from whoever hurt him (p.threat; the player if that
      is unknown), at a panic run faster than his stroll. He only
@@ -3929,10 +4011,12 @@ function updatePed(p, dt){
    One tier per star, and every knob rises together: how many
    officers respond, how many patrol cars join the chase, how fast
    replacements arrive (spawnT — 1 star trickles in, 5 stars pour),
-   and how slowly your heat bleeds off while no cop can see you
-   (decay, applied in the main loop — the lower it is, the longer
-   you must stay hidden to shed a star, so high stars are far
-   harder to shake). 1 star is a token response: two officers, no
+   and how fast your heat bleeds off (decay, applied in the main
+   loop at the full rate while no cop can see you and at half rate
+   while one can — the lower it is, the longer a star takes to
+   shed, so high stars are harder to shake; 5 stars' decay was
+   raised a notch so even the top level can be waited out).
+   1 star is a token response: two officers, no
    cars, slow in and quick to forget. 5 stars is everything the
    city has — plus a tank, dispatched in the block below. */
 var WANTED_TIERS = [
@@ -3941,7 +4025,7 @@ var WANTED_TIERS = [
   {cops:4,  cars:1, spawnT:2.5, decay:0.22},
   {cops:6,  cars:2, spawnT:1.8, decay:0.16},
   {cops:8,  cars:3, spawnT:1.3, decay:0.11},
-  {cops:10, cars:4, spawnT:0.9, decay:0.07}
+  {cops:10, cars:4, spawnT:0.9, decay:0.10}
 ];
 function updateCopSpawning(dt){
   copSpawnT -= dt;
@@ -4137,7 +4221,7 @@ function updateCar(c, dt){
   var nx = c.x + hx*c.spd*dt, ny = c.y + hy*c.spd*dt;
   /* run over check */
   if (!player.inCar && Math.hypot(player.x-c.x, player.y-c.y)<30){ damagePlayer(18, c.x, c.y); player.x += hx*30; player.y += hy*30; }
-  peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-c.x, p.y-c.y)<28){ damagePed(p, 60, c.a, null); } });
+  peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-c.x, p.y-c.y)<28){ carHitPed(p, c, 60, null); } });   /* traffic impact: followers & civilians are knocked flying, never killed, by an ordinary car (David) */
   /* Buildings are solid for traffic too — and with the car's real
      body radius, not just its centre point: the old centre-only
      check let long vehicles nose half their body into a shopfront
@@ -4491,7 +4575,8 @@ function updatePlayer(dt){
     /* hit peds while driving (a flying plane hits nobody) */
     if (Math.abs(c.spd)>60 && !airborne){
       peds.forEach(function(p){ if (!p.dead && p!==interiorPed && Math.hypot(p.x-c.x, p.y-c.y)<c.r+10){
-        damagePed(p, c.vtype==='tank' ? 100 : Math.min(100, Math.abs(c.spd)*0.35), c.a, player); crimeWitness(c.x, c.y, 1.2);
+        carHitPed(p, c, c.vtype==='tank' ? 100 : Math.min(100, Math.abs(c.spd)*0.35), player);
+        if (!isEnemyGang(p.kind)) crimeWitness(c.x, c.y, 1.2);   /* running a rival gang member down is a firefight, not a reported crime (David) — running anyone else down still reports exactly as before, civilians included */
       }});
       /* the tank simply crushes other vehicles */
       if (c.vtype==='tank'){
@@ -6444,14 +6529,20 @@ function loop(ts){
        resolvePeopleCollisions) — after every ped has moved */
     resolvePeopleCollisions();
     updateCopSpawning(dt);
-    /* heat decay & wanted shrink while hidden */
+    /* heat decay & wanted shrink (David): heat now bleeds off
+       even while police are nearby — at HALF the per-star rate
+       when a cop is within 520, the full rate when nobody is
+       watching. The star level simply follows the heat back
+       down: losing a star no longer demands a completely
+       cop-free area. (Scripted mission chases are untouched —
+       the escape step re-pins heat and stars itself each frame.) */
     var copNear = false;
     for (var cni=0; cni<peds.length; cni++){ var cnp = peds[cni];
       if (!cnp.dead && cnp.kind==='cop'){ var cndx = cnp.x-player.x, cndy = cnp.y-player.y;
         if (cndx*cndx+cndy*cndy < 270400){ copNear = true; break; } } }
-    if (!copNear && wanted>0){ var wTier = WANTED_TIERS[wanted]; heat = Math.max(0, heat - dt*(wTier ? wTier.decay : 0.14)); }   /* per-star decay (see WANTED_TIERS): 1 star fades fast, 5 stars barely cools while you hide */
+    if (wanted>0){ var wTier = WANTED_TIERS[wanted]; var dRate = wTier ? wTier.decay : 0.14; heat = Math.max(0, heat - dt*dRate*(copNear ? 0.5 : 1)); }
     var target = heat>=8.5?5 : heat>=6?4 : heat>=4?3 : heat>=2.2?2 : heat>=0.9?1 : 0;
-    if (target<wanted && !copNear) wanted = target;
+    if (target<wanted) wanted = target;
     if (wanted===0) heat = Math.max(0, heat - dt*0.3);
     /* siren */
     if (AC && sirenGain){
@@ -7691,15 +7782,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .8 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .9 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .8) in one consolidated announcement — the version bump
+   (.1 – .9) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.8';
+var GAME_VERSION = '20261208.9';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7785,13 +7876,30 @@ var CHANGELOG = [
       {zh:'今天（12 月 8 日）的全部更新（.1–.7）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .7, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]},
-  { v:'20261208.8', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.8', date:'2026-12-08', groups:[
     { title:{zh:'召集 / 解散', en:'Rally / Dismiss'}, items:[
       {zh:'召集按钮一键两用：没有兄弟跟着时显示「📞 召集 n/m」，点一下召集；有兄弟跟着时，按钮变成「解散 n 人」，再点一下，全部跟随成员就地散开、恢复普通闲逛——不死人、不扣钱、没有惩罚，之后再点召集随时能叫回来', en:'The call button now does both jobs: with nobody following it shows 📞 CALL n/m and one tap rallies the crew; while the crew is with you, the same button turns into DISMISS n — one tap and every follower stops where he stands and goes back to wandering. Nobody dies, no money is lost, there is no penalty, and you can rally them again any time'},
       {zh:'带着兄弟走出东区，按钮也会一直显示，方便你随时解散（步行时显示，开车或在室内时隐藏）；电脑按 C 键同样切换：没人时召集，有人时解散', en:'Take the crew out of Eastside and the button stays on screen so you can dismiss them anywhere (shown on foot, hidden while driving or indoors); on a computer the C key toggles the same way — rally with an empty crew, dismiss with one following'}
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.8）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .8, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.9', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'通缉规则', en:'Wanted Rules'}, items:[
+      {zh:'帮派火拼不再涨通缉：打中、打死敌对帮派成员——子弹、拳头、爆炸波及、开车撞——都不再涨通缉热量；打警察、打平民照常涨（打中警察、打死警察的热量不变）', en:'Gang firefights no longer raise your wanted level: hitting or killing rival gang members — by bullet, fist, blast or car — adds no heat at all. Hitting police or civilians still counts exactly as before (hit a cop, kill a cop: unchanged)'},
+      {zh:'爆炸不再有固定热量：只按实际炸死的人算——炸死警察、平民照常涨通缉，炸死帮派成员不涨', en:'Explosions carry no flat heat charge any more — only the people actually killed count: police and civilians as usual, rival gang members not at all'},
+      {zh:'通缉能降下来了：警察在附近时热量也会慢慢降（约是躲起来时的一半速度），躲起来按原速度降；星级跟着热量回落，不用再等附近完全没警察；五星的衰减也加快了一点', en:'Wanted now cools down: heat drains even with police nearby, at about half the hidden rate, and at the full rate while you are out of sight. Stars follow the heat down — no more waiting for a completely cop-free area — and 5 stars cools a little faster than before'}
+    ]},
+    { title:{zh:'车辆撞人', en:'Cars & People'}, items:[
+      {zh:'跟随的兄弟被车撞不会死了：普通车辆（自己的车、路上的车、警车）撞到他们只会把人弹开、踉跄一下，之后继续跟着你，不掉血；只有坦克撞到才会致死', en:'Your crew can no longer be run over: an ordinary vehicle — yours, traffic, a police car — just knocks a follower flying; he staggers, takes no damage, and falls back in behind you. Only a tank can kill a follower by running him down'},
+      {zh:'平民被普通车辆撞也不会一下撞死：只会被弹开、掉一丢丢血，绝不会致命；坦克撞到照样致命。敌对帮派成员和警察被车撞的规则不变，撞平民该涨的通缉照样涨', en:'Civilians survive ordinary cars too: a non-tank vehicle knocks them flying and costs them a sliver of health, never their life — a tank still kills outright. Rival gang members and police are run over exactly as before, and hitting a civilian still raises heat as a crime'}
+    ]},
+    { title:{zh:'沙漠坦克', en:'Desert Tanks'}, items:[
+      {zh:'红谷沙漠新增 6 台可驾驶的坦克：分散停在红谷机场两头、沙漠主路边和沙漠东西两侧，远远就能看见；原来那台坦克的位置和数量不变', en:'Six more drivable tanks in Red Valley: parked in plain sight at both ends of the Red Valley airstrip, along the desert main roads and on the desert\u2019s east and west edges. The original tank is right where it always was'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.9）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .9, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
