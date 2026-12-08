@@ -672,7 +672,7 @@ var STR = {
   turfSafe:{en:'Eastside is safe. For now.',zh:'东区暂时安全了。'},
   freeRoam:{en:'Free roam — earn money, buy gear, watch for gang wars.',zh:'自由模式——赚钱、买装备，小心帮派火拼。'},
   copKilled:{en:'Cop down!',zh:'警察被打倒了！'},
-  newGame:{en:'NEW GAME',zh:'开始新游戏'},
+  newGame:{en:'GUEST MODE',zh:'游客模式'},
   continueGame:{en:'CONTINUE',zh:'继续游戏'},
   overwriteQ:{en:'TAP AGAIN TO CONFIRM — OLD SAVE WILL BE ERASED',zh:'再点一次确认——旧存档会被覆盖'},
   savedToast:{en:'💾 Saved',zh:'💾 已存档'},
@@ -6341,13 +6341,13 @@ function refreshStartUI(){
   document.getElementById('pwLabel').textContent = TL({en:'🔑 SAVE PASSWORD — you set it yourself: the first password you use with this ID becomes its password', zh:'🔑 存档密码 —— 你自己设：第一次给这个 ID 输入的密码就是它的密码，之后要用同一个密码'});
   document.getElementById('pwInput').placeholder = TL({en:'Your password', zh:'输入密码'});
   cb.textContent = T('continueGame');
-  document.getElementById('startBtn').textContent = pendingOverwrite ? T('overwriteQ') : T('newGame');
+  document.getElementById('startBtn').textContent = T('newGame');
   /* CONTINUE is locked until BOTH the ID and its password are in —
-     with no ID there is nothing to continue, only a guest new game. */
+     with no ID there is nothing to continue, only guest mode. */
   cb.disabled = cloudBusy || !id || !pw;
   if (cloudBusy) return;   /* a cloud fetch is showing its own status in the hint */
   if (!id){
-    hint.className = ''; hint.textContent = TL({en:'No ID? Tap NEW GAME to play as a guest — a guest save stays on this device only and never syncs. Enter an ID and a password of your own, and your save lives on the server: on any device, enter the same ID and password and tap CONTINUE to pick up right where you left off.', zh:'不输 ID 就只能点「开始新游戏」以游客身份玩——游客存档只存在这台设备上，不同步。输入你自己的 ID 和密码，存档就存到服务器上：换任何设备，输入同一个 ID 和密码点「继续游戏」，就能接着玩。'});
+    hint.className = ''; hint.textContent = TL({en:'No ID? Tap GUEST MODE to play as a guest — a guest save stays on this device only and never syncs. Enter an ID and a password of your own, and your save lives on the server: on any device, enter the same ID and password and tap CONTINUE to pick up right where you left off.', zh:'不输 ID 就只能点「游客模式」以游客身份玩——游客存档只存在这台设备上，不同步。输入你自己的 ID 和密码，存档就存到服务器上：换任何设备，输入同一个 ID 和密码点「继续游戏」，就能接着玩。'});
   } else if (!pw){
     hint.className = ''; hint.textContent = TL({en:'Now enter this ID\u2019s password to unlock CONTINUE. First time using this ID? Whatever password you set here becomes its password.', zh:'再输入这个 ID 的密码，就能点「继续游戏」。第一次用这个 ID？你在这里设的密码就是它的存档密码。'});
   } else if (sv){
@@ -6359,7 +6359,7 @@ function refreshStartUI(){
     if (sv.ts){ var dt = new Date(sv.ts); when = dt.getFullYear() + '-' + ('0'+(dt.getMonth()+1)).slice(-2) + '-' + ('0'+dt.getDate()).slice(-2) + ' ' + ('0'+dt.getHours()).slice(-2) + ':' + ('0'+dt.getMinutes()).slice(-2); }
     hint.textContent = (lang === 'zh' ? ('本机有 ID「' + id + '」的存档：') : ('On this device, ID "' + id + '" has a save: ')) + ch + ' · $' + (sv.money || 0) + (when ? ' · ' + when : '') + TL({en:' — CONTINUE loads the newest save from the server.', zh:' ——点「继续游戏」会从服务器取最新存档。'});
   } else {
-    hint.className = ''; hint.textContent = TL({en:'Tap CONTINUE to load this ID\u2019s save from the server. Never played with this ID? Tap NEW GAME — the password you set becomes its save password on the first save.', zh:'点「继续游戏」从服务器取这个 ID 的存档。第一次用这个 ID 玩？点「开始新游戏」——第一次保存时，你设的密码就是它的存档密码。'});
+    hint.className = ''; hint.textContent = TL({en:'Tap CONTINUE to load this ID\u2019s save from the server. Never played with this ID? CONTINUE starts the game fresh under it — the password you set becomes its save password on the first save.', zh:'点「继续游戏」从服务器取这个 ID 的存档。第一次用这个 ID 玩？点「继续游戏」就直接开始进游戏——第一次保存时，你设的密码就是它的存档密码。'});
   }
 }
 function enterGameWithSave(sv, id, toastMsg){
@@ -6375,36 +6375,16 @@ function enterGameWithSave(sv, id, toastMsg){
   if (typeof mpOnEntered === 'function') mpOnEntered();
 }
 function startNewGame(){
-  var id = sidInput();
-  var pw = spwInput();
-  if (!id){
-    /* Guest mode: no ID, no password, nothing synced — the guest
-       save lives in this browser only and is gone on another device.
-       A returning guest simply picks that local save back up. */
-    cloudId = null; cloudPwHash = null; cloudDead = false;
-    var gsv = readSave('guest');
-    if (gsv){ enterGameWithSave(gsv, 'guest', T('loadedToast') + ' · ' + TL({en:'Guest (this device only)', zh:'游客（只存本机）'})); return; }
-    currentId = 'guest'; pendingOverwrite = false;
-    initAudio();
-    resetWorld();
-    document.getElementById('startScr').style.display = 'none';
-    document.getElementById('hud').style.display = 'block';
-    gameOn = true; paused = false;
-    startMission();
-    saveGame(false);
-    updateHUD();
-    if (typeof mpOnEntered === 'function') mpOnEntered();
-    return;
-  }
-  if (readSave(id) && !pendingOverwrite){
-    pendingOverwrite = true;
-    document.getElementById('startBtn').textContent = T('overwriteQ');
-    idWarn(TL({en:'This ID already has a save. Tap NEW GAME again to erase it and start over — or tap CONTINUE to keep playing it.', zh:'这个 ID 已经有存档了。再点一次「开始新游戏」会删掉旧存档重新开始——想接着玩就点「继续游戏」。'}));
-    return;
-  }
-  currentId = id; pendingOverwrite = false;
+  /* GUEST MODE (the big button): no ID, no password, nothing synced —
+     the guest save lives in this browser only and is gone on another
+     device. A returning guest simply picks that local save back up.
+     Whatever is typed in the ID box is ignored here: playing under an
+     ID always goes through CONTINUE, which either loads that ID's
+     save or starts a fresh one for a first-time ID. */
   cloudId = null; cloudPwHash = null; cloudDead = false;
-  try { localStorage.setItem('sa2d_lastId', id); localStorage.removeItem(saveKeyFor(id)); } catch(e){}
+  var gsv = readSave('guest');
+  if (gsv){ enterGameWithSave(gsv, 'guest', T('loadedToast') + ' · ' + TL({en:'Guest (this device only)', zh:'游客（只存本机）'})); return; }
+  currentId = 'guest'; pendingOverwrite = false;
   initAudio();
   resetWorld();
   document.getElementById('startScr').style.display = 'none';
@@ -6414,18 +6394,6 @@ function startNewGame(){
   saveGame(false);
   updateHUD();
   if (typeof mpOnEntered === 'function') mpOnEntered();
-  /* With a password in the box, this ID syncs from the very first
-     save: the hash is computed async, then the fresh save is pushed
-     up — for a brand-new ID that first push is what sets its cloud
-     password. No password: the ID stays a local-only save slot. */
-  if (pw){
-    pwHashFor(pw).then(function(hash){
-      if (currentId !== id || !gameOn) return;
-      cloudId = id; cloudPwHash = hash;
-      rememberPwHash(id, hash);
-      cloudPushSave();
-    });
-  }
 }
 function continueGame(){
   var id = sidInput();
@@ -6474,12 +6442,31 @@ function continueGame(){
         saveGame(false);
         return;
       }
-      cb.disabled = false;
-      if (res.status === 'offline'){
-        idWarn(TL({en:'Can\u2019t reach the server, and this device has no save for ID "' + id + '" either. Check your connection — or tap NEW GAME to start fresh (it syncs once you are online).', zh:'连不上服务器，这台设备上也没有 ID「' + id + '」的存档。检查一下网络——或者点「开始新游戏」从头玩（联网后会自动同步）。'}));
-      } else {
-        idWarn(TL({en:'No save under ID "' + id + '" yet — tap NEW GAME to start one. The password you just entered becomes its save password on the first save.', zh:'ID「' + id + '」还没有存档——点「开始新游戏」新建。你刚输的密码会在第一次保存时成为它的存档密码。'}));
+      if (res.status === 'none'){
+        /* First time with this ID: the server has no save for it and
+           neither does this device — so CONTINUE itself starts the
+           game. Syncing is armed with the password just entered, and
+           the saveGame below writes locally AND pushes to the cloud:
+           that first push is what creates this ID's cloud save and
+           sets its password. */
+        cloudId = id; cloudPwHash = hash; cloudDead = false;
+        rememberPwHash(id, hash);
+        currentId = id; pendingOverwrite = false;
+        try { localStorage.setItem('sa2d_lastId', id); } catch(e){}
+        initAudio();
+        resetWorld();
+        document.getElementById('startScr').style.display = 'none';
+        document.getElementById('hud').style.display = 'block';
+        gameOn = true; paused = false;
+        startMission();
+        saveGame(false);
+        updateHUD();
+        toast(TL({en:'🆕 First time with ID "' + id + '" — new game started, saving to the server under this ID', zh:'🆕 ID「' + id + '」第一次玩——已开始新游戏，存档会存到服务器上跟着这个 ID 走'}), '#8fd06a');
+        if (typeof mpOnEntered === 'function') mpOnEntered();
+        return;
       }
+      cb.disabled = false;
+      idWarn(TL({en:'Can\u2019t reach the server, and this device has no save for ID "' + id + '" either. Check your connection, then tap CONTINUE again.', zh:'连不上服务器，这台设备上也没有 ID「' + id + '」的存档。检查一下网络，再点一次「继续游戏」。'}));
     });
   });
 }
@@ -6716,9 +6703,9 @@ function mpOnJoined(m, isCreate){
     var row = document.getElementById('mpCodeRow');
     row.style.display = 'flex';
     document.getElementById('mpCodeTxt').textContent = mpRoom;
-    mpSetStatus(TL({en:'Room created — send the code to your friends, then tap NEW GAME or CONTINUE to play.', zh:'房间建好了——把房间号发给朋友，然后点「开始新游戏」或「继续游戏」进游戏。'}), 'ok');
+    mpSetStatus(TL({en:'Room created — send the code to your friends, then tap CONTINUE or GUEST MODE to play.', zh:'房间建好了——把房间号发给朋友，然后点「继续游戏」或「游客模式」进游戏。'}), 'ok');
   } else {
-    mpSetStatus(TL({en:'Joined room ', zh:'已加入房间 '}) + mpRoom + TL({en:' · ', zh:' · '}) + n + TL({en:' player(s) inside. Tap NEW GAME or CONTINUE to play.', zh:' 人在房间里。点「开始新游戏」或「继续游戏」进游戏。'}), 'ok');
+    mpSetStatus(TL({en:'Joined room ', zh:'已加入房间 '}) + mpRoom + TL({en:' · ', zh:' · '}) + n + TL({en:' player(s) inside. Tap CONTINUE or GUEST MODE to play.', zh:' 人在房间里。点「继续游戏」或「游客模式」进游戏。'}), 'ok');
   }
   if (mpActive) toast(TL({en:'📡 Reconnected to room ', zh:'📡 已重连到房间 '}) + mpRoom, '#8fd06a');
 }
