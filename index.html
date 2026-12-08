@@ -18,6 +18,10 @@
       #minimap { width: 118px; height: 118px; border: 2px solid rgba(0,0,0,.65); border-radius: 8px; background: #20241c; display: block; margin: 0 auto; pointer-events: auto; cursor: pointer; }
       #sysBtns { display: flex; gap: 5px; margin-top: 6px; pointer-events: auto; }
       .sysBtn { flex: 1; min-height: 38px; min-width: 0; padding: 0 2px; border: 2px solid rgba(0,0,0,.6); border-radius: 8px; background: rgba(18,22,16,.82); color: #ffe9a8; font-size: 15px; font-weight: 700; cursor: pointer; }
+      /* The manual SAVE button carries a text label, not just an
+         icon (David): it is the ONLY way progress is ever saved,
+         so it has to be unmissable in the system row. */
+      #saveBtn { flex: 1.6 1 40%; font-size: 12.5px; letter-spacing: .5px; white-space: nowrap; }
       .sysBtn:active { background: rgba(60,70,40,.9); }
       /* Top bar is THREE fixed columns that can never overlap:
          minimap (left, ≤142px) · title/credit/story line (centre) ·
@@ -120,18 +124,21 @@
       #btnGas { right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 84px; height: 124px; border-radius: 16px; background: linear-gradient(180deg, rgba(52,64,44,.92), rgba(24,32,18,.94)); border-color: rgba(125,208,105,.75); font-size: 21px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnGas small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 3px; color: #aeb89c; margin-top: 3px; }
       #btnGas.on { filter: brightness(1.5); background: linear-gradient(180deg, rgba(84,110,58,.95), rgba(38,54,24,.96)); }
-      /* BRAKE PEDAL (driving only): sits LEFT of the gas pedal in the
-         same bottom-right cluster. Hold it to brake; once the car has
+      /* BRAKE PEDAL (driving only): bottom of the LEFT-hand driving
+         column (David's layout) — cannon on top, exit in the middle,
+         brake at the bottom-left corner; the gas pedal stays alone
+         at the bottom right. Hold it to brake; once the car has
          stopped, keep holding and it reverses — GTA mobile style. */
-      #btnBrake { right: 112px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 76px; height: 104px; border-radius: 16px; background: linear-gradient(180deg, rgba(76,46,40,.92), rgba(36,20,16,.94)); border-color: rgba(255,122,90,.8); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
+      #btnBrake { left: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 76px; height: 104px; border-radius: 16px; background: linear-gradient(180deg, rgba(76,46,40,.92), rgba(36,20,16,.94)); border-color: rgba(255,122,90,.8); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnBrake small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #d8aFA5; margin-top: 3px; }
       #btnBrake.on { filter: brightness(1.55); background: linear-gradient(180deg, rgba(122,58,44,.95), rgba(56,26,18,.96)); }
-      /* CANNON button (tank only): stacked above the EXIT button in
-         the driving cluster. Hidden by default — body.tankdrive is
-         set only while the player's vehicle is a tank, so it never
-         appears in any other car, in a plane, or on foot. While the
-         cannon is on cooldown it dims (.cool) until it's ready. */
-      #btnCannon { right: 112px; bottom: calc(230px + env(safe-area-inset-bottom)); width: 76px; height: 76px; background: rgba(122,54,16,.88); border-color: rgba(255,176,46,.9); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
+      /* CANNON button (tank only): top of the LEFT-hand driving
+         column, above the EXIT button (David's layout). Hidden by
+         default — body.tankdrive is set only while the player's
+         vehicle is a tank, so it never appears in any other car,
+         in a plane, or on foot. While the cannon is on cooldown it
+         dims (.cool) until it's ready. */
+      #btnCannon { left: 18px; bottom: calc(230px + env(safe-area-inset-bottom)); width: 76px; height: 76px; background: rgba(122,54,16,.88); border-color: rgba(255,176,46,.9); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnCannon small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #ffd9a8; margin-top: 2px; }
       body.tankdrive #btnCannon { display: block; }
       #btnCannon.cool { opacity: .45; }
@@ -157,7 +164,7 @@
       body.driving #btnGas { display: block; }
       body.driving #btnBrake { display: block; }
       body.driving #btnFire, body.driving #btnAct, body.driving #btnWeap, body.driving #sysBtns, body.driving #interactBtn, body.driving #btnCall { display: none !important; }
-      body.driving #btnEnter { width: 74px; height: 74px; font-size: 16px; right: 112px; bottom: calc(142px + env(safe-area-inset-bottom)); }
+      body.driving #btnEnter { width: 74px; height: 74px; font-size: 16px; left: 18px; right: auto; bottom: calc(142px + env(safe-area-inset-bottom)); }
       /* Interact sits ABOVE the whole right-hand button cluster
          (highest top edge there is 188px from the bottom) and is
          width-capped, so a long label can never reach the FIRE /
@@ -252,6 +259,8 @@
       #idInput, #pwInput { width: 100%; min-height: 46px; font-size: 17px; font-weight: 700; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
       #idInput:focus, #pwInput:focus { border-color: #ffd83d; }
       #idHint { font-size: 13px; line-height: 1.5; color: #aeb89c; margin-top: 8px; min-height: 20px; }
+      #ngConfirm { margin-top: 10px; padding: 10px 12px; border: 2px solid #b3543f; border-radius: 9px; background: rgba(60,22,16,.55); }
+      #ngConfirmTxt { font-size: 13.5px; line-height: 1.55; color: #ffd9d2; }
       #idHint.warn { color: #ffb3ab; }
       #idHint.ok { color: #8fd06a; }
       .idRow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -406,7 +415,7 @@
         <div id="sysBtns">
           <button class="sysBtn" id="muteBtn" aria-label="Sound">🔊</button>
           <button class="sysBtn" id="langBtn">EN</button>
-          <button class="sysBtn" id="saveBtn" aria-label="Save">💾</button>
+          <button class="sysBtn" id="saveBtn" aria-label="Save">💾 保存</button>
           <button class="sysBtn" id="mapBtn" aria-label="Map">🗺️</button>
         </div>
       </div>
@@ -519,6 +528,14 @@
         <div id="idHint"></div>
         <div class="idRow">
           <button id="continueBtn"></button>
+          <button id="newGameBtn" class="ghost"></button>
+        </div>
+        <div id="ngConfirm" style="display:none">
+          <div id="ngConfirmTxt"></div>
+          <div class="idRow">
+            <button id="ngYesBtn"></button>
+            <button id="ngNoBtn" class="ghost"></button>
+          </div>
         </div>
       </div>
       <div id="mpBox">
@@ -2167,6 +2184,13 @@ function fireHitscan(shooter, x, y, ang, w){
 function pedShoot(p, target, dt){
   var w = WById(p.wpn);
   p.fireCd -= dt;
+  /* Firing AT David marks the shooter as his attacker (David) —
+     hit or miss, bullet or swung weapon: the moment anyone opens
+     fire on the player, his crew locks onto that man and fights
+     back, in free roam and on missions alike, police included.
+     Only a person can be marked (the police helicopter fires with
+     the aircraft as shooter, and it is not in the peds list). */
+  if (target===player && peds.indexOf(p)>=0){ playerAttacker = p; playerAttackerT = 5; }
   var tx = target===player ? player.x : target.x, ty = target===player ? player.y : target.y;
   var d = Math.hypot(tx-p.x, ty-p.y);
   if (d > w.range || p.fireCd>0) return;
@@ -2835,7 +2859,9 @@ function hintOnce(key, en, zh, dur){
   if (hintSeen[key]) return;
   hintSeen[key] = 1;
   toast(TL({en:en, zh:zh}), '#ffd83d', dur || 5200);
-  saveGame(false);   /* written down at once — it must never show twice */
+  /* No autosave any more (David): the "seen" flag is written down
+     only when the player saves manually — until then it lives in
+     memory for this session, which still stops repeats today. */
 }
 var lastObjTxt = null;
 function setObjective(txt){
@@ -2882,12 +2908,12 @@ function sleepSixHours(){
     if (timeOfDay < old) dayCount++;            /* slept past midnight */
     player.hp = player.maxHp;
     hudCache.clock = null;                      /* force the clock to redraw */
-    saveGame(false);                            /* autosave the new time */
+    /* no autosave on sleeping (David) — saving is manual only */
     setTimeout(function(){
       fade.style.opacity = '0';
       paused = false; sleeping = false;
       toast(TL({en:'You slept 6 hours — it is now ', zh:'睡了 6 个小时——现在是 '}) + fmtClock(), '#8fd06a');
-      setTimeout(function(){ hintOnce('sleep', '🛏️ First night: sleeping skips 6 hours, refills your health and autosaves the game.', '🛏️ 第一次过夜：睡觉会跳过 6 小时、回满生命，还会自动存档。'); }, 2800);
+      setTimeout(function(){ hintOnce('sleep', '🛏️ First night: sleeping skips 6 hours and refills your health. Saving is manual only now — tap 💾 SAVE under the minimap to record your progress.', '🛏️ 第一次过夜：睡觉会跳过 6 小时、回满生命。现在只有手动存档——点小地图下面的「💾 保存」才会记录进度。'); }, 2800);
     }, 650);
   }, 800);
 }
@@ -2917,7 +2943,7 @@ document.getElementById('endBtn').onclick = function(){
   peds = peds.filter(function(p){ return p.kind!=='cop'; });
   paused = false;
   if (mission && mission.failedRestart) mission.failedRestart();
-  saveGame(false);   /* autosave the respawn state */
+  /* no autosave on respawn (David) — saving is manual only */
 };
 
 /* ---------------- Story engine — DAVID LYSANDER ----------------
@@ -2981,11 +3007,22 @@ function advanceStep(){
 }
 function enterStep(){
   var m = mission; if (!m) return;
+  /* Step-index safety (David): if the current step index ever
+     points outside the mission's (possibly reworked) step list,
+     clamp it back into range instead of soft-locking the mission —
+     an index at/past the end finishes the mission cleanly, a
+     negative one restarts the step list, and any step that fails
+     to load re-enters at the clamped index. Mission progress
+     (missionIdx) is never touched by this. */
+  if (m.si < 0) m.si = 0;
+  if (m.si >= m.def.steps.length){ finishMission(); return; }
   var s = m.def.steps[m.si];
-  m.st = {def:s, type:s.t, spawned:false, started:false, kills:0, wave:0, delay:0};
+  if (!s){ finishMission(); return; }
+  m.st = {def:s, type:s.t, spawned:false, started:false, kills:0, wave:0, delay:0, got:0, taken:{}};
   m.talkMichael = false; m.marker = null; m.stage = 'go';
   if (s.t==='talk'){ m.talkMichael = true; if (sweet && !sweet.dead) m.marker = {x:sweet.x, y:sweet.y}; }
   else if (s.t==='go' || s.t==='fight' || s.t==='wave' || s.t==='escape'){ m.marker = {x:s.at[0], y:s.at[1]}; }
+  else if (s.t==='collect'){ missionEngage(); collectMarker(); playLines(stepLines(s, 'pre'), null); }
   if (s.t==='escape'){
     missionEngage();   /* the chase is on the moment this step loads — the mission has begun, gang fighting stops */
     wanted = s.stars || 4; heat = Math.max(heat, 6.5);
@@ -2999,8 +3036,24 @@ function missionObjText(){
   var s = m.st.def;
   if (m.st.type==='fight' && m.st.spawned && s.objF) m.obj = CHP(missionIdx) + TL(s.objF).replace('%k', m.st.kills).replace('%n', stepCount(s));
   else if (m.st.type==='wave' && m.st.wave>=1 && s.objW) m.obj = CHP(missionIdx) + TL(s.objW).replace('%w', m.st.wave).replace('%n', s.waves.length);
+  else if (m.st.type==='collect' && s.objC) m.obj = CHP(missionIdx) + TL(s.objC).replace('%k', m.st.got).replace('%n', s.pts.length);
   else m.obj = CHP(missionIdx) + TL(s.obj || m.def.t);
   setObjective(m.obj);
+}
+/* Collect steps (David): a real search-and-gather objective — the
+   player must physically visit every point in s.pts (research
+   caches, clues, evidence) to finish the step; the mission marker
+   always points at the nearest point not yet collected. Nothing
+   completes by itself: no point, no progress. */
+function collectMarker(){
+  var m = mission; if (!m || !m.st || m.st.type!=='collect') return;
+  var s = m.st.def, best = null, bd = 1e9;
+  for (var i=0; i<s.pts.length; i++){
+    if (m.st.taken[i]) continue;
+    var d = Math.hypot(s.pts[i][0]-player.x, s.pts[i][1]-player.y);
+    if (d<bd){ bd = d; best = {x:s.pts[i][0], y:s.pts[i][1]}; }
+  }
+  m.marker = best;
 }
 function stepUpdate(dt){
   var m = mission; if (!m || !m.st) return;
@@ -3018,6 +3071,26 @@ function stepUpdate(dt){
     if (Math.hypot(player.x-s.at[0], player.y-s.at[1]) < (s.r||115)){
       st.started = true; m.marker = null; missionEngage();
       playLines(stepLines(s, 'dlg'), function(){ advanceStep(); });
+    }
+    return;
+  }
+  if (s.t==='collect'){
+    if (st.started) return;
+    collectMarker();
+    for (var ci=0; ci<s.pts.length; ci++){
+      if (st.taken[ci]) continue;
+      if (Math.hypot(player.x-s.pts[ci][0], player.y-s.pts[ci][1]) < (s.r||85)){
+        st.taken[ci] = true; st.got++;
+        sfx('cash'); buzzTap();
+        if (st.got >= s.pts.length){
+          st.started = true; m.marker = null;
+          playLines(stepLines(s, 'post'), function(){ advanceStep(); });
+        } else {
+          toast('🔍 ' + st.got + ' / ' + s.pts.length, '#ffe9a8');
+          missionObjText();
+        }
+        break;
+      }
     }
     return;
   }
@@ -3101,7 +3174,8 @@ function missionComplete(reward){
   toast(T('missionPassed')+'  +$'+reward, '#7dd069');
   var wasLast = (missionIdx === TOTAL_CH-1);
   missionIdx++; mission = null; missionHot = false;   /* mission over */
-  saveGame(false);   /* autosave on every mission completion */
+  /* no autosave on mission completion (David) — progress is only
+     recorded when the player taps 💾 SAVE himself */
   if (wasLast) setTimeout(showStoryEnd, 1900);
   else setTimeout(startMission, 1600);
 }
@@ -3165,6 +3239,10 @@ var STORY = [
     L('David Lysander', 'One night a week.', '一周一晚。'),
     L('Michael Romano', 'That’s how everybody starts, brother. Come on — first we get you home, then we talk money.', '大家都是这么开始的，兄弟。走吧——先送你回家，再谈钱。')
   ]},
+  { t:'fight', at:[6735,6980], n:2, obj:{en:'Walk Michael home — the landlord’s collectors are waiting by your building', zh:'送迈克尔回家——房东的讨债人守在你楼下'},
+    objF:{en:'Run off the landlord’s collectors (%k/%n)', zh:'赶走房东的讨债人 (%k/%n)'},
+    pre:[ L('Michael Romano', 'Hold up. Landlord’s collectors — and they’re not here to talk about the weather, David.', '等一下。房东的讨债人——他们可不是来聊天气的，David。') ],
+    post:[ L('Michael Romano', 'Okay. Okay! THAT is why I called you. Come on — home first, then money.', '好。好！这就是我叫你来的原因。走吧——先回家，再谈钱。') ]},
   { t:'go', at:[6735,6830], r:95, obj:{en:'Head home — your apartment in Eastside', zh:'回家——你在东区的公寓'}, dlg:[
     L('David Lysander', 'Room 4B. Rent overdue, fridge empty, one suit that doesn’t fit anymore. Twenty-two years old and this is the whole empire.', '4B 房。房租逾期，冰箱空空，一套再也穿不下的西装。22 岁，这就是我的全部江山。'),
     L('Michael Romano', '(phone) Tomorrow, nine o’clock. Wear something dark. And David — welcome back to Eastside.', '（电话）明晚九点。穿深色的。还有，David——欢迎回东区。')
@@ -3208,6 +3286,10 @@ var STORY = [
     L('David Lysander', 'Which one is this, Eddie?', '这次走的是哪样，埃迪？'),
     L('Eddie Marsh', 'Today? Just water, son. Take it to the law offices downtown. And son — whatever’s in there, it isn’t yours. Remember that and you’ll live.', '今天？只是水路，孩子。送到市中心的律师事务所去。还有，孩子——不管里面是什么，都不是你的。记住这点，你就能活下去。')
   ]},
+  { t:'fight', at:[3300,3300], n:3, obj:{en:'Carry the briefcase across town — a car has followed you since the docks', zh:'带着公文包穿城——从码头起就有一辆车跟着你'},
+    objF:{en:'They want the briefcase — fight them off (%k/%n)', zh:'他们冲着公文包来的——打退他们 (%k/%n)'},
+    pre:[ L('David Lysander', 'Same car, three turns in a row. All right, gentlemen — let’s talk about personal space.', '同一辆车，连跟了三个弯。好吧，先生们——我们来谈谈私人空间。') ],
+    post:[ L('David Lysander', 'Whatever’s in this case, people are willing to bleed for it. Noted. Downtown, then.', '不管这箱子里是什么，都有人愿意为它流血。记下了。去市中心。') ]},
   { t:'go', at:[6100,6100], r:120, obj:{en:'Deliver the briefcase downtown', zh:'把公文包送到市中心'}, dlg:[
     L('Law Clerk', 'Mr. Lysander. My employer says to tell you: punctual, discreet, and you didn’t look inside. That combination is… rare.', 'Lysander 先生。我的雇主让我转告你：准时、谨慎，而且你没有打开看过。这种组合……很稀有。'),
     L('David Lysander', 'Tell your employer rare is expensive.', '告诉你的雇主：稀有，就意味着贵。'),
@@ -3264,7 +3346,11 @@ var STORY = [
         L('Victor Moretti', 'A spine, yes. We will see if it bends before it breaks.', '骨气，有。我们看看它先弯，还是先断。')]})
     ]),
     L('Victor Moretti', 'Eat. The veal is from a farm my grandfather knew. Some things should not change.', '吃吧。这小牛肉来自我祖父认识的一个农场。有些事，不应该变。')
-  ]}
+  ]},
+  { t:'fight', at:[6100,1650], n:3, obj:{en:'Walk Victor out to his car', zh:'送维克多去他的车'},
+    objF:{en:'Castellano men in the parking lot — protect Victor (%k/%n)', zh:'停车场有卡斯特拉诺的人——保护维克多 (%k/%n)'},
+    pre:[ L('Anthony Moretti', 'Cars with no plates, Father. David — with me!', '没牌照的车，父亲。David——跟我来！') ],
+    post:[ L('Victor Moretti', 'You see, Anthony? The delivery boy eats at my table AND keeps it safe. — Good night, David.', '看见了吗，安东尼？这个送货的不但在我的桌上吃饭，还能守住这张桌子。——晚安，David。') ]}
 ]},
 { t:{en:'08 · THE INVITATION', zh:'08 · 邀请'}, r:600, steps:[
   { t:'go', at:[6645,730], r:130, obj:{en:'The Moretti house, West Hills — Victor wants a word', zh:'去西山的莫雷蒂宅邸——维克多有话要说'}, dlg:[
@@ -3280,7 +3366,11 @@ var STORY = [
     L('Victor Moretti', 'You know what separates ordinary men from powerful men? Ordinary men wait for permission.', '你知道普通人和有权势的人区别在哪吗？普通人等许可。'),
     L('David Lysander', 'Then I won’t wait, Mr. Moretti.', '那我就不等了，莫雷蒂先生。'),
     L('Victor Moretti', 'Victor. Men who eat at my table call me Victor.', '叫我维克多。在我的桌上吃过饭的人，都叫我维克多。')
-  ]}
+  ]},
+  { t:'fight', at:[6645,1080], n:3, obj:{en:'Leave the Moretti house', zh:'离开莫雷蒂宅邸'},
+    objF:{en:'Anthony’s boys are waiting at the gate (%k/%n)', zh:'安东尼的人在门口等着 (%k/%n)'},
+    pre:[ L('Anthony Moretti', 'One more test, Lysander. My boys want to see if the new man bends.', '再来一次测试，Lysander。我的人想看看这个新人弯不弯腰。') ],
+    post:[ L('Anthony Moretti', '…He doesn’t bend. Fine. FINE. Tell my father the new man passed.', '……他不弯腰。行。行。去告诉我父亲，新人过关了。') ]}
 ]},
 /* ============ ACT II — THE BUSINESS ============ */
 { t:{en:'09 · THE PROFESSOR', zh:'09 · 教授'}, r:500, steps:[
@@ -3290,7 +3380,11 @@ var STORY = [
     L('Richard Hayes', 'I love chemistry. Chemistry never promised me tenure and then gave my lab budget to the football team. — Michael says you move things. Quietly.', '我热爱化学。化学从没许诺给我终身教职，然后把我的实验室预算拨给橄榄球队。——迈克尔说你能运东西。悄悄地。'),
     L('David Lysander', 'Quietly is the only way I move things.', '我运东西，只用安静的方式。'),
     L('Richard Hayes', 'Then we may have a great deal to discuss. Not here. Cameras have ears in 1998, did you know that? Everything has ears now.', '那我们可能有很多可以谈。别在这儿。1998 年的摄像头都长耳朵了，你知道吗？现在什么都有耳朵。')
-  ]}
+  ]},
+  { t:'collect', pts:[[5450,5480],[5960,5560],[5680,6060]], r:85, obj:{en:'Richard’s research is hidden in three caches around the campus — collect it all before Moretti watchers do', zh:'理查德的研究资料分藏在校园里的三处——在莫雷蒂的盯梢者之前全部收集起来'},
+    objC:{en:'Research materials collected (%k/%n)', zh:'已收集研究资料 (%k/%n)'},
+    pre:[ L('Richard Hayes', 'One thing first. My research — three caches, hidden around this campus where the cameras can’t see. Bring me all of it, David. Quietly.', '先办一件事。我的研究——三处藏匿点，藏在校园里摄像头看不见的地方。全给我拿来，David。悄悄地。') ],
+    post:[ L('Richard Hayes', 'All of it. Every page. — You’re wasted on delivery work, David. We’ll talk business soon.', '全齐了。每一页。——你干送货屈才了，David。我们很快会谈生意的。') ]}
 ]},
 { t:{en:'10 · SECOND CHANCES', zh:'10 · 第二次机会'}, r:550, steps:[
   { t:'go', at:[1265,2560], r:120, obj:{en:'Richard’s house near the Harbor — he asked for you', zh:'去港区附近理查德的家——他点名要见你'}, dlg:[
@@ -3299,6 +3393,10 @@ var STORY = [
     L('Richard Hayes', 'Passed me over. Twenty years of published work, and they gave the chair to a man who golfs with the dean. I am not bitter. I am precise about being bitter.', '把我跳过去了。二十年的发表成果，他们把讲席给了一个陪院长打高尔夫的人。我不酸。我只是精确地酸。'),
     L('Richard Hayes', 'I have debts, David. Precise, compounding debts. And I have knowledge that is worth — let us say — considerably more than the university pays for it.', '我有债，David。精确的、利滚利的债。而我有的知识，价值——这么说吧——比大学付给我的多得多。')
   ]},
+  { t:'fight', at:[6300,6100], n:3, obj:{en:'Drive Richard to the bank, Downtown', zh:'开车送理查德去市中心的银行'},
+    objF:{en:'Debt collectors — they came to collect in person (%k/%n)', zh:'讨债人——他们亲自来收账了 (%k/%n)'},
+    pre:[ L('Richard Hayes', 'David — those men by the bank steps. I know them. That’s not a welcoming committee, that’s a collection agency with knuckles.', 'David——银行台阶边那几个人。我认识他们。那不是欢迎委员会，那是带拳头的讨债公司。') ],
+    post:[ L('Richard Hayes', 'You just… handled my creditors like weather. Like rain. — The bank, David. Before I change my mind about everything.', '你就这么……像处理天气一样处理了我的债主。像下雨一样。——去银行吧，David。趁我还没对一切改变主意。') ]},
   { t:'go', at:[6300,6100], r:120, obj:{en:'Drive Richard to the bank, Downtown', zh:'开车送理查德去市中心的银行'}, dlg:[
     L('Richard Hayes', 'Denied. Of course. A man is a number to them, and my number has a minus sign.', '被拒了。当然。在他们眼里人就是个数字，而我的数字前面有个负号。'),
     L('David Lysander', 'Then stop asking people who count numbers. I know people who count loyalty.', '那就别求数数字的人了。我认识数忠诚的人。'),
@@ -3331,7 +3429,11 @@ var STORY = [
         L('Richard Hayes', 'Prison. Yes. And mine is the kind with funerals. …Fine. Sixty-forty. I’ll remember you drive a hard bargain, David.', '监狱。是。而我的风险是带葬礼的那种。……行。六四。我会记住你砍价很狠，David。')]})
     ]),
     L('Richard Hayes', 'Then it’s a business. God forgive us both — preferably in that order.', '那这就是一门生意了。愿上帝原谅我们俩——最好按这个顺序。')
-  ]}
+  ]},
+  { t:'fight', at:[3760,2080], n:4, kind:'viper', obj:{en:'The route isn’t empty — a Red Valley crew runs it too', zh:'这条路线不是没人——红谷的一伙人也在跑'},
+    objF:{en:'Clear the route (%k/%n)', zh:'清掉这条路线 (%k/%n)'},
+    pre:[ L('Richard Hayes', 'David. Dust on the horizon, and it isn’t wind. Someone already owns this "nothing" of ours.', 'David。地平线上有尘土，不是风。已经有人占了我们这片"什么都没有"了。') ],
+    post:[ L('Richard Hayes', 'Route’s ours, then. Forty miles of nothing — and now it’s OUR nothing. Shake on it again, partner.', '那这条路归我们了。四十英里的"什么都没有"——现在是我们的"什么都没有"了。再握一次手吧，伙伴。') ]}
 ]},
 { t:{en:'13 · THE INVESTOR', zh:'13 · 投资人'}, r:800, steps:[
   { t:'go', at:[6100,1300], r:150, obj:{en:'West Hills restaurant — Victor is expecting a proposal', zh:'去西山餐厅——维克多在等一个提案'}, dlg:[
@@ -3344,7 +3446,11 @@ var STORY = [
         L('Victor Moretti', 'Consumer goods. …Very well. Trucks, warehouse, my name. But David — I always learn what moves in my trucks. Always.', '日用消费品。……好吧。卡车、仓库、我的名字。但 David——我的卡车里运什么，我最后总会知道。总会。')]})
     ]),
     L('Victor Moretti', 'One condition. Nothing — nothing — moves through my harbor without my people seeing the manifest. Family rules.', '一个条件。任何东西——任何东西——经过我的港口，我的人必须看到货单。家族规矩。')
-  ]}
+  ]},
+  { t:'fight', at:[2100,2100], n:4, obj:{en:'Victor’s condition comes with a test: a harbor crew has been skimming his manifests — handle it', zh:'维克多的条件附带一个测试：港区有一伙人在他的货单上揩油——处理掉'},
+    objF:{en:'Teach the harbor crew the new rules (%k/%n)', zh:'教教港区那帮人新规矩 (%k/%n)'},
+    pre:[ L('David Lysander', 'Victor’s orders. The manifest gets read by family eyes only — and the skimming stops tonight.', '维克多的命令。货单只能由家族的人看——揩油的事，今晚到此为止。') ],
+    post:[ L('Michael Romano', '(phone) Word travels fast, David. The harbor crew just asked who the new rules belong to. I told them: yours.', '（电话）消息传得真快，David。港区那帮人刚问新规矩是谁的。我告诉他们：你的。') ]}
 ]},
 { t:{en:'14 · A COMPLICATED DEAL', zh:'14 · 复杂的交易'}, r:850, steps:[
   { t:'fight', at:[6100,6100], n:5, obj:{en:'Downtown — close the deal with the Harbor buyers', zh:'去市中心——和港区买家完成交易'},
@@ -3363,6 +3469,11 @@ var STORY = [
     L('Eddie Marsh', 'Forty crates, all manifested as machine parts. Victor’s man signed the book himself. You’re moving up, son — the water’s deeper from here.', '四十箱，货单上全写的是机器零件。维克多的人亲自签的账。你在往上走，孩子——从这儿开始，水更深了。'),
     L('David Lysander', 'Keep the dock quiet tonight, Eddie. Whatever happens inland isn’t yours.', '今晚让码头安静点，埃迪。内陆发生什么都与你无关。')
   ]},
+  { t:'wave', at:[1300,1300], waves:[3,4], obj:{en:'The shipment is on the dock — hold it until the trucks are loaded', zh:'货物已经上码头了——守住它，直到卡车装完'},
+    objW:{en:'DEFEND THE SHIPMENT — wave %w/%n', zh:'守住货物——第 %w/%n 波'},
+    toastTxt:'🚨 THEY’RE COMING FOR THE SHIPMENT!',
+    pre:[ L('Eddie Marsh', 'Son — cars, no lights, wrong end of the dock. They’re coming for the crates. Hold this dock!', '孩子——有车，没开灯，从码头那头来的。他们冲着箱子来的。守住码头！') ],
+    post:[ L('Eddie Marsh', 'Dock’s ours. Forty crates, all present and accounted for. Get them to the warehouse, son — the night isn’t done with you.', '码头是我们的了。四十箱，一箱不少。送去仓库吧，孩子——今晚还没完。') ]},
   { t:'fight', at:[2100,2100], n:6, obj:{en:'Escort the trucks to the Harbor warehouse', zh:'护送卡车去港区仓库'},
     objF:{en:'Ambush at the warehouse! (%k/%n)', zh:'仓库有埋伏！(%k/%n)'},
     pre:[ L('David Lysander', 'They knew the route, the trucks, the hour. That’s not luck — that’s a leak.', '他们知道路线、卡车、时间。这不是运气——这是泄密。') ],
@@ -3425,7 +3536,11 @@ STORY.push(
         L('Victor Moretti', 'Generous. Or diplomatic. In this family the two are cousins.', '大方。或者圆滑。在这个家族里，这两样是表亲。')]})
     ]),
     L('Victor Moretti', 'The harbor stays shared. The trucks keep rolling. This meeting is over — Leo, whatever that call was, it can wait. Family first.', '港口继续共享。卡车继续跑。会议结束——利奥，不管那通电话是什么，都可以等。家族优先。')
-  ]}
+  ]},
+  { t:'fight', at:[6100,1650], n:4, obj:{en:'Leave the restaurant', zh:'离开餐厅'},
+    objF:{en:'Anthony’s boys didn’t like how the meeting went (%k/%n)', zh:'安东尼的人不喜欢会议的结果 (%k/%n)'},
+    pre:[ L('Anthony Moretti', 'A word outside, Lysander. My boys have feelings about that meeting.', '出来说句话，Lysander。我的人对那场会很有意见。') ],
+    post:[ L('David Lysander', 'Feelings noted, Anthony. Next time, bring them to the table — that’s where this family settles things.', '意见收到了，安东尼。下次把它们带上桌——这个家族在桌上解决问题。') ]}
 ]},
 { t:{en:'19 · THE HEIR', zh:'19 · 继承人'}, r:1000, steps:[
   { t:'go', at:[6400,6000], r:130, obj:{en:'Anthony asked to meet — a café, Downtown. Go carefully', zh:'安东尼约你见面——市中心的咖啡馆。小心点'}, dlg:[
@@ -3452,7 +3567,11 @@ STORY.push(
         L('Castellano', 'Smart boy. No promises tonight. Just remember: my door exists, and doors matter most on the night everything burns.', '聪明的孩子。今晚不许诺。记住：我的门存在，而门在一切燃烧的那一晚最重要。')]})
     ]),
     L('David Lysander', 'Midnight meetings on docks. My life has become a genre, Michael would say.', '午夜在码头密会。迈克尔会说，我的人生变成某种类型片了。')
-  ]}
+  ]},
+  { t:'fight', at:[1300,1650], n:3, obj:{en:'Leave the docks', zh:'离开码头'},
+    objF:{en:'You were followed — Moretti watchers (%k/%n)', zh:'你被跟踪了——莫雷蒂的盯梢者 (%k/%n)'},
+    pre:[ L('David Lysander', 'Victor’s eyes, on me, at midnight. So the old man knew about this meeting before I did. — All right. Let’s make it worth watching.', '维克多的眼睛，盯着我，在午夜。看来老头子比我先知道这场会面。——好吧。那就让它值得一看。') ],
+    post:[ L('David Lysander', 'Tell Victor what you saw. All of it. I’d rather he hear it from his own eyes than wonder.', '去告诉维克多你们看到的。全部。我宁愿他从自己人嘴里听到，也不要他去猜。') ]}
 ]},
 { t:{en:'21 · THE FUNERAL', zh:'21 · 葬礼'}, r:1100, steps:[
   { t:'go', at:[6650,6950], r:170, obj:{en:'Eastside — Frankie’s funeral. Michael’s cousin. Show respect', zh:'去东区——弗兰基的葬礼。迈克尔的表弟。去表示敬意'}, dlg:[
@@ -3485,7 +3604,11 @@ STORY.push(
     ]));
     base.push(L('Michael Romano', 'Forget it. Forget I said anything. Come on — Frankie’s mother is making dinner Sunday. You’re still invited. Some things don’t change.', '算了。当我没说。走吧——弗兰基的妈妈周日做饭。你还在邀请名单上。有些事不会变。'));
     return base;
-  }}
+  }},
+  { t:'fight', at:[5450,6100], n:4, obj:{en:'Michael’s phone rings — Sal’s corner is being hit. Go back them up', zh:'迈克尔的电话响了——萨尔的街角被打了。去支援他们'},
+    objF:{en:'Hold Sal’s corner (%k/%n)', zh:'守住萨尔的街角 (%k/%n)'},
+    pre:[ L('Michael Romano', '(phone) Sal’s corner — NOW, David! Harbor colors, four of them. Like the old days — move!', '（电话）萨尔的街角——现在，David！港区的旗号，四个人。像当年一样——动起来！') ],
+    post:[ L('Michael Romano', 'See? That. THAT is what we are, David. Whatever the table says — this street still calls, and we still answer.', '看见了吗？这个。这才是我们，David。不管桌上怎么说——这条街一喊，我们还是会应。') ]}
 ]},
 { t:{en:'23 · THE BETRAYAL', zh:'23 · 背叛'}, r:1200, steps:[
   { t:'fight', at:[6100,6100], n:6, obj:{en:'Downtown — Walker’s men are raiding the money route', zh:'去市中心——沃克的人在抄资金路线'},
@@ -3569,7 +3692,11 @@ STORY.push(
         L('Michael Romano', 'An envelope. Twenty-two years of friendship, priced and enveloped. …I’ll take the year, David. Watch what I do with it.', '一个信封。二十二年的友情，标好了价，装进了信封。……这一年我休息，David。看着我拿这一年做什么吧。')]})
     ]));
     return lines;
-  }}
+  }},
+  { t:'fight', at:[6900,2400], n:4, obj:{en:'Trouble outside the club — Castellano men in the parking lot', zh:'夜总会外面有麻烦——停车场里有卡斯特拉诺的人'},
+    objF:{en:'Clear the club parking lot (%k/%n)', zh:'清掉夜总会停车场 (%k/%n)'},
+    pre:[ L('Michael Romano', 'David — outside. Castellano colors, smashing OUR cars. Even tonight they can’t leave us alone!', 'David——外面。卡斯特拉诺的旗号，在砸我们的车。连今晚他们都不让我们安生！') ],
+    post:[ L('Michael Romano', '…Thanks. Whatever we are now — you still come when it’s real. I’ll remember that too.', '……谢了。不管我们现在算什么——真出事时你还是会来。这我也记着。') ]}
 ]},
 { t:{en:'28 · THE INVESTIGATION', zh:'28 · 调查'}, r:1400, steps:[
   { t:'escape', at:[6735,6830], stars:4, obj:{en:'Walker raided the club — lose the police and get home', zh:'沃克抄了夜总会——甩掉警察，回家'}, dlg:[
@@ -3593,6 +3720,10 @@ STORY.push(
     L('David Lysander', 'Door forced. Equipment smashed. His coat still on the hook — Richard never leaves without the coat. Somebody took the Professor.', '门被撬了。设备被砸了。他的大衣还挂在钩子上——理查德从不空着手出门。有人带走了教授。'),
     L('Michael Romano', '(phone) Word from the desert motels: a gray sedan, no plates, asking about "the chemist." Red Valley, David. Go.', '（电话）沙漠汽车旅馆传来消息：一辆灰色轿车，没牌照，在打听"那个化学家"。红谷，David。去。')
   ]},
+  { t:'collect', pts:[[830,2290],[1020,2420],[880,2570]], r:85, obj:{en:'Search the wrecked lab — find what Richard’s kidnappers left behind', zh:'搜查被砸的实验室——找出绑走理查德的人留下的东西'},
+    objC:{en:'Clues found (%k/%n)', zh:'已找到线索 (%k/%n)'},
+    pre:[ L('David Lysander', 'Smashed glass, spilled chemicals — and men in a hurry always drop something. Look carefully, David.', '碎玻璃、洒出来的化学品——赶时间的人总会掉东西。仔细找，David。') ],
+    post:[ L('David Lysander', 'A motel matchbook. Red Valley. Room 6. — Michael was right. The desert it is.', '一盒汽车旅馆的火柴。红谷。6 号房。——迈克尔说对了。就是沙漠。') ]},
   { t:'fight', at:[3300,950], n:4, obj:{en:'Red Valley motel — get Richard back', zh:'去红谷汽车旅馆——把理查德救回来'},
     objF:{en:'Rescue Richard (%k/%n)', zh:'营救理查德 (%k/%n)'},
     post:[
@@ -3615,7 +3746,11 @@ STORY.push(
         L('Victoria Hayes', 'A truck company. Right. …You know what hurts? You’re GOOD at that. Close your eyes and it’s almost love. Almost. I’ll print what I can prove, David. Pray it isn’t you.', '一家卡车公司。对。……你知道什么最伤人吗？你很擅长这个。闭上眼睛，几乎像爱。几乎。我会印我能证明的，David。祈祷那不是你吧。')]})
     ]));
     return lines;
-  }}
+  }},
+  { t:'fight', at:[6400,6400], n:4, obj:{en:'Walk Victoria out — two men have been waiting across the street', zh:'送维多利亚出去——街对面有两个人一直在等'},
+    objF:{en:'They’re after her notes — protect Victoria (%k/%n)', zh:'他们冲着她的笔记来的——保护维多利亚 (%k/%n)'},
+    pre:[ L('Victoria Hayes', 'David — those two. They were outside the Herald this morning too. They’re not here for coffee.', 'David——那两个人。他们今天早上也在《先驱报》外面。他们不是来喝咖啡的。') ],
+    post:[ L('Victoria Hayes', '…You just protected the story that might end you. Either you’re innocent, or you’re the most interesting man in San Vesper. I haven’t decided.', '……你刚刚保护了一个可能毁掉你的故事。要么你是无辜的，要么你是圣维斯珀最有意思的男人。我还没决定。') ]}
 ]},
 { t:{en:'32 · THE WAR', zh:'32 · 战争'}, r:1800, steps:[
   { t:'wave', at:[6650,6950], waves:[5,6,7], boss:'Anthony Moretti', obj:{en:'Eastside — Anthony is coming for everything', zh:'去东区——安东尼要来夺走一切'},
@@ -3707,7 +3842,11 @@ STORY.push(
     else lines.push(L('Detective Walker', 'And you, Lysander. Still a truck company, is it? …Keep it boring, son. Boring men don’t get files.', '还有你，Lysander。还是一家卡车公司，是吗？……保持无聊吧，孩子。无聊的人不会有案卷。'));
     lines.push(L('Victoria Hayes', 'Whatever you are, David — the city decided it can live with it. That’s not absolution. It’s something rarer: it’s accurate.', '不管你是什么，David——这座城市决定它可以接受。这不是赦免。是更稀有的东西：准确。'));
     return lines;
-  }}
+  }},
+  { t:'fight', at:[6100,6400], n:4, obj:{en:'Not everyone liked the story — men are smashing Herald boxes down the street', zh:'不是所有人都喜欢这篇报道——有人在街那头砸《先驱报》的报箱'},
+    objF:{en:'Stop them (%k/%n)', zh:'阻止他们 (%k/%n)'},
+    pre:[ L('Detective Walker', 'Moretti loyalists, Lysander. Old habits with hammers. — I’ll just be over here, not seeing anything.', '莫雷蒂的死忠，Lysander。拿着锤子的老习惯。——我就站这边，什么都没看见。') ],
+    post:[ L('Victoria Hayes', 'The story stands, the presses roll, and the city argues about it over breakfast. That’s all a reporter can ask for. Thank you, David.', '报道立住了，印刷机在转，全城在早餐桌上争论它。这是记者能求的全部了。谢谢你，David。') ]}
 ]},
 { t:{en:'38 · THE FINAL MEETING', zh:'38 · 最后的会面'}, r:2000, steps:[
   { t:'talk', obj:{en:'Michael. The corner where it all started', zh:'迈克尔。一切开始的那个街角'}, dlg:function(){
@@ -3725,7 +3864,11 @@ STORY.push(
         L('Michael Romano', 'One voice. I knew you’d say it eventually — I just hoped I’d be wrong one more time. …Goodbye, David Lysander. Whatever you become, you become it without me.', '一个声音。我就知道你迟早会说出口——我只是希望自己再猜错一次。……再见，David Lysander。不管你变成什么，你都将在没有我的情况下变成它。')]})
     ]));
     return lines;
-  }}
+  }},
+  { t:'fight', at:[5450,6100], n:5, obj:{en:'The corner isn’t finished with you — Castellano’s leftovers, one last ambush', zh:'这个街角还没放过你——卡斯特拉诺的余党，最后一次埋伏'},
+    objF:{en:'Finish it where it started (%k/%n)', zh:'在一切开始的地方了结它 (%k/%n)'},
+    pre:[ L('Michael Romano', 'David — DOWN! Castellano colors, both ends of the street! Even now. EVEN NOW they come!', 'David——趴下！卡斯特拉诺的旗号，街两头都是！都到现在了。他们还来！') ],
+    post:[ L('David Lysander', 'It started on this corner with rent money, and it ends on this corner with everything. One more night, Michael. Then it’s ours.', '一切从这个街角、从房租开始，也在这个街角、带着一切结束。再一个晚上，迈克尔。然后它就是我们的了。') ]}
 ]},
 { t:{en:'39 · THE KING', zh:'39 · 王'}, r:2500, steps:[
   { t:'wave', at:[6650,6950], waves:[6,7], boss:function(){ return flags.michaelFoe ? 'Anthony Moretti' : 'Castellano'; },
@@ -3755,6 +3898,10 @@ STORY.push(
   { t:'go', at:[6645,730], r:130, obj:{en:'The Moretti house, one last time', zh:'最后一次去莫雷蒂宅邸'}, dlg:[
     L('David Lysander', 'Victor’s chair is empty. Anthony’s name is clean and his road is long. The house that fed me, tested me, and nearly buried me is a museum now. Every king has a past. Mine has an address in West Hills.', '维克多的椅子空着。安东尼的名字干净了，他的路还长。这个喂养我、考验我、差点埋葬我的家，如今是一座博物馆。每个王都有过去。我的过去，在西山有个地址。')
   ]},
+  { t:'fight', at:[6645,1080], n:4, obj:{en:'The house has one last claim on you', zh:'这栋宅子对你还有最后一次纠缠'},
+    objF:{en:'Castellano’s remnant — one last grab for the house (%k/%n)', zh:'卡斯特拉诺的余党——对这栋宅子的最后抢夺 (%k/%n)'},
+    pre:[ L('David Lysander', 'Of course. Even museums get robbed in San Vesper. — Not this one. Not tonight.', '当然。连博物馆在圣维斯珀都会被抢。——但不是这座。不是今晚。') ],
+    post:[ L('David Lysander', 'Finished. The house is a museum again — quiet, and mine to remember. Now home.', '结束了。宅子又变回博物馆了——安静，归我缅怀。现在，回家。') ]},
   { t:'go', at:[6735,6830], r:95, obj:{en:'Home — your apartment in Eastside', zh:'回家——你在东区的公寓'}, dlg:[
     L('David Lysander', 'Room 4B. The rent is paid a year in advance now. The fridge is full. The suit fits. — Twenty-two years old, and the empire is real, and the boy who couldn’t pay rent would not believe a word of it.', '4B 房。房租现在预付了一年。冰箱是满的。西装合身。——22 岁，帝国是真的，而那个付不起房租的男孩，一个字都不会信。'),
     L('David Lysander', 'Every man has a price. I paid mine in full — and I kept the receipt.', '每个人都有价码。我的，我全额付清了——收据我还留着。')
@@ -3929,9 +4076,10 @@ function updatePed(p, dt){
   /* summoned crew (gang war): a Lysander member the player called
      with the 📞 button. He fights the man the player is fighting
      (playerTarget), or ANYONE attacking the player — a cop, a
-     civilian, whoever lands a hit on him (crewThreatFor) — or the
-     nearest rival gang member, and otherwise falls into a loose
-     formation around the player and
+     civilian, whoever so much as fires at him (crewThreatFor /
+     playerAttacker) — or ANY rival gang member he can see, whom
+     he engages on sight without waiting to be attacked (David),
+     and otherwise falls into a loose formation around the player and
      follows him anywhere — on foot. If he falls hopelessly behind
      (the player drove off), he regroups off-screen rather than
      being lost forever. He is an ordinary local ped: in
@@ -3942,6 +4090,24 @@ function updatePed(p, dt){
       var ft = null;
       if (playerTarget && !playerTarget.dead && Math.hypot(playerTarget.x-p.x, playerTarget.y-p.y)<720) ft = playerTarget;
       if (!ft){ var th = crewThreatFor(p); if (th) ft = th; }   /* defend the player: anyone attacking him is fought back, not just rival gangs */
+      if (!ft){
+        /* Proactive fire (David): a follower opens up on ANY rival
+           gang member he can see — roughly 450 units — without
+           waiting for the other side to shoot first, in free roam
+           AND on missions, no exceptions. Gun carriers shoot;
+           melee carriers close in and swing (the weapon-aware
+           movement below handles both). Police are NOT shot on
+           sight — they are only fought when they attack David
+           (crewThreatFor / playerAttacker above), and family,
+           followers and teammates are never targets at all. */
+        var pbd = 450;
+        for (var pgi=0; pgi<peds.length; pgi++){
+          var pg = peds[pgi];
+          if (pg.dead || pg===p || !isEnemyGang(pg.kind)) continue;
+          var pgd = Math.hypot(pg.x-p.x, pg.y-p.y);
+          if (pgd<pbd){ pbd = pgd; ft = pg; }
+        }
+      }
       if (!ft){ var ne = nearestEnemyOf(p); if (ne && ne!==player) ft = ne; }
       if (ft){
         var fd = Math.hypot(ft.x-p.x, ft.y-p.y);
@@ -6290,6 +6456,41 @@ function raidTick(){
     if (raidBusy){ cancelRaid(); return; }   /* a mission starting stops the fight on the spot — the squad withdraws, the turf is the family's again */
     var alive = false;
     turfRaid.members.forEach(function(p){ if (p && !p.dead) alive = true; });
+    /* The garrison defends itself (David): while a raid runs, the
+       raiders hunt the turf's resident family members and the
+       residents hunt the raiders — the turf fights back whether
+       or not David is anywhere near it, and with five residents
+       against a 2–3 man squad the family usually holds its own.
+       Targets are re-picked on this 2.5 s beat whenever a man's
+       current target is dead or unset; the ordinary gang combat
+       in updatePed does the closing-in and shooting. */
+    if (alive){
+      var rt = GANG_BY_ID[turfRaid.turfId].turf;
+      var raidKind = GANG_BY_ID[turfRaid.gangId].kind;
+      var nearestOfKinds = function(p, kinds){
+        var bp = null, bd = 1e9;
+        for (var ni = 0; ni < peds.length; ni++){
+          var o = peds[ni];
+          if (o.dead || o === p || kinds.indexOf(o.kind) < 0) continue;
+          var dd = Math.hypot(o.x - p.x, o.y - p.y);
+          if (dd < bd){ bd = dd; bp = o; }
+        }
+        return bp;
+      };
+      turfRaid.members.forEach(function(rp){
+        if (rp && !rp.dead && (!rp.target || rp.target.dead)){
+          var f = nearestOfKinds(rp, ['grove', 'sweet']);
+          if (f){ rp.target = f; rp.state = 'fight'; }
+        }
+      });
+      peds.forEach(function(o){
+        if (o.dead || o.follow || (o.kind !== 'grove' && o.kind !== 'sweet')) return;
+        if (o.x < rt.x - 260 || o.x > rt.x + rt.w + 260 || o.y < rt.y - 260 || o.y > rt.y + rt.h + 260) return;
+        if (o.target && !o.target.dead) return;
+        var f2 = nearestOfKinds(o, [raidKind]);
+        if (f2){ o.target = f2; o.state = 'fight'; }
+      });
+    }
     if (!alive){
       var tg = GANG_BY_ID[turfRaid.turfId];
       turfOwner[turfRaid.turfId] = 'lysander';
@@ -6439,9 +6640,13 @@ function gangTick(){
         if (mapOpen) drawBigMap();
       }
     } else if (owner==='lysander'){
+      /* A standing garrison (David): every turf the family holds
+         keeps FIVE resident members posted in it (his 4–6 rule) —
+         more than the 2–3 men a payback squad ever brings, and
+         they fight raiders off by themselves (see raidTick). */
       var gn = 0;
       peds.forEach(function(p){ if (!p.dead && p.kind==='grove' && p.x>t.x && p.x<t.x+t.w && p.y>t.y && p.y<t.y+t.h) gn++; });
-      if (gn<3) spawnPed(t.x+50+Math.random()*(t.w-100), t.y+50+Math.random()*(t.h-100), 'grove');
+      if (gn<5) spawnPed(t.x+50+Math.random()*(t.w-100), t.y+50+Math.random()*(t.h-100), 'grove');
     }
   });
 }
@@ -6609,8 +6814,8 @@ function loop(ts){
           }
         }
       }
-      var groveN = 0; peds.forEach(function(p){ if (!p.dead && p.kind==='grove') groveN++; });
-      if (groveN<4 && (!turfOwner || turfOwner.lysander==='lysander')) spawnPed(GROVE.x+80+Math.random()*480, GROVE.y+60+Math.random()*280, 'grove');   /* no family top-up while Eastside itself is in enemy hands */
+      var groveN = 0; peds.forEach(function(p){ if (!p.dead && p.kind==='grove' && !p.follow && p.x>GROVE.x && p.x<GROVE.x+GROVE.w && p.y>GROVE.y && p.y<GROVE.y+GROVE.h) groveN++; });
+      if (groveN<5 && (!turfOwner || turfOwner.lysander==='lysander')) spawnPed(GROVE.x+80+Math.random()*(GROVE.w-160), GROVE.y+60+Math.random()*(GROVE.h-120), 'grove');   /* Eastside keeps a standing garrison of five resident family members (David) — followers passing through don't count, and there is no top-up while Eastside itself is in enemy hands */
       gangTick();   /* rival gangs top up their own turf; cleared turfs flip to Lysander */
       raidTick();   /* turf counterattacks: every few days a rival squad retakes one of your turfs (free roam only) */
     }
@@ -6724,18 +6929,20 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------------- ID cloud save system ----------------
-   The save belongs to the player ID, not to this browser. Every
-   autosave writes the local slot AND pushes to the save API on the
-   relay host (POST /save); CONTINUE pulls the cloud save down
-   (GET /save) and plays it. The password is the player's own: the
-   client sends a SHA-256 hash of it, and the first save stored under
-   an ID sets that ID's password — the same password is required to
-   read or overwrite the save afterwards. A local copy is always kept
-   too: if the server is unreachable, CONTINUE falls back to the
-   local slot (checking the password against the hash remembered on
-   this device) and the next successful autosave re-syncs, so the
-   game never blocks on the network. Playing with no ID is guest
-   mode: local-only, never synced. */
+   The save belongs to the player ID, not to this browser. Saving
+   is MANUAL ONLY (David): the 💾 SAVE button — and nothing else —
+   writes the local slot AND pushes to the save API on the relay
+   host (POST /save); CONTINUE pulls the cloud save down (GET /save)
+   and plays it; NEW GAME reads nothing and starts the ID over.
+   The password is the player's own: the client sends a SHA-256
+   hash of it, and the first save stored under an ID sets that ID's
+   password — the same password is required to read or overwrite
+   the save afterwards. A local copy is always kept too: if the
+   server is unreachable, CONTINUE falls back to the local slot
+   (checking the password against the hash remembered on this
+   device) and the next manual save re-syncs, so the game never
+   blocks on the network. Playing with no ID is guest mode: it
+   never saves at all and every entry starts fresh. */
 var SAVE_API = 'https://street-ledger-relay-dz4g6xcv-davidlysander.cloady.io/save';
 var currentId = null, pendingOverwrite = false;
 var cloudId = null, cloudPwHash = null, cloudBusy = false, cloudDead = false;
@@ -6791,11 +6998,12 @@ function cloudFetchSave(id, hash){
     }, function(){ return { status: 'offline' }; });
   }, function(){ return { status: 'offline' }; });
 }
-/* Push the current save to the cloud. Fire-and-forget: a failed push
-   never blocks or toasts mid-game — the local slot already holds the
-   save and the next autosave retries. A 403 means this ID's cloud
-   password is a different one, so syncing stops for this session
-   instead of hammering the server. */
+/* Push the current save to the cloud. Called only from a manual
+   save. Fire-and-forget: a failed push never blocks or toasts
+   mid-game — the local slot already holds the save and the next
+   manual save retries. A 403 means this ID's cloud password is a
+   different one, so syncing stops for this session instead of
+   hammering the server. */
 var cloudPushBusy = false;
 function cloudPushSave(){
   if (!cloudId || !cloudPwHash || cloudDead || cloudPushBusy) return;
@@ -6843,7 +7051,7 @@ function saveGame(manual){
        full/blocked browser store can never fake a successful save. */
     if (localStorage.getItem(saveKeyFor(currentId)) !== payload) throw new Error('verify failed');
     try { localStorage.setItem('sa2d_lastId', currentId); } catch(e2){}
-    cloudPushSave();   /* same autosave, synced to the cloud under the player's ID */
+    cloudPushSave();   /* the same manual save, synced to the cloud under the player's ID */
     if (manual) toast(T('savedToast') + ' · ID: ' + currentId, '#8fd06a');
   } catch(e){
     if (manual) toast(T('saveFail'), '#e5484d');
@@ -6892,12 +7100,20 @@ function refreshStartUI(){
   document.getElementById('pwInput').placeholder = TL({en:'Your password', zh:'输入密码'});
   cb.textContent = T('continueGame');
   document.getElementById('startBtn').textContent = T('newGame');
+  /* NEW GAME (David): sits beside CONTINUE under the same lock —
+     it needs the ID and its password too. Typing in either box
+     dismisses a pending overwrite confirmation. */
+  var ngb = document.getElementById('newGameBtn');
+  ngb.textContent = TL({en:'🆕 NEW GAME', zh:'🆕 新游戏'});
+  ngb.disabled = cloudBusy || !id || !pw;
+  var ngc = document.getElementById('ngConfirm');
+  if (ngc) ngc.style.display = 'none';   /* any UI refresh (typing, language switch) dismisses the overwrite confirmation */
   /* CONTINUE is locked until BOTH the ID and its password are in —
      with no ID there is nothing to continue, only guest mode. */
   cb.disabled = cloudBusy || !id || !pw;
   if (cloudBusy) return;   /* a cloud fetch is showing its own status in the hint */
   if (!id){
-    hint.className = ''; hint.textContent = TL({en:'No ID? Tap GUEST MODE to play as a guest — a guest save stays on this device only and never syncs. Enter an ID and a password of your own, and your save lives on the server: on any device, enter the same ID and password and tap CONTINUE to pick up right where you left off.', zh:'不输 ID 就只能点「游客模式」以游客身份玩——游客存档只存在这台设备上，不同步。输入你自己的 ID 和密码，存档就存到服务器上：换任何设备，输入同一个 ID 和密码点「继续游戏」，就能接着玩。'});
+    hint.className = ''; hint.textContent = TL({en:'No ID? Tap GUEST MODE to play as a guest — guest mode starts fresh every time and never keeps progress. Enter an ID and a password of your own, and your save lives on the server: on any device, enter the same ID and password and tap CONTINUE to pick up right where you left off, or NEW GAME to start that ID over from Mission 1.', zh:'不输 ID 就只能点「游客模式」以游客身份玩——游客模式每次进入都是全新开始，不保留进度。输入你自己的 ID 和密码，存档就存到服务器上：换任何设备，输入同一个 ID 和密码点「继续游戏」就能接着玩，点「新游戏」则让这个 ID 从第 1 关重新开始。'});
   } else if (!pw){
     hint.className = ''; hint.textContent = TL({en:'Now enter this ID\u2019s password to unlock CONTINUE. First time using this ID? Whatever password you set here becomes its password.', zh:'再输入这个 ID 的密码，就能点「继续游戏」。第一次用这个 ID？你在这里设的密码就是它的存档密码。'});
   } else if (sv){
@@ -6925,15 +7141,17 @@ function enterGameWithSave(sv, id, toastMsg){
   if (typeof mpOnEntered === 'function') mpOnEntered();
 }
 function startNewGame(){
-  /* GUEST MODE (the big button): no ID, no password, nothing synced —
-     the guest save lives in this browser only and is gone on another
-     device. A returning guest simply picks that local save back up.
-     Whatever is typed in the ID box is ignored here: playing under an
-     ID always goes through CONTINUE, which either loads that ID's
-     save or starts a fresh one for a first-time ID. */
+  /* GUEST MODE (the big button): no ID, no password, nothing saved —
+     EVERY entry is a brand-new game from Mission 1 (David). Any
+     guest save an older version left on this device is wiped on
+     entry, so a refresh can never resurrect old guest progress;
+     and guest mode offers no saving at all (the 💾 button explains
+     instead of writing a save nobody could ever load back).
+     Whatever is typed in the ID box is ignored here: playing under
+     an ID goes through CONTINUE (loads that ID's save, or starts
+     fresh for a first-time ID) or NEW GAME (always fresh). */
   cloudId = null; cloudPwHash = null; cloudDead = false;
-  var gsv = readSave('guest');
-  if (gsv){ enterGameWithSave(gsv, 'guest', T('loadedToast') + ' · ' + TL({en:'Guest (this device only)', zh:'游客（只存本机）'})); return; }
+  try { localStorage.removeItem(saveKeyFor('guest')); } catch(e){}
   currentId = 'guest'; pendingOverwrite = false;
   initAudio();
   resetWorld();
@@ -6941,8 +7159,8 @@ function startNewGame(){
   document.getElementById('hud').style.display = 'block';
   gameOn = true; paused = false;
   startMission();
-  saveGame(false);
   updateHUD();
+  toast(TL({en:'👤 Guest mode — a fresh start every time; guest progress is never saved. Play under an ID to keep progress.', zh:'👤 游客模式——每次进入都是全新开始，游客进度不会保存。想保留进度请用 ID 玩。'}), '#ffd83d', 5200);
   if (typeof mpOnEntered === 'function') mpOnEntered();
 }
 function continueGame(){
@@ -6954,6 +7172,27 @@ function continueGame(){
   cb.disabled = true;
   var hint = document.getElementById('idHint');
   hint.className = ''; hint.textContent = TL({en:'Loading the save for ID "' + id + '" from the server…', zh:'正在从服务器取 ID「' + id + '」的存档…'});
+  /* Pending NEW GAME wipe (David): this ID was wiped while the
+     cloud could not be reached, so the server may still hold the
+     OLD save. Overwrite it with a fresh initial save BEFORE
+     pulling anything — the old progress must never come back.
+     (If the push fails again, the pull below simply finds the
+     server unreachable or the slot as-is and loads nothing old
+     from this device: the local slot was already deleted.) */
+  var wp = wipePendingHash(id);
+  if (wp){
+    resetWorld();
+    pushFreshSave(id, wp, function(ok){
+      if (ok) clearWipePending(id);
+      continueGameFetch(id, pw);
+    });
+    return;
+  }
+  continueGameFetch(id, pw);
+}
+function continueGameFetch(id, pw){
+  var cb = document.getElementById('continueBtn');
+  var hint = document.getElementById('idHint');
   pwHashFor(pw).then(function(hash){
     cloudFetchSave(id, hash).then(function(res){
       cloudBusy = false;
@@ -6974,8 +7213,9 @@ function continueGame(){
       /* No cloud save yet ('none') or the server is unreachable
          ('offline'): fall back to this device's local slot, with the
          password checked against the hash remembered here. Entering
-         with the local save also arms syncing, so the next autosave
-         uploads it — that is what sets the password for a new ID. */
+         with the local save also arms syncing, so the player's next
+         MANUAL save uploads it — that is what sets the password for
+         a new ID (there is no autosave any more, David). */
       var local = readSave(id);
       var remembered = localPwHash(id);
       if (local && remembered && remembered !== hash){
@@ -6987,18 +7227,17 @@ function continueGame(){
         cloudId = id; cloudPwHash = hash; cloudDead = false;
         rememberPwHash(id, hash);
         enterGameWithSave(local, id, res.status === 'offline'
-          ? TL({en:'📴 Server unreachable — playing this device\u2019s local save; it re-syncs when you are back online', zh:'📴 连不上服务器——先玩本机存档，联网后自动同步'})
-          : TL({en:'💾 Local save loaded — it uploads to the cloud on the next save', zh:'💾 已读取本机存档——下次保存时自动同步到云端'}));
-        saveGame(false);
+          ? TL({en:'📴 Server unreachable — playing this device\u2019s local save; tap 💾 SAVE to sync it when you are back online', zh:'📴 连不上服务器——先玩本机存档，联网后点「💾 保存」同步'})
+          : TL({en:'💾 Local save loaded — it uploads to the cloud when you tap 💾 SAVE', zh:'💾 已读取本机存档——点「💾 保存」时同步到云端'}));
         return;
       }
       if (res.status === 'none'){
         /* First time with this ID: the server has no save for it and
            neither does this device — so CONTINUE itself starts the
-           game. Syncing is armed with the password just entered, and
-           the saveGame below writes locally AND pushes to the cloud:
-           that first push is what creates this ID's cloud save and
-           sets its password. */
+           game. Syncing is armed with the password just entered, but
+           NOTHING is written yet (no autosave, David): this ID's
+           cloud save — and its password — are only created when the
+           player taps 💾 SAVE himself. */
         cloudId = id; cloudPwHash = hash; cloudDead = false;
         rememberPwHash(id, hash);
         currentId = id; pendingOverwrite = false;
@@ -7009,9 +7248,8 @@ function continueGame(){
         document.getElementById('hud').style.display = 'block';
         gameOn = true; paused = false;
         startMission();
-        saveGame(false);
         updateHUD();
-        toast(TL({en:'🆕 First time with ID "' + id + '" — new game started, saving to the server under this ID', zh:'🆕 ID「' + id + '」第一次玩——已开始新游戏，存档会存到服务器上跟着这个 ID 走'}), '#8fd06a');
+        toast(TL({en:'🆕 First time with ID "' + id + '" — new game started. Tap 💾 SAVE in game to keep your progress under this ID', zh:'🆕 ID「' + id + '」第一次玩——已开始新游戏。在游戏里点「💾 保存」才会把进度存到这个 ID 名下'}), '#8fd06a');
         if (typeof mpOnEntered === 'function') mpOnEntered();
         return;
       }
@@ -7020,6 +7258,114 @@ function continueGame(){
     });
   });
 }
+/* ---------------- NEW GAME for an ID (David) ----------------
+   The 🆕 NEW GAME button beside CONTINUE: it NEVER reads a save —
+   not the local slot, not the cloud — so every tap starts the ID
+   over from Mission 1 in a completely fresh world. And the moment
+   it is confirmed, the ID's old save is WIPED FOR GOOD (David):
+   the local slot is deleted on the spot, and the cloud save is
+   immediately overwritten with a brand-new initial save (the
+   relay has no DELETE — overwriting with a fresh save IS the
+   delete), so CONTINUE can never pull the old progress back.
+   If that cloud push cannot reach the server (offline), a
+   pending-wipe flag is kept on this device: the next CONTINUE for
+   this ID re-pushes the fresh save BEFORE trusting anything it
+   pulls. After the wipe, quitting without a manual save loses the
+   new run too — CONTINUE then returns only the fresh beginning. */
+var ngPending = null;   /* {id, hash} while the wipe confirmation is on screen */
+function wipeKeyFor(id){ return 'sa2d_wipe_v1_' + encodeURIComponent(id); }
+function wipePendingHash(id){ try { return localStorage.getItem(wipeKeyFor(id)); } catch(e){ return null; } }
+function markWipePending(id, hash){ try { localStorage.setItem(wipeKeyFor(id), hash); } catch(e){} }
+function clearWipePending(id){ try { localStorage.removeItem(wipeKeyFor(id)); } catch(e){} }
+/* POST a brand-new initial save over the ID's cloud slot. The
+   caller guarantees the world has just been reset (resetWorld),
+   so collectSave() describes the fresh beginning: Mission 1,
+   starting money/health/weapons. done(ok) reports whether the
+   server actually took it. */
+function pushFreshSave(id, hash, done){
+  var prevId = currentId;
+  currentId = id;
+  var body = JSON.stringify({ id: id, pw: hash, save: collectSave() });
+  currentId = prevId;
+  fetchWithTimeout(SAVE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }, 8000)
+    .then(function(r){ done(!!(r && (r.ok || r.status === 200))); },
+          function(){ done(false); });
+}
+function beginFreshForId(id, hash){
+  ngPending = null;
+  document.getElementById('ngConfirm').style.display = 'none';
+  /* WIPE FIRST, before anything can read the old progress back:
+     local slot deleted immediately; wipe flag planted so an
+     offline cloud slot is overwritten before any future pull. */
+  try { localStorage.removeItem(saveKeyFor(id)); } catch(e){}
+  markWipePending(id, hash);
+  cloudId = id; cloudPwHash = hash; cloudDead = false;
+  rememberPwHash(id, hash);
+  currentId = id; pendingOverwrite = false;
+  try { localStorage.setItem('sa2d_lastId', id); } catch(e){}
+  initAudio();
+  resetWorld();
+  /* Overwrite the cloud save with this fresh beginning right now;
+     only a confirmed success clears the pending-wipe flag. */
+  pushFreshSave(id, hash, function(ok){ if (ok) clearWipePending(id); });
+  document.getElementById('startScr').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  gameOn = true; paused = false;
+  startMission();
+  updateHUD();
+  toast(TL({en:'🆕 New game — ID "' + id + '"’s old save has been wiped (local + cloud) and you start over from Mission 1. Tap 💾 SAVE to record this run.', zh:'🆕 新游戏——ID「' + id + '」的旧存档已清空（本地 + 云端），从第 1 关重新开始。点「💾 保存」才会记录这次进度。'}), '#8fd06a', 6000);
+  if (typeof mpOnEntered === 'function') mpOnEntered();
+}
+function newGameForId(){
+  var id = sidInput();
+  var pw = spwInput();
+  if (!id || !pw || cloudBusy){ refreshStartUI(); return; }
+  if (mpMode === 'online' && (!mpReady || !mpWs || mpWs.readyState !== 1)){
+    mpSetStatus(TL({en:'Connect first: create a room or join one with a room code.', zh:'先连上房间：创建一个房间，或输入房间号加入。'}), 'warn');
+    var box = document.getElementById('mpBox');
+    if (box && box.scrollIntoView) box.scrollIntoView({ block:'center' });
+    return;
+  }
+  cloudBusy = true;
+  var nb = document.getElementById('newGameBtn');
+  nb.disabled = true;
+  var hint = document.getElementById('idHint');
+  hint.className = ''; hint.textContent = TL({en:'Checking whether ID "' + id + '" already has progress…', zh:'正在确认 ID「' + id + '」是否已有进度……'});
+  pwHashFor(pw).then(function(hash){
+    cloudFetchSave(id, hash).then(function(res){
+      cloudBusy = false;
+      nb.disabled = false;
+      if (res.status === 'wrongpw'){
+        idWarn(TL({en:'Wrong password — that is not the password set for ID "' + id + '". Its save stays locked until the right password is entered.', zh:'密码不对——这不是 ID「' + id + '」设的存档密码。输对密码才能读到它的存档。'}));
+        return;
+      }
+      var local = readSave(id);
+      if (res.status !== 'ok' && local){
+        var remembered = localPwHash(id);
+        if (remembered && remembered !== hash){
+          idWarn(TL({en:'Wrong password — that is not the password set for ID "' + id + '". Its save stays locked until the right password is entered.', zh:'密码不对——这不是 ID「' + id + '」设的存档密码。输对密码才能读到它的存档。'}));
+          return;
+        }
+      }
+      var hasSave = (res.status === 'ok') || !!local;
+      if (!hasSave){ beginFreshForId(id, hash); return; }
+      /* The ID has progress somewhere: confirm once, in-page, and
+         say plainly what happens — confirming deletes the old save
+         immediately and permanently, local and cloud alike. */
+      ngPending = {id:id, hash:hash};
+      document.getElementById('ngConfirmTxt').textContent = TL({
+        en:'ID "' + id + '" already has saved progress. NEW GAME permanently deletes that old save RIGHT NOW — the local save is erased and the cloud save is wiped — and starts completely over from Mission 1. The old progress cannot be recovered. Delete it and start over?',
+        zh:'ID「' + id + '」已经有存档进度了。点新游戏会立刻永久删除旧存档——本地存档马上删、云存档马上清空——然后从第 1 关完全重新开始，旧进度无法恢复。确定删除并重新开始吗？'});
+      document.getElementById('ngYesBtn').textContent = TL({en:'DELETE & START OVER', zh:'删除并重新开始'});
+      document.getElementById('ngNoBtn').textContent = TL({en:'CANCEL', zh:'取消'});
+      document.getElementById('ngConfirm').style.display = 'block';
+      hint.textContent = '';
+    });
+  });
+}
+document.getElementById('newGameBtn').onclick = function(){ newGameForId(); };
+document.getElementById('ngYesBtn').onclick = function(){ if (ngPending) beginFreshForId(ngPending.id, ngPending.hash); };
+document.getElementById('ngNoBtn').onclick = function(){ ngPending = null; document.getElementById('ngConfirm').style.display = 'none'; };
 document.getElementById('idInput').addEventListener('input', function(){ pendingOverwrite = false; refreshStartUI(); });
 document.getElementById('pwInput').addEventListener('input', function(){ pendingOverwrite = false; refreshStartUI(); });
 document.getElementById('pwInput').addEventListener('keydown', function(e){
@@ -7030,13 +7376,20 @@ document.getElementById('pwInput').addEventListener('keyup', function(e){ e.stop
 document.getElementById('continueBtn').onclick = function(){ if (typeof mpGate==='function') mpGate(true); else continueGame(); };
 document.getElementById('saveBtn').onclick = function(){
   initAudio();
-  saveGame(true);   /* saveGame falls back to the guest slot if no ID is set, and only toasts "Saved" after a verified write */
+  /* MANUAL SAVE ONLY (David): there is no autosave anywhere — not
+     on a timer, not on mission completion, not on sleeping,
+     respawning or backgrounding the page. This button is the one
+     and only way progress is ever written, and guest mode cannot
+     save at all (guest progress is never kept). */
+  if (currentId === 'guest'){
+    toast(TL({en:'👤 Guest mode never saves progress — play under an ID and tap 💾 SAVE to keep it.', zh:'👤 游客模式不保存进度——请用 ID 玩，在游戏里点「💾 保存」保留进度。'}), '#ffd83d', 4200);
+    return;
+  }
+  saveGame(true);   /* writes locally, verifies the write, then pushes to the cloud under the player's ID */
 };
-/* autosave: every 20 s while playing, and whenever the page is hidden */
-setInterval(function(){ if (gameOn && currentId && !paused && !dlgOpen) saveGame(false); }, 20000);
+/* No autosave interval (David): saving happens only via 💾 SAVE. */
 document.addEventListener('visibilitychange', function(){
   if (document.hidden){
-    saveGame(false);
     /* Suspend the audio graph while backgrounded: the ambient loop,
        engine and siren oscillators otherwise keep the audio process
        rendering silence in the background, which costs battery and
@@ -7613,7 +7966,7 @@ function mpMissionDone(owner, m){
        do not move at all */
     player.money += reward;
     sfx('mission');
-    saveGame(false);
+    /* no autosave (David) — the help reward is kept when the player saves manually */
     toast('🤝 ' + TL({en:'You helped finish Mission ', zh:'你帮队友打完了任务 '}) + (m.idx + 1) +
           TL({en:' — help reward +$', zh:' ——帮忙奖励 +$'}) + reward +
           TL({en:' · your own mission is unchanged', zh:' · 你自己的任务进度不变'}), '#7dd069');
@@ -7782,15 +8135,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .9 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .10 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .9) in one consolidated announcement — the version bump
+   (.1 – .10) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.9';
+var GAME_VERSION = '20261208.10';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7885,7 +8238,7 @@ var CHANGELOG = [
       {zh:'今天（12 月 8 日）的全部更新（.1–.8）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .8, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]},
-  { v:'20261208.9', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.9', date:'2026-12-08', groups:[
     { title:{zh:'通缉规则', en:'Wanted Rules'}, items:[
       {zh:'帮派火拼不再涨通缉：打中、打死敌对帮派成员——子弹、拳头、爆炸波及、开车撞——都不再涨通缉热量；打警察、打平民照常涨（打中警察、打死警察的热量不变）', en:'Gang firefights no longer raise your wanted level: hitting or killing rival gang members — by bullet, fist, blast or car — adds no heat at all. Hitting police or civilians still counts exactly as before (hit a cop, kill a cop: unchanged)'},
       {zh:'爆炸不再有固定热量：只按实际炸死的人算——炸死警察、平民照常涨通缉，炸死帮派成员不涨', en:'Explosions carry no flat heat charge any more — only the people actually killed count: police and civilians as usual, rival gang members not at all'},
@@ -7900,6 +8253,35 @@ var CHANGELOG = [
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.9）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .9, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.10', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'开炮按钮', en:'Driving Buttons'}, items:[
+      {zh:'驾驶按钮改到左侧一列：开炮（棕色）在最上、下车（绿色）在中间、刹车在左下角；油门还是右下角。开炮还是只在开坦克时出现，冷却 1.15 秒不变', en:'The driving buttons moved to a left-hand column: CANNON (brown) on top, EXIT (green) in the middle, BRAKE at the bottom-left corner — GAS stays at the bottom right. CANNON still appears only in a tank, with the same 1.15-second reload'}
+    ]},
+    { title:{zh:'小弟战斗', en:'Your Crew Fights'}, items:[
+      {zh:'召集的兄弟看到敌对帮派就直接开火：红谷帮、港口帮、市中心帮、莫雷蒂的人，只要进入视野（约 450）就打，不用等对方先动手；有枪的开枪，没枪的追上去打——任务期间也一样', en:'Your summoned crew now opens fire on sight: any rival gang member — Red Valley Vipers, Harbor Sharks, Downtown Royals, Morettis — who comes within view (about 450) gets shot at without waiting to be attacked first. Gun carriers shoot, melee carriers charge in — and it works during missions too'},
+      {zh:'任何人只要朝你开枪或者打中你，兄弟们立刻锁定他反击，不管是谁、什么情况、任务期间也一样：警察先打你，他们就打警察；平民打你也一样。警察不惹你，他们不会主动去打警察', en:'The moment ANYONE fires at you or lands a hit on you, your crew locks onto that man and fights back — whoever he is, whatever is going on, missions included. Police who shoot at you get shot back; a civilian who hits you gets hit back. But police who leave you alone are never attacked on sight'},
+      {zh:'老规矩不变：自己人打不伤——兄弟、家族成员、联机队友之间不掉血；打帮派不涨通缉，打警察、平民照常涨', en:'The old protections stand: no friendly fire — your crew, family members and co-op teammates still cannot hurt each other; gang fights still raise no wanted heat, while hitting police or civilians counts exactly as before'}
+    ]},
+    { title:{zh:'地盘与任务', en:'Turf & Missions'}, items:[
+      {zh:'任务期间可以带兄弟去抢地盘了：兄弟们在任务期间照常战斗、照常抢地盘。但任务期间敌对帮派不会主动来抢你的地盘——一接任务，正在进行的反扑立刻取消，任务期间不会有新的反扑', en:'You can take your crew turf-raiding during missions now: they fight and capture ground exactly as in free roam. But rival gangs still cannot raid YOU during a mission — the moment you take a mission, a counterattack in progress is cancelled on the spot, and no new raid starts until the mission is over'},
+      {zh:'平时敌人来抢地盘，我方地盘的人会自己反击，不用你在场：每块我方地盘常驻 5 名家族成员，来抢的小队只有 2–3 人，我方人数比他们多。反扑还是报复制——只有你先抢过他们的地盘他们才来，每 4–5 天一次', en:'When a raid does come in free roam, your turf defends itself without you: every turf the family holds keeps a standing garrison of 5 resident members who fight the raiders off on their own — and a raid squad is only 2–3 men, so your people outnumber them. Raids are still payback only (they come only after you take a rival turf), every 4–5 days'}
+    ]},
+    { title:{zh:'任务玩法', en:'Real Missions'}, items:[
+      {zh:'全部 40 个任务都改实了：每个任务至少有一件真正要做的事——清场战斗、守住据点、生存波次、搜集线索、护送目标、追逐逃亡——不再是开车到一个点、聊几句话就结束。对话保留作剧情，但不再是唯一的完成条件', en:'All 40 missions are real missions now: every one contains at least one thing you must actually DO — clear an area in combat, hold a position, survive attack waves, search for and collect clues, escort someone, chase or escape — never just drive to a marker and talk. The dialogue stays as story, but it is never the only completion condition any more'},
+      {zh:'第 15 关按新规矩重做：到港区码头后，先守住四十箱货、打退两波来抢货的敌帮，再护送卡车去仓库，路上还有埋伏', en:'Mission 15 rebuilt as the template: reach the Harbor docks, then HOLD the forty crates against two waves of raiders who come for the shipment, and only then escort the trucks to the warehouse — ambush on the way included'},
+      {zh:'新增"收集 / 搜查"玩法：第 9 关要跑遍校园收集理查德藏起来的三处研究资料；第 30 关要搜查被砸的实验室、找齐三条线索才知道理查德被带去了哪儿。运货、谈判类任务也都加了实际行动：半路伏击、债主上门、会议散场后的冲突等等', en:'New search-and-collect objectives: Mission 9 sends you across the campus gathering Richard’s three hidden research caches; Mission 30 has you search the wrecked lab for three clues before you can learn where Richard was taken. Delivery and negotiation missions gained real action too — road ambushes, debt collectors at the bank, fights after the meeting breaks up, and more'},
+      {zh:'任务标题、剧情对白、选择分支和三个结局全部原样保留，只改玩法步骤；正在进行的任务刷新后会从当前关重新开始，不会丢关卡进度', en:'Mission titles, story dialogue, choice branches and all three endings are preserved exactly — only the gameplay steps changed. A mission in progress simply restarts its current mission after a refresh; no story progress is lost'}
+    ]},
+    { title:{zh:'存档规则', en:'Save Rules'}, items:[
+      {zh:'取消全部自动存档：不再每 20 秒自动存，也不再在任务完成、睡觉、重生、切后台时自动存。只有点小地图下面的「💾 保存」才会存档——存到本机，并同步到该 ID 的云端存档', en:'Autosave is gone entirely: no more saving every 20 seconds, and no saving on mission completion, sleeping, respawning or backgrounding the app. Progress is recorded ONLY when you tap 💾 SAVE under the minimap — it writes this device and syncs to your ID’s cloud save at the same time'},
+      {zh:'开始界面新增「🆕 新游戏」按钮（需要输入 ID + 密码）：如果该 ID 已有进度，会先弹确认；点下确认后，旧存档立即永久清空——本地存档马上删除、云存档马上清掉——然后每次都从第 1 关全新开始，旧进度无法恢复', en:'A 🆕 NEW GAME button joins CONTINUE on the start screen (it needs your ID + password). If that ID already has progress, you confirm first — and confirming permanently wipes the old save on the spot: the local save is deleted immediately and the cloud save is wiped immediately. Every NEW GAME starts completely over from Mission 1, and the old progress cannot be recovered'},
+      {zh:'新游戏之后，只有你在游戏里手动点了「💾 保存」，下次输同一个 ID 点「继续游戏」才会回到那个进度；没手动存过就退出，继续游戏只能回到全新的开头（第 1 关），不会是旧进度', en:'After a NEW GAME, CONTINUE only returns to the new run if you manually saved it in game. Quit without saving and CONTINUE can only offer the fresh beginning (Mission 1) — never the wiped old progress'},
+      {zh:'游客模式每次进入都是全新开始：第 1 关、零进度，刷新后再进也一样；游客模式不保留任何进度，也不能存档——想保留进度请用 ID 玩', en:'Guest mode starts completely fresh on every entry: Mission 1, zero progress, the same after a refresh. Guest progress is never kept and guest mode cannot save at all — play under an ID to keep progress'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.10）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .10, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
@@ -7975,6 +8357,7 @@ function applyLang(){
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
+  document.getElementById('saveBtn').textContent = lang==='zh' ? '💾 保存' : '💾 SAVE';   /* the one and only save control — labelled, never just an icon */
   document.getElementById('btnCannon').innerHTML = lang==='zh' ? '开炮<small>CANNON</small>' : 'FIRE<small>CANNON</small>';
   lastEnterTxt = null; refreshEnterBtn();   /* state-aware label: 上车/ENTER on foot, 下车/EXIT in a car */
   document.getElementById('btnAct').textContent = lang==='zh' ? '互动' : 'USE';
