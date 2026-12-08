@@ -135,12 +135,15 @@
       #btnCannon small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #ffd9a8; margin-top: 2px; }
       body.tankdrive #btnCannon { display: block; }
       #btnCannon.cool { opacity: .45; }
-      /* CALL button (gang war): JS shows it only while the player
-         stands inside his own Eastside turf — it summons nearby
-         Lysander Family members to follow and fight. It is pinned
+      /* CALL button (gang war): ONE button, two jobs (David) —
+         with nobody following it summons nearby Lysander Family
+         members (shown only inside his own Eastside turf); while a
+         crew follows it becomes the DISMISS button (.dismiss,
+         amber) and stays visible anywhere on foot. It is pinned
          to the LEFT edge at mid-screen height (David's chosen
          spot), clear of the right-hand driving cluster. */
       #btnCall { left: 10px; top: 50%; transform: translateY(-50%); width: 66px; height: 66px; background: rgba(38,110,46,.88); border-color: rgba(125,208,105,.85); font-size: 14px; line-height: 1.2; display: none; }
+      #btnCall.dismiss { background: rgba(146,74,26,.9); border-color: rgba(255,176,90,.9); }
       /* Navigation readout pill: target name + distance + bearing
          arrow, pinned under the title block whenever a waypoint is
          set (on foot or driving). Pointer-events none — display only. */
@@ -662,7 +665,7 @@ var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: slide the stick on the left half of the screen to walk; FIRE shoots, CAR gets in and out of vehicles, USE interacts.<br>⌨️ PC: WASD move · mouse aim · click/Space fire · F enter/exit vehicle · E interact · Q weapon · R reload · C rally crew · M map · T chat (online) · driving: A/D steer, W gas, S brake/reverse.<br>🚗 Driving: push the stick where you want to go; hold GAS to drive, BRAKE to stop — keep holding BRAKE to reverse.',zh:'📱 手机：按住屏幕左半边滑动摇杆走路；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格开火 · F 上下车 · E 互动 · Q 武器 · R 换弹 · C 召集 · M 地图 · T 聊天（联机） · 开车 A/D 转向、W 油门、S 刹车/倒车。<br>🚗 开车：摇杆推向哪边，车头就朝哪边；按住「油门」前进，「刹车」刹车，停稳后继续按住就倒车。'},
+  controls:{en:'📱 Touch: slide the stick on the left half of the screen to walk; FIRE shoots, CAR gets in and out of vehicles, USE interacts.<br>⌨️ PC: WASD move · mouse aim · click/Space fire · F enter/exit vehicle · E interact · Q weapon · R reload · C rally crew / dismiss · M map · T chat (online) · driving: A/D steer, W gas, S brake/reverse.<br>🚗 Driving: push the stick where you want to go; hold GAS to drive, BRAKE to stop — keep holding BRAKE to reverse.',zh:'📱 手机：按住屏幕左半边滑动摇杆走路；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格开火 · F 上下车 · E 互动 · Q 武器 · R 换弹 · C 召集/解散 · M 地图 · T 聊天（联机） · 开车 A/D 转向、W 油门、S 刹车/倒车。<br>🚗 开车：摇杆推向哪边，车头就朝哪边；按住「油门」前进，「刹车」刹车，停稳后继续按住就倒车。'},
   pcTitle:{en:'⌨️ KEYBOARD CONTROLS — computer detected: landscape layout, no touch buttons',zh:'⌨️ 键盘操作 —— 已检测到电脑：横屏布局，游戏里不显示触屏按钮'},
   pcKeys:{en:'<div class="kbRow"><span class="kbKey">W A S D / ←↑→↓</span><span class="kbAct">Move</span></div>'
     + '<div class="kbRow"><span class="kbKey">Mouse</span><span class="kbAct">Aim</span></div>'
@@ -671,7 +674,7 @@ var STR = {
     + '<div class="kbRow"><span class="kbKey">E</span><span class="kbAct">Interact — talk, shop, sleep, enter buildings</span></div>'
     + '<div class="kbRow"><span class="kbKey">Q</span><span class="kbAct">Weapon wheel</span></div>'
     + '<div class="kbRow"><span class="kbKey">R</span><span class="kbAct">Reload</span></div>'
-    + '<div class="kbRow"><span class="kbKey">C</span><span class="kbAct">Rally family crew (standing in your Eastside turf)</span></div>'
+    + '<div class="kbRow"><span class="kbKey">C</span><span class="kbAct">Rally family crew (standing in your Eastside turf) — with a crew following, dismisses them instead</span></div>'
     + '<div class="kbRow"><span class="kbKey">M</span><span class="kbAct">Open / close the full map</span></div>'
     + '<div class="kbRow"><span class="kbKey">T</span><span class="kbAct">Chat (online rooms) — Enter sends, Esc closes</span></div>'
     + '<div class="kbRow"><span class="kbKey">1 / 2</span><span class="kbAct">Pick a dialogue reply</span></div>'
@@ -683,7 +686,7 @@ var STR = {
     + '<div class="kbRow"><span class="kbKey">E</span><span class="kbAct">互动 —— 对话、购物、睡觉、进出建筑</span></div>'
     + '<div class="kbRow"><span class="kbKey">Q</span><span class="kbAct">武器轮盘</span></div>'
     + '<div class="kbRow"><span class="kbKey">R</span><span class="kbAct">换弹</span></div>'
-    + '<div class="kbRow"><span class="kbKey">C</span><span class="kbAct">召集家族成员（站在东区自己地盘里）</span></div>'
+    + '<div class="kbRow"><span class="kbKey">C</span><span class="kbAct">召集家族成员（站在东区自己地盘里）——有兄弟跟着时按 C 解散他们</span></div>'
     + '<div class="kbRow"><span class="kbKey">M</span><span class="kbAct">打开 / 关闭全屏地图</span></div>'
     + '<div class="kbRow"><span class="kbKey">T</span><span class="kbAct">聊天（联机房间）—— 回车发送，Esc 关闭</span></div>'
     + '<div class="kbRow"><span class="kbKey">1 / 2</span><span class="kbAct">选择对话回应</span></div>'
@@ -726,6 +729,7 @@ var STR = {
   viperTag:{en:'VIPERS',zh:'红谷帮'},
   royalTag:{en:'ROYALS',zh:'市中心帮'},
   callBtn:{en:'📞 CALL',zh:'📞 召集'},
+  dismissBtn:{en:'DISMISS',zh:'解散'},
   clerkTag:{en:'CLERK',zh:'店员'},
   entrance:{en:'ENTRANCE',zh:'入口'},
   exitSign:{en:'EXIT',zh:'出口'}
@@ -1594,7 +1598,7 @@ window.addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true
     var dLine = (typeof dlgLines!=='undefined') ? dlgLines[dlgIdx] : null;
     if (dn>=1 && dLine && dLine.ch && dLine.ch[dn-1]){ chooseOption(dLine.ch[dn-1]); return; }
   }
-  if (e.key.toLowerCase()==='c') summonCrew();
+  if (e.key.toLowerCase()==='c') toggleCrew();   /* C toggles the crew (David): nobody following → rally; a crew following → dismiss them all */
   if (e.key.toLowerCase()==='e') doInteract();
   if (e.key.toLowerCase()==='f') doEnterCar();
   if (e.key.toLowerCase()==='q') openWheel();
@@ -1696,7 +1700,7 @@ bindBtn('btnWeap', function(){ openWheel(); });
 bindBtn('btnGas', function(){ pedalHeld = true; var g = document.getElementById('btnGas'); if (g) g.classList.add('on'); }, function(){ pedalHeld = false; var g = document.getElementById('btnGas'); if (g) g.classList.remove('on'); });
 bindBtn('btnBrake', function(){ brakeHeld = true; var g = document.getElementById('btnBrake'); if (g) g.classList.add('on'); }, function(){ brakeHeld = false; var g = document.getElementById('btnBrake'); if (g) g.classList.remove('on'); });
 bindBtn('btnCannon', function(){ if (player && player.inCar) fireTankCannon(player.inCar); });   /* the button only exists in a tank; fireTankCannon re-checks the vehicle and the reload */
-bindBtn('btnCall', function(){ summonCrew(); });   /* 📞 gang-war summon — the button itself only appears inside Eastside (updateHUD) */
+bindBtn('btnCall', function(){ toggleCrew(); });   /* 📞 gang-war crew button — a toggle (updateHUD): inside Eastside with no crew it summons; with a crew following it dismisses them, anywhere on foot */
 
 var moveScratch = {x:0, y:0};
 function moveInput(){
@@ -5681,20 +5685,28 @@ function updateHUD(){
     if (navEl) navEl.style.display = 'none';
   }
   refreshEnterBtn();   /* round CAR button label: 上车 ⇄ 下车 with state */
-  /* 📞 gang-war summon button: visible only while the player is
-     on foot inside his own Eastside turf (in a car the driving CSS
-     hides it too) — missions included: the crew can be rallied at
-     any time (David) — and never while Eastside itself has been
-     retaken by a rival gang in a turf counterattack. Written only
-     on change, like every field here. */
+  /* 📞 gang-war crew button — ONE button, two jobs (David): with
+     nobody following it is the summon button, visible only while
+     the player is on foot inside his own Eastside turf (in a car
+     the driving CSS hides it too) — missions included: the crew
+     can be rallied at any time — and never while Eastside itself
+     has been retaken by a rival gang in a turf counterattack.
+     But while a crew IS following, the same button turns into
+     DISMISS and stays visible wherever the player is on foot,
+     Eastside or not, so the crew can be sent away anywhere.
+     Written only on change, like every field here. */
   var callEl = document.getElementById('btnCall');
   if (callEl){
-    var showCall = !!(!inInterior && !player.inCar && !player.dead && (!turfOwner || turfOwner.lysander==='lysander') && inRect(player.x, player.y, GROVE));
-    var callKey = (showCall ? '1' : '0') + '|' + lang + '|' + followersNow() + '/' + crewCap();
+    var folN = followersNow();
+    var showCall = !!(!inInterior && !player.inCar && !player.dead && (folN>0 || ((!turfOwner || turfOwner.lysander==='lysander') && inRect(player.x, player.y, GROVE))));
+    var callKey = (showCall ? '1' : '0') + '|' + lang + '|' + folN + '/' + crewCap();
     if (hudCache.call !== callKey){
       hudCache.call = callKey;
       callEl.style.display = showCall ? 'block' : 'none';
-      if (showCall) callEl.textContent = T('callBtn') + ' ' + followersNow() + '/' + crewCap();
+      if (showCall){
+        if (folN>0){ callEl.textContent = T('dismissBtn') + (lang==='zh' ? ' ' + folN + ' 人' : ' ' + folN); callEl.classList.add('dismiss'); }
+        else { callEl.textContent = T('callBtn') + ' ' + folN + '/' + crewCap(); callEl.classList.remove('dismiss'); }
+      }
     }
   }
   if (hudFrame % 4 === 0) drawMinimap();   /* radar at ~15 fps — plenty for a minimap, half the canvas cost */
@@ -6073,9 +6085,12 @@ function updateFreeWar(dt){
    Works identically in single player and multiplayer: the crew are
    ordinary local NPCs, so in a room each player summons and sees
    only his own — nothing about them goes over the network.
-   Summoning is MANUAL ONLY (David): the only callers of summonCrew
-   anywhere in the game are the 📞 button and the C key — the game
-   itself never rallies the crew on its own, under any circumstances. */
+   Summoning is MANUAL ONLY (David): summonCrew is only ever
+   reached through toggleCrew, which only the 📞 button and the
+   C key call — the game itself never rallies the crew on its
+   own, under any circumstances. The same button / key is also
+   the DISMISS control: while anyone is following, it stands the
+   whole crew down instead (dismissCrew). */
 /* Mission rule (David): the moment a mission is ACCEPTED — loaded
    by startMission, before the player has even travelled to the
    mission point — all gang fighting stops: a turf counterattack
@@ -6091,6 +6106,26 @@ function crewDisband(){
   var n = 0;
   peds.forEach(function(p){ if (!p.dead && p.follow){ p.follow = false; p.state = 'idle'; p.target = null; n++; } });
   return n;
+}
+/* Dismiss (David): the manual stand-down — every follower stops
+   following on the spot and goes back to ordinary wandering
+   (crewDisband: nobody dies, no money changes hands, no penalty),
+   and the crew can be rallied again any time with the 📞 button
+   or the C key. Works anywhere on foot, not just Eastside —
+   the brothers may have followed you clear across the city. */
+function dismissCrew(){
+  if (!player || player.dead || inInterior || !gameOn || paused) return;
+  if (typeof dlgOpen!=='undefined' && dlgOpen) return;
+  var n = crewDisband();
+  if (n>0){ buzzTap(); toast('👋 兄弟们散了 · Crew dismissed', '#ffd83d'); }
+}
+/* The 📞 button and the C key are a toggle (David): nobody
+   following → summon the crew; a crew following → dismiss them
+   all. summonCrew keeps its own Eastside rules, so the summon
+   half of the toggle still only works on home turf. */
+function toggleCrew(){
+  if (followersNow()>0) dismissCrew();
+  else summonCrew();
 }
 function missionEngage(){
   cancelRaid();   /* a mission starting stops any turf counterattack on the spot — squad gone, turf back to the family, next hit re-rolled 4–5 days out (David) */
@@ -7656,15 +7691,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .7 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .8 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .7) in one consolidated announcement — the version bump
+   (.1 – .8) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.7';
+var GAME_VERSION = '20261208.8';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7741,13 +7776,22 @@ var CHANGELOG = [
       {zh:'今天（12 月 8 日）的全部更新（.1–.6）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .6, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]},
-  { v:'20261208.7', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.7', date:'2026-12-08', groups:[
     { title:{zh:'坦克炮弹', en:'Tank Shells'}, items:[
       {zh:'炮弹改成实体的了：飞行中不管打到人还是车，都在碰到的位置当场引爆，不会再穿过去——NPC、警察、帮派成员、行人、跟随的兄弟，还有任何车辆都一样；打到墙和建筑、或者飞到射程终点，也照样引爆', en:'Shells are solid now: in flight, the moment a shell touches a person or a vehicle it detonates right there instead of passing through — NPCs, police, gang members, pedestrians, your own followers, and any vehicle all count. Hitting a wall or a building, or reaching the end of its range, sets it off just the same'},
       {zh:'炮弹不会炸到开炮的这辆坦克本身；爆炸还是老规矩——火光、火花、烟、震动、爆炸声和范围伤害都在，而且自己人（跟随成员、家族成员、联机队友）照样不掉血；开炮冷却 1.15 秒不变', en:'A shell never goes off on the tank that fired it. The blast itself is unchanged — fire, sparks, smoke, screen shake, the boom and area damage — and your own people (followers, family members, co-op teammates) still take no damage from it. The 1.15-second cannon reload is unchanged'}
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.7）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .7, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.8', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'召集 / 解散', en:'Rally / Dismiss'}, items:[
+      {zh:'召集按钮一键两用：没有兄弟跟着时显示「📞 召集 n/m」，点一下召集；有兄弟跟着时，按钮变成「解散 n 人」，再点一下，全部跟随成员就地散开、恢复普通闲逛——不死人、不扣钱、没有惩罚，之后再点召集随时能叫回来', en:'The call button now does both jobs: with nobody following it shows 📞 CALL n/m and one tap rallies the crew; while the crew is with you, the same button turns into DISMISS n — one tap and every follower stops where he stands and goes back to wandering. Nobody dies, no money is lost, there is no penalty, and you can rally them again any time'},
+      {zh:'带着兄弟走出东区，按钮也会一直显示，方便你随时解散（步行时显示，开车或在室内时隐藏）；电脑按 C 键同样切换：没人时召集，有人时解散', en:'Take the crew out of Eastside and the button stays on screen so you can dismiss them anywhere (shown on foot, hidden while driving or indoors); on a computer the C key toggles the same way — rally with an empty crew, dismiss with one following'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.8）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .8, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
