@@ -119,6 +119,15 @@
       #btnBrake { right: 112px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 76px; height: 104px; border-radius: 16px; background: linear-gradient(180deg, rgba(76,46,40,.92), rgba(36,20,16,.94)); border-color: rgba(255,122,90,.8); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnBrake small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #d8aFA5; margin-top: 3px; }
       #btnBrake.on { filter: brightness(1.55); background: linear-gradient(180deg, rgba(122,58,44,.95), rgba(56,26,18,.96)); }
+      /* CANNON button (tank only): stacked above the EXIT button in
+         the driving cluster. Hidden by default — body.tankdrive is
+         set only while the player's vehicle is a tank, so it never
+         appears in any other car, in a plane, or on foot. While the
+         cannon is on cooldown it dims (.cool) until it's ready. */
+      #btnCannon { right: 112px; bottom: calc(230px + env(safe-area-inset-bottom)); width: 76px; height: 76px; background: rgba(122,54,16,.88); border-color: rgba(255,176,46,.9); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
+      #btnCannon small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #ffd9a8; margin-top: 2px; }
+      body.tankdrive #btnCannon { display: block; }
+      #btnCannon.cool { opacity: .45; }
       /* Navigation readout pill: target name + distance + bearing
          arrow, pinned under the title block whenever a waypoint is
          set (on foot or driving). Pointer-events none — display only. */
@@ -279,6 +288,7 @@
       <button class="actBtn" id="btnWeap">GUN</button>
       <button class="actBtn" id="btnGas">油门<small>GAS</small></button>
       <button class="actBtn" id="btnBrake">刹车<small>BRAKE</small></button>
+      <button class="actBtn" id="btnCannon">开炮<small>CANNON</small></button>
     </div>
     <button id="interactBtn"></button>
 
@@ -417,7 +427,7 @@ var lang = 'zh';
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
-  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>🚗 Driving: once you\u2019re in a car every other button hides. Point the stick where you want the car to face — the nose turns straight to that direction, even spinning a full 360° on the spot, no wide loops and no dead zone: the lightest push already turns, and the harder you push the faster it turns. Two pedals sit bottom-right: hold GAS to go, hold BRAKE to brake — keep holding BRAKE once stopped to reverse. Only the EXIT button stays.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload · in a car: A/D steer, W gas, S brake / reverse<br>✈️ Planes wait on both airstrips — hold the gas on the runway to take off, ease off to land. The desert tank crushes cars.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：上车后其他按钮全部隐藏。把摇杆推向你想让车头朝的方向，车头就直接转过去——停着也能原地转满 360°，不用绕圈；没有死角，轻推就有反应，推得越大转得越快。右下角两个踏板：按住「油门」前进，按住「刹车」刹车，停稳后继续按住「刹车」就倒车。只留一个「下车」按钮。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹 · 开车时 A/D 转向、W 油门、S 刹车/倒车<br>✈️ 两个机场都有飞机——在跑道上按住油门加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。'},
+  controls:{en:'📱 Touch: press anywhere on the LEFT half of the screen — a floating stick appears under your finger; slide to move, release and it vanishes. FIRE shoots, CAR enters vehicles, USE interacts.<br>🚗 Driving: once you\u2019re in a car every other button hides. Point the stick where you want the car to face — the nose turns straight to that direction, even spinning a full 360° on the spot, no wide loops and no dead zone: the lightest push already turns, and the harder you push the faster it turns. Two pedals sit bottom-right: hold GAS to go, hold BRAKE to brake — keep holding BRAKE once stopped to reverse. Only the EXIT button stays.<br>⌨️ PC: WASD move · mouse aim · click / Space shoot · F car · E interact · Q weapons · R reload · in a car: A/D steer, W gas, S brake / reverse<br>✈️ Both airstrips park three aircraft each — a little prop plane, the classic, and a fast jet. Hold the gas on the runway to take off, ease off to land. The desert tank crushes cars and fires its cannon — the CANNON button appears only while you drive it (Space on PC). At 5 stars the police send a tank AND a helicopter — shoot the chopper down if you can.<br>🕐 The clock (top right) runs day and night — the city darkens after sunset and warms at dawn.<br>🛏️ At home, walk to the bed and press USE to sleep: +6 hours, any time you like.<br>🚔 You only get wanted when police are nearby to see the crime — no cops around, nobody reports it.',zh:'📱 手机：手指按在屏幕左半边任意位置，浮动摇杆会出现在手指下，滑动移动，松开消失；「开火」射击，「上车」上下车，「互动」互动，「武器」换武器。<br>🚗 开车：上车后其他按钮全部隐藏。把摇杆推向你想让车头朝的方向，车头就直接转过去——停着也能原地转满 360°，不用绕圈；没有死角，轻推就有反应，推得越大转得越快。右下角两个踏板：按住「油门」前进，按住「刹车」刹车，停稳后继续按住「刹车」就倒车。只留一个「下车」按钮。<br>⌨️ 电脑：WASD 移动 · 鼠标瞄准 · 点击/空格射击 · F 上车 · E 互动 · Q 武器 · R 换弹 · 开车时 A/D 转向、W 油门、S 刹车/倒车<br>✈️ 两个机场各停三架飞机——小型螺旋桨飞机、经典款和速度快的喷气式飞机。在跑道上按住油门加速起飞，松油门减速降落。沙漠里的坦克能碾压车辆，还能开炮——只有开坦克时才会出现「开炮」按钮（电脑按空格）。通缉到 5 星，警方会派坦克和直升机来追你——有本事就把直升机打下来。<br>🕐 右上角有时钟，昼夜随时间更替——日落后城市会变暗，清晨有朝霞。<br>🛏️ 回家走到床边按「互动」睡觉：一次跳过 6 小时，随时都可以睡。<br>🚔 只有警察在附近亲眼看到你犯法，才会通缉你——附近没警察，就没人报警。'},
   health:{en:'HEALTH',zh:'生命'},
   tapNext:{en:'tap to continue ▸',zh:'点一下继续 ▸'},
   chooseHint:{en:'choose a response ▾',zh:'选择一句回应 ▾'},
@@ -972,7 +982,7 @@ var flags = {};
 var RELNAMES = {michael:{en:'Michael Romano',zh:'迈克尔·罗曼诺'}, victor:{en:'Victor Moretti',zh:'维克多·莫雷蒂'}, anthony:{en:'Anthony Moretti',zh:'安东尼·莫雷蒂'}, richard:{en:'Richard Hayes',zh:'理查德·海斯'}, victoria:{en:'Victoria Hayes',zh:'维多利亚·海斯'}, walker:{en:'Detective Walker',zh:'沃克警探'}};
 var gameOn = false, paused = false, inInterior = null, interiorPed = null;
 var missionIdx = 0, mission = null, sweet = null;
-var warTimer = 60, copSpawnT = 0, trafficT = 0;
+var warTimer = 60, copSpawnT = 0, trafficT = 0, copTankT = 0, copHeliT = 0;
 var timeOfDay = 0.32; /* 0..1 fraction of a day — a full day lasts 300 s of play */
 var dayCount = 1;      /* Day 1, Day 2, … — increments at midnight, saved */
 var bustedMeter = 0;
@@ -1009,7 +1019,7 @@ function resetWorld(){
   wanted = 0; heat = 0; bustedMeter = 0; inInterior = null; mission = null; missionIdx = 0; sweet = null;
   maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 75;
   timeOfDay = 0.32; dayCount = 1;
-  warTimer = 75; copSpawnT = 0;
+  warTimer = 75; copSpawnT = 0; copTankT = 0; copHeliT = 0;
   dating = {met:false, progress:15, cd:0, active:null, rewarded:false};
   rel = {michael:5, victor:0, anthony:0, richard:0, victoria:0, walker:0}; flags = {};
   gfRespawnT = -1;
@@ -1024,9 +1034,15 @@ function resetWorld(){
   spawnCar(5370, 4760, 0, false, false, 'ambulance');
   spawnCar(6970, 4760, 0, false, false, 'firetruck');
   spawnCar(4050, 1900, Math.PI/4, false, false, 'tank');
+  /* both airstrips now park THREE aircraft each (David: more
+     planes, more kinds) — the classic, a little prop plane and a
+     jet at every strip */
   spawnCar(900, 7245, 0, false, false, 'plane');
-  spawnCar(2380, 7245, 0, false, false, 'plane');
+  spawnCar(1600, 7245, 0, false, false, 'prop');
+  spawnCar(2280, 7245, 0, false, false, 'jet');
   spawnCar(3200, 2380, 0, false, false, 'plane');
+  spawnCar(3850, 2380, 0, false, false, 'jet');
+  spawnCar(4450, 2380, 0, false, false, 'prop');
   spawnCar(6170, 4760, 0, false, false, 'sports');
   spawnCar(1370, 4760, Math.PI/2, false, false, 'moto');
   /* ambient peds: busy city streets in LS / SF / LV + a few out in the country */
@@ -1056,9 +1072,16 @@ var VTYPES = {
   ambulance:{name:{en:'Ambulance',zh:'救护车'}, w:28, l:56, hp:170, max:360, accel:310, tSpd:160},
   firetruck:{name:{en:'Fire Truck',zh:'消防车'},w:30, l:72, hp:240, max:280, accel:210, tSpd:120},
   tank:     {name:{en:'Tank',zh:'坦克'},        w:40, l:64, hp:950, max:175, accel:150, tSpd:0},
-  plane:    {name:{en:'Airplane',zh:'飞机'},    w:66, l:58, hp:220, max:640, accel:250, tSpd:0},
+  plane:    {name:{en:'Airplane',zh:'飞机'},    w:66, l:58, hp:220, max:640, accel:250, tSpd:0, tkf:175},
+  prop:     {name:{en:'Prop Plane',zh:'螺旋桨飞机'}, w:46, l:40, hp:140, max:430, accel:235, tSpd:0, tkf:130},
+  jet:      {name:{en:'Jet',zh:'喷气式飞机'},   w:60, l:74, hp:280, max:900, accel:340, tSpd:0, tkf:245},
+  heli:     {name:{en:'Police Helicopter',zh:'警用直升机'}, w:34, l:54, hp:300, max:0, accel:0, tSpd:0},
   cop:      {name:{en:'Police Car',zh:'警车'},  w:26, l:48, hp:160, max:400, accel:360, tSpd:0}
 };
+/* The flyable family (David: more than one kind of plane now):
+   the classic, the little prop plane and the jet all share the
+   flight code — only their size, speed and takeoff run differ. */
+function isPlane(c){ return !!c && (c.vtype==='plane' || c.vtype==='prop' || c.vtype==='jet'); }
 function pickTrafficType(){
   var r = Math.random();
   if (r<0.21) return 'sedan'; if (r<0.33) return 'taxi'; if (r<0.45) return 'pickup';
@@ -1079,6 +1102,8 @@ function spawnCar(x,y,a,traffic,isCop,vtype){
   if (vt==='taxi') col = '#e8b91c'; else if (vt==='ambulance') col = '#eef0ee';
   else if (vt==='firetruck') col = '#c0272d'; else if (vt==='tank') col = '#4a5238';
   else if (vt==='plane') col = '#dfe3e6'; else if (vt==='cop') col = '#dfe3e6';
+  else if (vt==='prop') col = ['#c0392b','#e8b91c','#2e7d8c'][Math.floor(Math.random()*3)];
+  else if (vt==='jet') col = '#9fb4c8'; else if (vt==='heli') col = '#2c3e57';
   else if (vt==='bus') col = ['#2e7d8c','#8c2e3a','#3a6e46'][Math.floor(Math.random()*3)];
   var c = {x:x,y:y,a:a||0, spd:0, r:Math.round(VT.l*0.42), w:VT.w, l:VT.l, hp:VT.hp, maxHp:VT.hp,
            color: col, traffic:!!traffic, isCop:!!isCop, vtype:vt, driver:null, dead:false, smokeT:0,
@@ -1339,6 +1364,7 @@ bindBtn('btnAct', function(){ doInteract(); });
 bindBtn('btnWeap', function(){ openWheel(); });
 bindBtn('btnGas', function(){ pedalHeld = true; var g = document.getElementById('btnGas'); if (g) g.classList.add('on'); }, function(){ pedalHeld = false; var g = document.getElementById('btnGas'); if (g) g.classList.remove('on'); });
 bindBtn('btnBrake', function(){ brakeHeld = true; var g = document.getElementById('btnBrake'); if (g) g.classList.add('on'); }, function(){ brakeHeld = false; var g = document.getElementById('btnBrake'); if (g) g.classList.remove('on'); });
+bindBtn('btnCannon', function(){ if (player && player.inCar) fireTankCannon(player.inCar); });   /* the button only exists in a tank; fireTankCannon re-checks the vehicle and the reload */
 
 var moveScratch = {x:0, y:0};
 function moveInput(){
@@ -1503,13 +1529,52 @@ function explodeCar(c){
   cars.forEach(function(oc){ if (oc!==c && !oc.dead && Math.hypot(oc.x-c.x, oc.y-c.y)<110) damageCar(oc, 55, player); });
   addHeatAt(c.x, c.y, 2.2);
 }
-function explodeAt(x, y, rad, dmg){
+function explodeAt(x, y, rad, dmg, src){
   sfx('explosion');
   detonateFX(x, y, Math.max(0.8, rad/95), 3);
-  peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-x, p.y-y)<rad) damagePed(p, dmg, Math.atan2(p.y-y, p.x-x), player); });
-  cars.forEach(function(c){ if (!c.dead && Math.hypot(c.x-x, c.y-y)<rad+10) damageCar(c, dmg, player); });
+  /* src says whose shell this was. The player's own blasts keep the
+     classic attribution (his victims scream, witnesses report him).
+     A POLICE tank's shell passes its car as src: vehicles it wrecks
+     are credited to it, but people are hurt with a null attacker —
+     a bystander must never scream or raise heat "because the
+     player did it" when the police did the shooting. */
+  var pedSrc = (src && src!==player) ? null : player;
+  peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-x, p.y-y)<rad) damagePed(p, dmg, Math.atan2(p.y-y, p.x-x), pedSrc); });
+  cars.forEach(function(c){ if (!c.dead && Math.hypot(c.x-x, c.y-y)<rad+10) damageCar(c, dmg, src||player); });
   if (!player.inCar && Math.hypot(player.x-x, player.y-y)<rad) damagePlayer(dmg*0.55, x, y);
   addHeatAt(x, y, 1.8);
+}
+/* ---------------- Tank cannon ----------------
+   The tank always COULD crush cars; now it shoots too (David).
+   One shared launcher serves both sides: the player's tank fires
+   a fixed shot straight down its barrel (fireTankCannon), the
+   5-star police tank aims at a point (its AI in updateCar). A
+   shell is an ordinary projectile of kind 'shell': it arcs to its
+   target and detonates through explodeAt(), so it gets the full
+   existing blast — fireball, sparks, smoke, screen shake, boom —
+   and it hurts people and wrecks cars in the radius. The firing
+   tank recoils through the normal knock-velocity channel, and a
+   per-tank cannonCd enforces the reload: ~1.15 s for the player
+   (the CANNON button dims while it runs down), ~2.5–3.4 s between
+   police shots (set by the AI, not here). */
+function launchShell(c, tx, ty, byPlayer){
+  var mx = c.x + Math.cos(c.a)*(c.l/2+16), my = c.y + Math.sin(c.a)*(c.l/2+16);
+  tx = Math.max(20, Math.min(WORLD-20, tx)); ty = Math.max(20, Math.min(WORLD-20, ty));
+  var dist = Math.max(60, Math.hypot(tx-mx, ty-my));
+  pushProjectile({x:mx, y:my, sx:mx, sy:my, tx:tx, ty:ty, t:0, dur: Math.max(0.2, dist/980), kind:'shell', dmg:135, src: byPlayer ? player : c});
+  sfx('rpg');
+  beep(58, 0.4, 'sine', 0.55, 26);
+  addPart(mx, my, Math.cos(c.a)*60, Math.sin(c.a)*60, 0.09, '#ffdf6b', 7);
+  sparks(mx, my, 7, '#ffb02e');
+  for (var si=0; si<4; si++) addPart(mx, my, Math.cos(c.a)*40+(Math.random()*36-18), Math.sin(c.a)*40+(Math.random()*36-18), 0.5+Math.random()*0.3, 'rgba(200,200,200,0.7)', 4.5);
+  c.kx = (c.kx||0) - Math.cos(c.a)*46; c.ky = (c.ky||0) - Math.sin(c.a)*46;
+  if (byPlayer) buzz([30, 20, 30], 60);
+}
+function fireTankCannon(c){
+  if (!c || c.dead || c.vtype!=='tank' || (c.cannonCd||0)>0) return;
+  c.cannonCd = 1.15;
+  launchShell(c, c.x + Math.cos(c.a)*335, c.y + Math.sin(c.a)*335, true);
+  crimeWitness(c.x, c.y, 1.6);
 }
 function hurtRadius(x,y,rad,dmg,except){
   if (Math.hypot(player.x-x, player.y-y)<rad && !player.inCar && except!==player) damagePlayer(dmg*0.7, x, y);
@@ -1694,7 +1759,7 @@ function damagePed(p, dmg, ang, attacker){
   /* On a lethal hit, no pain cry at all: killPed below plays the
      death cry, and the two must never race for the same moment. */
   if (p.hp>0 && attacker===player) sfxScream(p.voice==='f', false);   /* EVERY hit by the player cries out (David: 100%, no roll) — but a ped only cries when the PLAYER hurt him: NPC-vs-NPC fights, traffic running someone over, other non-player damage stay silent (blood still sprays). The 0.3 s throttle inside sfxScream still stops auto-fire stacking into noise */
-  if (p.kind==='civ' && attacker){
+  if (p.kind==='civ' && attacker && (attacker===player || typeof attacker.kind==='string')){   /* person attackers only: helicopter gunfire (attacker = the aircraft) sprays blood but starts no fist-fight with a machine */
     /* Pedestrian reaction, by personality (see spawnPed):
        BRAVE + attacker on foot → he fights back (target set; the
        civ-fight branch in updatePed closes in and punches, and his
@@ -1758,7 +1823,7 @@ function damageCar(c, dmg, attacker){
   if (c.dead) return;
   c.hp -= dmg;
   if (c.traffic && attacker===player){ c.spd = 0; }
-  if (c.hp<=0){ c.dead = true; explodeCar(c); if (player.inCar===c){ player.inCar = null; damagePlayer(25, c.x, c.y); } }
+  if (c.hp<=0){ c.dead = true; explodeCar(c); if (c.copHeli){ addShake(c.x, c.y, 22); toast(TL({en:'🚁 You shot down the police helicopter!', zh:'🚁 你把警方直升机打下来了！'}), '#ffd83d'); } if (player.inCar===c){ player.inCar = null; damagePlayer(25, c.x, c.y); } }
 }
 var dmgFlashEl = null, dmgFlashT = 0, dmgFlashOff = null;
 /* Player damage cut (David: enemy damage felt far too high):
@@ -1850,9 +1915,21 @@ function refreshDriveUI(){
   document.body.classList.toggle('driving', drv);
   if (!drv){ pedalHeld = false; brakeHeld = false; var g = document.getElementById('btnGas'); if (g) g.classList.remove('on'); var g2 = document.getElementById('btnBrake'); if (g2) g2.classList.remove('on'); }
 }
+var wasTankDrive = false, lastCannonCool = false, cannonBtnEl = null;
 function refreshEnterBtn(){
   if (!player) return;
   refreshDriveUI();
+  /* The CANNON button exists only inside a tank (body.tankdrive
+     gates its CSS) and dims while the cannon reloads. Both states
+     are compared before touching the DOM, like everything else
+     here — this runs every frame. */
+  var inTank = !!(player.inCar && player.inCar.vtype==='tank');
+  if (inTank !== wasTankDrive){ wasTankDrive = inTank; document.body.classList.toggle('tankdrive', inTank); }
+  if (inTank){
+    if (!cannonBtnEl) cannonBtnEl = document.getElementById('btnCannon');
+    var cooling = (player.inCar.cannonCd||0)>0;
+    if (cooling !== lastCannonCool){ lastCannonCool = cooling; cannonBtnEl.classList.toggle('cool', cooling); }
+  }
   if (!enterBtnEl) enterBtnEl = document.getElementById('btnEnter');
   var txt = player.inCar ? TL({en:'EXIT', zh:'下车'}) : TL({en:'ENTER', zh:'上车'});
   if (txt === lastEnterTxt) return;
@@ -1882,19 +1959,19 @@ function doEnterCar(){
   if (!gameOn || paused || dlgOpen || inInterior) return;
   if (player.inCar){
     var c = player.inCar;
-    if (c.vtype==='plane' && (c.z||0)>42){ toast(TL({en:'You can\u2019t get out mid-air — land first!', zh:'空中不能下飞机——先降落！'}), '#e5484d'); return; }
+    if (isPlane(c) && (c.z||0)>42){ toast(TL({en:'You can\u2019t get out mid-air — land first!', zh:'空中不能下飞机——先降落！'}), '#e5484d'); return; }
     player.inCar = null; c._steer = 0; c._thr = 0; player.vx = 0; player.vy = 0;
     player.x = c.x + Math.cos(c.a+Math.PI/2)*34; player.y = c.y + Math.sin(c.a+Math.PI/2)*34;
     var pos = collideBuildings(player.x, player.y, player.r); player.x = pos.x; player.y = pos.y;
     buzzTap(); sfx('door'); return;
   }
   var best = null, bd = 78;
-  cars.forEach(function(c){ if (!c.dead){ var d = Math.hypot(c.x-player.x, c.y-player.y); if (d<bd){ bd = d; best = c; } } });
+  cars.forEach(function(c){ if (!c.dead && !c.copHeli){ var d = Math.hypot(c.x-player.x, c.y-player.y); if (d<bd){ bd = d; best = c; } } });   /* the police helicopter is not a ride — it stays un-enterable */
   if (best){
-    player.inCar = best; best.traffic = false; best.spd = 0; best._steer = 0; best._thr = 0; buzzTap(); sfx('door');
+    player.inCar = best; best.traffic = false; best.copTank = false; best.spd = 0; best._steer = 0; best._thr = 0; buzzTap(); sfx('door');   /* taking a police tank makes it YOURS: its AI never wakes up again */
     var vtName = TL((VTYPES[best.vtype]||VTYPES.sedan).name);
-    if (best.vtype==='plane') toast('✈ ' + vtName + TL({en:' — hold the GAS pedal on the runway; past takeoff speed she climbs on her own', zh:' —— 在跑道上按住油门加速，速度够了自己就飞起来'}), '#7da2ff');
-    else if (best.vtype==='tank') toast('🛡 ' + vtName + TL({en:' — it crushes cars. Slowly.', zh:' —— 能碾压车辆。就是慢。'}), '#ffb02e');
+    if (isPlane(best)) toast('✈ ' + vtName + TL({en:' — hold the GAS pedal on the runway; past takeoff speed she climbs on her own', zh:' —— 在跑道上按住油门加速，速度够了自己就飞起来'}), '#7da2ff');
+    else if (best.vtype==='tank') toast('🛡 ' + vtName + TL({en:' — it crushes cars, and the cannon works: tap CANNON (Space on PC)', zh:' —— 能碾压车辆，还能开炮：点「开炮」按钮（电脑按空格）'}), '#ffb02e');
     else toast('🚗 ' + vtName, '#dfe6cf');
     peds.forEach(function(p){ if (p.kind==='civ' && Math.hypot(p.x-player.x,p.y-player.y)<150){ p.state='flee'; p.fleeT = 1.5; } });
     if (mission) mission.onEnterCar && mission.onEnterCar(best);
@@ -3350,11 +3427,30 @@ function updatePed(p, dt){
     if (!pointInBuilding(nx, ny)){ p.x = nx; p.y = ny; }
   }
 }
+/* ---------------- Wanted escalation (David) ----------------
+   One tier per star, and every knob rises together: how many
+   officers respond, how many patrol cars join the chase, how fast
+   replacements arrive (spawnT — 1 star trickles in, 5 stars pour),
+   and how slowly your heat bleeds off while no cop can see you
+   (decay, applied in the main loop — the lower it is, the longer
+   you must stay hidden to shed a star, so high stars are far
+   harder to shake). 1 star is a token response: two officers, no
+   cars, slow in and quick to forget. 5 stars is everything the
+   city has — plus a tank, dispatched in the block below. */
+var WANTED_TIERS = [
+  null,
+  {cops:2,  cars:0, spawnT:3.4, decay:0.30},
+  {cops:4,  cars:1, spawnT:2.5, decay:0.22},
+  {cops:6,  cars:2, spawnT:1.8, decay:0.16},
+  {cops:8,  cars:3, spawnT:1.3, decay:0.11},
+  {cops:10, cars:4, spawnT:0.9, decay:0.07}
+];
 function updateCopSpawning(dt){
   copSpawnT -= dt;
   var copCount = 0; peds.forEach(function(p){ if (!p.dead && p.kind==='cop') copCount++; });
   var copCars = 0; cars.forEach(function(c){ if (c.isCop && !c.dead) copCars++; });
-  var wantCops = wanted===0?0 : wanted===1?2 : wanted===2?4 : wanted===3?6 : 8;
+  var tier = WANTED_TIERS[wanted] || null;
+  var wantCops = tier ? tier.cops : 0;
   /* Ambient patrols at wanted 0 — the witnesses of the wanted rule.
      A couple of officers stroll the streets and one patrol car works
      the road grid, all spawning well outside witness range. Commit a
@@ -3370,15 +3466,55 @@ function updateCopSpawning(dt){
     }
     if (copCars===0){ var tp = trafficSpawnNear(); spawnCar(tp.x, tp.y, tp.a, true, true); }
   }
-  if (copSpawnT<=0 && copCount<wantCops && !inInterior){
-    copSpawnT = 1.6;
-    var a = Math.random()*6.28, d = 430+Math.random()*120;
-    var x = Math.max(30, Math.min(WORLD-30, player.x+Math.cos(a)*d));
-    var y = Math.max(30, Math.min(WORLD-30, player.y+Math.sin(a)*d));
-    if (!pointInBuilding(x,y)){ var c = spawnPed(x, y, 'cop'); c.state='fight'; c.target = player; }
-    if (wanted>=2 && copCars<2 && Math.random()<0.5){
-      var cc = spawnCar(player.x+Math.cos(a)*520, player.y+Math.sin(a)*520, a+Math.PI, false, true);
+  if (copSpawnT<=0 && tier && !inInterior && (copCount<tier.cops || copCars<tier.cars)){
+    copSpawnT = tier.spawnT;
+    if (copCount<tier.cops){
+      var a = Math.random()*6.28, d = 430+Math.random()*120;
+      var x = Math.max(30, Math.min(WORLD-30, player.x+Math.cos(a)*d));
+      var y = Math.max(30, Math.min(WORLD-30, player.y+Math.sin(a)*d));
+      if (!pointInBuilding(x,y)){ var c = spawnPed(x, y, 'cop'); c.state='fight'; c.target = player; }
+    }
+    if (wanted>=2 && copCars<tier.cars && Math.random()<0.6){
+      var ca2 = Math.random()*6.28;
+      var cc = spawnCar(player.x+Math.cos(ca2)*520, player.y+Math.sin(ca2)*520, ca2+Math.PI, false, true);
       cc.copAI = true;
+    }
+  }
+  /* 5 stars: dispatch a police TANK (David) — at most one at a
+     time; if it's destroyed (or stolen), the next one is ~7 s out.
+     It rolls in from well outside view; its AI lives in updateCar. */
+  if (wanted>=5 && !inInterior){
+    copTankT -= dt;
+    var tankOut = false;
+    cars.forEach(function(c){ if (c.copTank && !c.dead) tankOut = true; });
+    if (!tankOut && copTankT<=0){
+      copTankT = 7;
+      var ta = Math.random()*6.28, td = 660+Math.random()*180;
+      var tx2 = Math.max(40, Math.min(WORLD-40, player.x+Math.cos(ta)*td));
+      var ty2 = Math.max(40, Math.min(WORLD-40, player.y+Math.sin(ta)*td));
+      if (!pointInBuilding(tx2, ty2)){
+        var tk = spawnCar(tx2, ty2, ta+Math.PI, false, false, 'tank');
+        tk.copTank = true; tk.fireT = 1.8;
+        toast(TL({en:'🚨 The police have sent a TANK after you!', zh:'🚨 警方派出了坦克来追你！'}), '#e5484d');
+      }
+    }
+  }
+  /* 5 stars also puts a HELICOPTER up (David) — one at a time,
+     same deal as the tank: shot down or shaken off, the next one
+     is ~9 s out. It flies in from off-screen at z=150; its AI
+     lives in updateCar. */
+  if (wanted>=5 && !inInterior){
+    copHeliT -= dt;
+    var heliOut = false;
+    cars.forEach(function(c){ if (c.copHeli && !c.dead) heliOut = true; });
+    if (!heliOut && copHeliT<=0){
+      copHeliT = 9;
+      var ha = Math.random()*6.28;
+      var hx2 = Math.max(40, Math.min(WORLD-40, player.x+Math.cos(ha)*720));
+      var hy2 = Math.max(40, Math.min(WORLD-40, player.y+Math.sin(ha)*720));
+      var hk = spawnCar(hx2, hy2, ha+Math.PI, false, false, 'heli');
+      hk.copHeli = true; hk.z = 150; hk.fireT = 2.4; hk.orbitA = Math.random()*6.28;
+      toast(TL({en:'🚁 Police helicopter inbound!', zh:'🚁 警方直升机出动了！'}), '#e5484d');
     }
   }
   if (wanted===0 && bustedMeter>0) bustedMeter = Math.max(0, bustedMeter-dt*2);
@@ -3386,7 +3522,76 @@ function updateCopSpawning(dt){
 }
 function updateCar(c, dt){
   if (c.dead) return;
-  if (c===player.inCar) return; /* player drives */
+  if (c===player.inCar) return; /* player drives — his tank's reload clock ticks in updatePlayer instead */
+  if (c.cannonCd>0) c.cannonCd = Math.max(0, c.cannonCd-dt);   /* AI / parked tanks reload here */
+  if (c.copHeli){
+    /* The 5-star police helicopter (David): it shadows the player
+       from the air, slowly orbiting at gun range, and fires SMG
+       bursts down at him through the ordinary hitscan — so it can
+       hit him on foot AND chew up his car, exactly like ground
+       fire. It lives in the cars list at z=150, which the whole
+       collision system skips (anything above z 42), so it never
+       bumps into traffic — but fireHitscan tests cars by ground
+       position, so the player's bullets, shells and rockets CAN
+       reach it, and damageCar() blowing it up is the shoot-down.
+       Below 5 stars it breaks off, climbs away and despawns. */
+    var hdx = player.x-c.x, hdy = player.y-c.y, hd = Math.hypot(hdx, hdy);
+    if (wanted>=5 && !player.dead){
+      c.orbitA = (c.orbitA||0) + dt*0.35;
+      var otx = player.x + Math.cos(c.orbitA)*165, oty = player.y + Math.sin(c.orbitA)*165;
+      var mdx = otx-c.x, mdy = oty-c.y, md = Math.hypot(mdx, mdy);
+      if (md>4){ var hsp = Math.min(360, md*1.6); c.x += mdx/md*hsp*dt; c.y += mdy/md*hsp*dt; }
+      c.a = Math.atan2(hdy, hdx);
+      if (hd>1700){ c.x = player.x - Math.cos(c.orbitA)*700; c.y = player.y - Math.sin(c.orbitA)*700; }   /* left behind (jet / fast car): re-acquire just off-screen */
+      c.fireT = (typeof c.fireT==='number' ? c.fireT : 2) - dt;
+      if (c.fireT<=0 && hd<470){
+        c.fireT = 1.15 + Math.random()*0.5;
+        var hw = WById('smg');
+        for (var hb=0; hb<3; hb++) fireHitscan(c, c.x+Math.cos(c.a)*24, c.y+Math.sin(c.a)*24, c.a + (Math.random()-0.5)*0.14, hw);
+        sfx('smg');
+      }
+    } else {
+      if (hd>1){ c.x -= hdx/hd*300*dt; c.y -= hdy/hd*300*dt; }
+      c.z = Math.min(330, (c.z||150) + 130*dt);
+      if (hd>1500 || c.z>=330){ c.dead = true; c.hp = 0; }   /* gone — the dead-car cleanup removes it, no explosion (it left, it wasn't shot down) */
+    }
+    return;
+  }
+  if (c.copTank){
+    /* The 5-star police tank (David): it rolls in, keeps a firing
+       distance and shells the player every ~2.5–3.4 s, leading his
+       car a little and scattering around him — dangerous, not a
+       guaranteed hit. The moment the wanted level drops below 5 it
+       stands down and rolls to a stop: just a parked tank from
+       then on, and anyone — the player included — can climb in and
+       drive it, cannon and all (doEnterCar clears copTank). */
+    var pdx = player.x-c.x, pdy = player.y-c.y, pd = Math.hypot(pdx, pdy);
+    if (wanted>=5 && !player.dead){
+      var wantA2 = Math.atan2(pdy, pdx);
+      var dA2 = ((wantA2-c.a+Math.PI*3)%(Math.PI*2))-Math.PI;
+      c.a += Math.max(-1.4*dt, Math.min(1.4*dt, dA2));
+      if (pd>370) c.spd = Math.min(148, c.spd + 130*dt);
+      else c.spd = Math.max(0, c.spd - 260*dt);
+      if (c.spd!==0){
+        var tnx = c.x + Math.cos(c.a)*c.spd*dt, tny = c.y + Math.sin(c.a)*c.spd*dt;
+        var tpos = collideBuildings(tnx, tny, c.r);
+        if (Math.abs(tpos.x-tnx)>1 || Math.abs(tpos.y-tny)>1) c.spd *= 0.4;
+        c.x = tpos.x; c.y = tpos.y;
+        if (Math.abs(c.spd)>50) peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-c.x, p.y-c.y)<c.r+10) damagePed(p, 100, c.a, null); });
+      }
+      c.fireT = (typeof c.fireT==='number' ? c.fireT : 2) - dt;
+      if (c.fireT<=0 && pd<640 && Math.abs(dA2)<0.4){
+        c.fireT = 2.5 + Math.random()*0.9;
+        var leadT = player.inCar ? 0.22 : 0;
+        launchShell(c, player.x + (player.vx||0)*leadT + (Math.random()*120-60), player.y + (player.vy||0)*leadT + (Math.random()*120-60), false);
+      }
+    } else if (c.spd>0){
+      c.spd = Math.max(0, c.spd - 260*dt);
+      c.x += Math.cos(c.a)*c.spd*dt; c.y += Math.sin(c.a)*c.spd*dt;
+      var spos = collideBuildings(c.x, c.y, c.r); c.x = spos.x; c.y = spos.y;
+    }
+    return;
+  }
   if (c.copAI){
     var d = Math.hypot(player.x-c.x, player.y-c.y);
     if (wanted===0){ c.copAI = false; c.traffic = true; }
@@ -3394,7 +3599,7 @@ function updateCar(c, dt){
       var ta = Math.atan2(player.y-c.y, player.x-c.x);
       var da = ((ta-c.a+Math.PI*3)%(Math.PI*2))-Math.PI;
       c.a += Math.max(-2.4*dt, Math.min(2.4*dt, da));
-      c.spd = Math.min(300, c.spd + 260*dt);
+      c.spd = Math.min(282 + wanted*14, c.spd + 260*dt);   /* pursuit cars get quicker as the stars climb (296 at 1★ → 352 at 5★) */
       c.x += Math.cos(c.a)*c.spd*dt; c.y += Math.sin(c.a)*c.spd*dt;
       var pos = collideBuildings(c.x, c.y, c.r); 
       if (Math.abs(pos.x-c.x)>1 || Math.abs(pos.y-c.y)>1){ c.spd *= 0.4; }
@@ -3531,14 +3736,14 @@ function resolveCarCollisions(dt){
   /* Building ejection first: no car may sit inside a building —
      whatever shoved it there, it comes back out to the wall. */
   for (var ei=0; ei<cars.length; ei++){ var ec = cars[ei];
-    if (ec.dead || (ec.vtype==='plane' && (ec.z||0)>42)) continue;
+    if (ec.dead || (ec.z||0)>42) continue;   /* anything airborne (plane, jet, helicopter) is above the ground game entirely */
     var ep = collideBuildings(ec.x, ec.y, 6); ec.x = ep.x; ec.y = ep.y;
   }
   for (var iter=0; iter<2; iter++){
     for (var i=0; i<cars.length; i++){ var A = cars[i];
-      if (A.dead || (A.vtype==='plane' && (A.z||0)>42)) continue;
+      if (A.dead || (A.z||0)>42) continue;
       for (var j=i+1; j<cars.length; j++){ var B = cars[j];
-        if (B.dead || (B.vtype==='plane' && (B.z||0)>42)) continue;
+        if (B.dead || (B.z||0)>42) continue;
         var cdx = B.x-A.x, cdy = B.y-A.y, reach = A.l/2 + B.l/2 + 6;
         if (cdx*cdx + cdy*cdy > reach*reach) continue;
         carCapsule(A, capA); carCapsule(B, capB);
@@ -3591,7 +3796,7 @@ function resolveCarCollisions(dt){
      a car, never through it */
   if (!player.inCar && !player.dead){
     for (var pi=0; pi<cars.length; pi++){ var pc = cars[pi];
-      if (pc.dead || (pc.vtype==='plane' && (pc.z||0)>42)) continue;
+      if (pc.dead || (pc.z||0)>42) continue;
       if (Math.abs(pc.x-player.x)>pc.l && Math.abs(pc.y-player.y)>pc.l) continue;
       carCapsule(pc, capA);
       segSegClosest(capA.ax, capA.ay, capA.bx, capA.by, player.x, player.y, player.x, player.y, segHit);
@@ -3726,7 +3931,7 @@ function updatePlayer(dt){
        not via mv, so nothing between the finger and the car can
        quantise, gate or delay it. Magnitude is capped at 1. */
     var joyMag = joy.active ? Math.min(1, Math.hypot(joy.dx, joy.dy)) : 0;
-    var useJoyDir = joy.active && joyMag>0 && c.vtype!=='plane';
+    var useJoyDir = joy.active && joyMag>0 && !isPlane(c);
     var thrTgt = 0;
     if (brakeHeld || keys['s'] || keys['arrowdown']) thrTgt = -1;   /* BRAKE pedal (or S / ↓): brakes hard while rolling, reverses once stopped — and it wins over the gas if both are held */
     else if (pedalHeld || keys['w'] || keys['arrowup']) thrTgt = 1;
@@ -3735,7 +3940,11 @@ function updatePlayer(dt){
     var accel = 0;
     if (c._thr>0) accel = c._thr * VT.accel * 1.25;
     else if (c._thr<0) accel = c._thr * VT.accel * (c.spd>25 ? 1.7 : 0.78);
-    if (keys[' ']) accel = c.spd>0 ? -VT.accel*1.3 : VT.accel*0.6;
+    /* Space: in a tank it is the cannon trigger (David) — the
+       handbrake reading below belongs to every OTHER vehicle. */
+    if (c.vtype==='tank'){ if (keys[' ']) fireTankCannon(c); }
+    else if (keys[' ']) accel = c.spd>0 ? -VT.accel*1.3 : VT.accel*0.6;
+    if (c.cannonCd>0) c.cannonCd = Math.max(0, c.cannonCd-dt);   /* the player's tank reload clock (AI tanks tick theirs in updateCar) */
     c.spd += accel*dt;
     c.spd -= c.spd*0.45*dt;
     if (!accel) c.spd -= c.spd*0.55*dt;
@@ -3758,17 +3967,20 @@ function updatePlayer(dt){
          full authority from a standstill (pivot) through road
          speeds, gently damped only at the very top end. Reversing
          past a crawl inverts it, as a real wheel does. */
-      var steerBase = c.vtype==='moto' ? 3.6 : (c.vtype==='truck'||c.vtype==='bus') ? 2.6 : c.vtype==='tank' ? 2.7 : c.vtype==='plane' ? 1.25 : 3.4;
+      var steerBase = c.vtype==='moto' ? 3.6 : (c.vtype==='truck'||c.vtype==='bus') ? 2.6 : c.vtype==='tank' ? 2.7 : isPlane(c) ? 1.25 : 3.4;
       var spdAbs = Math.abs(c.spd);
       var spd01 = Math.min(1, spdAbs/(VT.max||330));
       var kbRate = steerBase * (1 - 0.35*spd01*spd01);
       var kbDir = c.spd < -8 ? -1 : 1;
       c.a += c._steer * kbRate * kbDir * dt;
     }
-    /* --- flight: a plane lifts off past ~175 speed, glides back down when slow --- */
+    /* --- flight: every aircraft lifts off past its own takeoff
+       speed (VT.tkf — the prop plane hops up early, the jet needs
+       a long fast run), and glides back down when slow --- */
     var airborne = false;
-    if (c.vtype==='plane'){
-      if (c.spd>175 && c.z<260) c.z = Math.min(260, c.z + (c.spd-140)*0.85*dt);
+    if (isPlane(c)){
+      var tkf = VT.tkf || 175;
+      if (c.spd>tkf && c.z<260) c.z = Math.min(260, c.z + (c.spd-tkf*0.8)*0.85*dt);
       else if (c.z>0) c.z = Math.max(0, c.z - 88*dt);
       airborne = c.z>42;
       if (airborne && !c.announced){ c.announced = true; toast(TL({en:'🛫 Airborne! Slow down to descend and land', zh:'🛫 飞起来了！减速就会下降、落地'}), '#7da2ff'); sfx('mission'); }
@@ -4257,25 +4469,59 @@ function hpBar(x, y, w, frac, color){
 }
 function drawCarShape(c){
   var vt = c.vtype || 'sedan';
-  /* --- airplane: wings, tail, prop — and it lifts off the ground --- */
-  if (vt==='plane'){
+  /* --- aircraft: wings, tail, prop — and they lift off the ground.
+     One drawing serves the whole family (David: three kinds now);
+     the jet is longer and sleeker with a swept wing and no prop,
+     the prop plane is the little one with a fat spinning disc --- */
+  if (vt==='plane' || vt==='prop' || vt==='jet'){
     var z = c.z||0, lift = z*0.45, sc = 1 + z/600;
+    var fh = vt==='jet' ? 7 : vt==='prop' ? 6 : 8;                    /* fuselage half-height */
     ctx.fillStyle = 'rgba(0,0,0,'+(0.3 - Math.min(0.18, z/1400))+')';
     ctx.beginPath(); ctx.ellipse(c.x+3, c.y+5, c.l/2, c.w/2, c.a, 0, 6.29); ctx.fill();
     ctx.save(); ctx.translate(c.x, c.y-lift); ctx.rotate(c.a); ctx.scale(sc, sc);
     ctx.fillStyle = c.dead ? '#3a3a3a' : '#8a929c';
-    ctx.fillRect(-c.l*0.28, -c.w/2, c.l*0.34, c.w);                    /* main wing */
+    if (vt==='jet'){ ctx.fillRect(-c.l*0.02, -c.w/2, c.l*0.3, c.w); } /* swept wing, set back */
+    else ctx.fillRect(-c.l*0.28, -c.w/2, c.l*0.34, c.w);              /* main wing */
     ctx.fillRect(-c.l/2, -c.w*0.26, c.l*0.2, c.w*0.52);               /* tail wing */
     ctx.fillStyle = c.dead ? '#2c2c2c' : c.color;
-    roundRect(-c.l/2, -8, c.l, 16, 8); ctx.fill();                    /* fuselage */
-    ctx.fillStyle = '#b03a2e'; ctx.fillRect(-c.l/2, -8, 10, 16);      /* tail band */
+    roundRect(-c.l/2, -fh, c.l, fh*2, fh); ctx.fill();                /* fuselage */
+    ctx.fillStyle = vt==='jet' ? '#33506e' : '#b03a2e'; ctx.fillRect(-c.l/2, -fh, 10, fh*2);   /* tail band / fin */
     ctx.fillStyle = 'rgba(30,50,70,0.9)'; ctx.beginPath(); ctx.arc(c.l*0.16, 0, 5.5, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = 'rgba(230,230,230,0.75)'; ctx.lineWidth = 2;    /* spinning prop */
-    var pa = perfNow/40;
-    ctx.beginPath(); ctx.moveTo(c.l/2+2, Math.sin(pa)*9); ctx.lineTo(c.l/2+2, -Math.sin(pa)*9); ctx.stroke();
+    if (vt==='jet'){
+      ctx.fillStyle = '#5a6c7d'; ctx.fillRect(-2, -c.w/2+3, 9, 6); ctx.fillRect(-2, c.w/2-9, 9, 6);   /* engine pods */
+      ctx.fillStyle = 'rgba(255,190,90,0.85)'; ctx.fillRect(c.l/2-3, -2, 3, 4);                        /* nose light */
+    } else {
+      ctx.strokeStyle = 'rgba(230,230,230,0.75)'; ctx.lineWidth = 2;    /* spinning prop */
+      var pa = perfNow/40;
+      ctx.beginPath(); ctx.moveTo(c.l/2+2, Math.sin(pa)*9); ctx.lineTo(c.l/2+2, -Math.sin(pa)*9); ctx.stroke();
+      if (vt==='prop'){ ctx.strokeStyle = 'rgba(230,230,230,0.3)'; ctx.beginPath(); ctx.arc(c.l/2+2, 0, 9.5, 0, 6.29); ctx.stroke(); }   /* prop blur disc */
+    }
     ctx.restore();
     if (c===player.inCar && z>4){ ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✈ ' + Math.round(z) + 'm', c.x, c.y-lift-46); }
     if (!c.dead && c.hp<c.maxHp) hpBar(c.x, c.y-c.w/2-14, 44, c.hp/c.maxHp, hpColor(c.hp/c.maxHp, '#ffb02e'));
+    return;
+  }
+  /* --- police helicopter: its shadow stays on the ground far
+     below while the body rides high (z≈150), rotors spinning --- */
+  if (vt==='heli'){
+    var hz = c.z||150, hlift = hz*0.45, hsc = 1 + hz/700;
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
+    ctx.beginPath(); ctx.ellipse(c.x+hz*0.22, c.y+hz*0.3, c.l/2, c.w/2, c.a, 0, 6.29); ctx.fill();
+    ctx.save(); ctx.translate(c.x, c.y-hlift); ctx.rotate(c.a); ctx.scale(hsc, hsc);
+    ctx.fillStyle = c.dead ? '#2c2c2c' : c.color;
+    roundRect(-c.l/2, -3.5, c.l*0.52, 7, 3); ctx.fill();              /* tail boom */
+    ctx.fillRect(-c.l/2-2, -9, 5, 18);                                 /* tail fin */
+    roundRect(-c.l*0.18, -c.w/2, c.l*0.68, c.w, 10); ctx.fill();      /* fuselage */
+    ctx.fillStyle = 'rgba(190,220,245,0.9)'; roundRect(c.l*0.22, -c.w/2+5, 10, c.w-10, 4); ctx.fill();   /* cockpit glass */
+    ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(T('police'), -2, 2.5);
+    ctx.save(); ctx.rotate(perfNow/28);                                /* main rotor */
+    ctx.strokeStyle = 'rgba(225,230,235,0.55)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-(c.w/2+17), 0); ctx.lineTo(c.w/2+17, 0); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = (Math.floor(perfNow/300)%2===0) ? '#ff4444' : '#7a1616';
+    ctx.beginPath(); ctx.arc(-c.l/2-2, 0, 2.6, 0, 6.29); ctx.fill();  /* tail beacon */
+    ctx.restore();
+    if (!c.dead && c.hp<c.maxHp) hpBar(c.x, c.y-hlift-c.w/2-16, 48, c.hp/c.maxHp, hpColor(c.hp/c.maxHp, '#ffb02e'));
     return;
   }
   /* --- motorcycle: frame, two wheels, and a rider --- */
@@ -4662,6 +4908,7 @@ function render(){
       ctx.fillStyle = '#9aa0a6'; ctx.fillRect(pr.x-3, pr.y-(pr.h||0)-3, 13, 6);
       ctx.fillStyle = '#c0272d'; ctx.fillRect(pr.x+8, pr.y-(pr.h||0)-3, 4, 6);
     }
+    else if (pr.kind==='shell'){ ctx.fillStyle = '#2b2b26'; ctx.beginPath(); ctx.arc(pr.x, pr.y-(pr.h||0), 5, 0, 6.29); ctx.fill(); ctx.fillStyle = '#ffd83d'; ctx.beginPath(); ctx.arc(pr.x, pr.y-(pr.h||0), 2, 0, 6.29); ctx.fill(); }
     else if (pr.kind==='gas'){ ctx.fillStyle = '#7d8c74'; ctx.fillRect(pr.x-3, pr.y-(pr.h||0)-6, 7, 11); ctx.fillStyle = '#cfd6c4'; ctx.fillRect(pr.x-3, pr.y-(pr.h||0)-6, 7, 3); }
     else {
       ctx.fillStyle = '#3e7d44'; ctx.fillRect(pr.x-3, pr.y-(pr.h||0)-7, 6, 12);
@@ -5239,7 +5486,10 @@ function loop(ts){
   if (paused || dlgOpen || portraitBlock) return;   /* portraitBlock: phone held sideways — world frozen behind the rotate prompt */
   var prevTod = timeOfDay;
   timeOfDay = (timeOfDay + dt/300) % 1;
-  if (timeOfDay < prevTod) dayCount++;   /* crossed midnight */
+  if (timeOfDay < prevTod){   /* crossed midnight: the clock resets to 00:00, the day count ticks up — and the player SEES it happen (David) */
+    dayCount++;
+    toast('🌙 ' + TL({en:'Day ', zh:'第 '}) + dayCount + TL({en:' — a new day begins · 00:00', zh:' 天 · 新的一天开始了 · 00:00'}), '#aebfff');
+  }
   updatePlayer(dt);
   if (!inInterior){
     var zn2 = zoneAt(player.x, player.y);
@@ -5276,7 +5526,7 @@ function loop(ts){
     for (var cni=0; cni<peds.length; cni++){ var cnp = peds[cni];
       if (!cnp.dead && cnp.kind==='cop'){ var cndx = cnp.x-player.x, cndy = cnp.y-player.y;
         if (cndx*cndx+cndy*cndy < 270400){ copNear = true; break; } } }
-    if (!copNear && wanted>0){ heat = Math.max(0, heat - dt*0.14); }
+    if (!copNear && wanted>0){ var wTier = WANTED_TIERS[wanted]; heat = Math.max(0, heat - dt*(wTier ? wTier.decay : 0.14)); }   /* per-star decay (see WANTED_TIERS): 1 star fades fast, 5 stars barely cools while you hide */
     var target = heat>=8.5?5 : heat>=6?4 : heat>=4?3 : heat>=2.2?2 : heat>=0.9?1 : 0;
     if (target<wanted && !copNear) wanted = target;
     if (wanted===0) heat = Math.max(0, heat - dt*0.3);
@@ -5377,9 +5627,11 @@ function loop(ts){
     pr.t += dt; var prog = Math.min(1, pr.t/pr.dur);
     pr.x = pr.sx + (pr.tx-pr.sx)*prog; pr.y = pr.sy + (pr.ty-pr.sy)*prog; pr.h = Math.sin(prog*Math.PI)*36;
     if (pr.kind==='rocket') addPart(pr.x, pr.y-pr.h, 0, 0, 0.3, 'rgba(205,205,205,0.75)', 3.5);
+    else if (pr.kind==='shell' && Math.random()<0.65) addPart(pr.x, pr.y-pr.h, 0, 0, 0.28, 'rgba(215,215,215,0.6)', 3);
     if (prog>=1){
       if (pr.kind==='boom') explodeAt(pr.tx, pr.ty, 92, pr.dmg);
       else if (pr.kind==='rocket') explodeAt(pr.tx, pr.ty, 118, pr.dmg);
+      else if (pr.kind==='shell') explodeAt(pr.tx, pr.ty, 125, pr.dmg, pr.src);
       else if (pr.kind==='gas'){ pushGas({x:pr.tx, y:pr.ty, r:74, t:6}); sfx('throw'); }
       else { pushFire({x:pr.tx, y:pr.ty, r:58, t:7}); sfx('crash'); sparks(pr.tx, pr.ty, 10, '#ff7b2e'); addHeatAt(pr.tx, pr.ty, 1.2); }
       projectiles.splice(pi, 1);
@@ -5654,6 +5906,7 @@ function applyLang(){
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
+  document.getElementById('btnCannon').innerHTML = lang==='zh' ? '开炮<small>CANNON</small>' : 'FIRE<small>CANNON</small>';
   lastEnterTxt = null; refreshEnterBtn();   /* state-aware label: 上车/ENTER on foot, 下车/EXIT in a car */
   document.getElementById('btnAct').textContent = lang==='zh' ? '互动' : 'USE';
   document.getElementById('btnWeap').textContent = lang==='zh' ? '武器' : 'GUN';
