@@ -6564,7 +6564,7 @@ function mpRefreshChars(){
     b.className = 'mpChar' + (i === mpCharSel ? ' sel' : '') + (mpTaken[i] ? ' taken' : '');
     var nm = i === 0 ? 'David Lysander' : mpCharDefName(i);
     var tag = i === 0
-      ? TL({en:'The host — fixed character', zh:'房主 · 固定角色'})
+      ? TL({en:'Fixed name · cannot be changed', zh:'名字固定 · 不能改'})
       : (i === 3 ? TL({en:'Female · custom name below', zh:'女性 · 名字可在下方自定义'}) : TL({en:'Male · custom name below', zh:'男性 · 名字可在下方自定义'}));
     if (mpTaken[i]) tag = TL({en:'Taken by ', zh:'已被占用：'}) + mpTaken[i];
     b.innerHTML = '<span class="mcTop"><span class="mcFace"></span><span class="mcName"></span></span><span class="mcTag"></span>';
@@ -6582,8 +6582,11 @@ function mpRefreshChars(){
 function mpSyncNameInput(){
   var inp = document.getElementById('mpNameInput');
   if (!inp) return;
-  if (mpCharSel === 0){ inp.value = ''; inp.disabled = true; inp.placeholder = 'David Lysander'; }
-  else { inp.disabled = false; inp.placeholder = TL({en:'Name (default: ', zh:'名字（默认：'}) + mpCharDefName(mpCharSel) + ')'; }
+  if (mpCharSel === 0){ inp.value = 'David Lysander'; inp.disabled = true; inp.placeholder = 'David Lysander'; }
+  else {
+    if (inp.value === 'David Lysander') inp.value = '';
+    inp.disabled = false; inp.placeholder = TL({en:'Name (default: ', zh:'名字（默认：'}) + mpCharDefName(mpCharSel) + ')';
+  }
 }
 function mpRefreshUI(){
   var on = mpMode === 'online';
@@ -6596,7 +6599,7 @@ function mpRefreshUI(){
   document.getElementById('mpPwInput').placeholder = TL({en:'Multiplayer password', zh:'联机密码'});
   document.getElementById('mpPanel').style.display = on ? 'block' : 'none';
   if (!on) return;
-  document.getElementById('mpCharLabel').textContent = TL({en:'👤 CHARACTER — the host is always David Lysander; guests pick one of the other three', zh:'👤 选择角色 —— 房主固定是 David Lysander，加入的人从另外三个里选'});
+  document.getElementById('mpCharLabel').textContent = TL({en:'👤 CHARACTER — David Lysander\u2019s name is fixed and cannot be changed; the other three let you set your own name below. Anyone can pick any character — first come, first served', zh:'👤 选择角色 —— David Lysander 这个角色名字固定不能改，其他三个可以自定义名字，谁都可以选任何角色，谁先选就是谁的'});
   document.getElementById('mpCreateBtn').textContent = TL({en:'＋ CREATE ROOM', zh:'＋ 创建房间'});
   document.getElementById('mpJoinBtn').textContent = TL({en:'JOIN ▸', zh:'加入 ▸'});
   document.getElementById('mpRoomInput').placeholder = TL({en:'ROOM CODE', zh:'房间号'});
@@ -7189,7 +7192,8 @@ document.getElementById('mpPwInput').addEventListener('keyup', function(e){ e.st
 document.getElementById('mpCreateBtn').onclick = function(){
   initAudio();
   if (mpWs || mpReady){ mpSetStatus(TL({en:'Already connected — room ', zh:'已经连上了——房间 '}) + (mpRoom || ''), 'ok'); return; }
-  mpChar = 0; mpCharSel = 0; mpName = 'David Lysander';
+  if (mpTaken[mpCharSel]){ mpSetStatus(TL({en:'That character is already taken in this room.', zh:'这个角色在这个房间里已经被选走了。'}), 'warn'); return; }
+  mpChar = mpCharSel; mpName = mpSelectedName();
   mpRefreshChars();
   mpConnect(mpGenRoom(), true);
 };
@@ -7198,7 +7202,6 @@ document.getElementById('mpJoinBtn').onclick = function(){
   if (mpWs || mpReady){ mpSetStatus(TL({en:'Already connected — room ', zh:'已经连上了——房间 '}) + (mpRoom || ''), 'ok'); return; }
   var code = document.getElementById('mpRoomInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!code){ mpSetStatus(TL({en:'Enter a room code first.', zh:'先输入房间号。'}), 'warn'); return; }
-  if (mpCharSel === 0){ mpSetStatus(TL({en:'David Lysander is the host\u2019s character — pick one of the other three to join.', zh:'David Lysander 是房主的角色——选另外三个角色之一再加入。'}), 'warn'); return; }
   if (mpTaken[mpCharSel]){ mpSetStatus(TL({en:'That character is already taken in this room.', zh:'这个角色在这个房间里已经被选走了。'}), 'warn'); return; }
   mpChar = mpCharSel; mpName = mpSelectedName();
   mpConnect(code, false);
