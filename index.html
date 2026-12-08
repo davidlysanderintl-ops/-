@@ -124,16 +124,23 @@
       #btnGas { right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 84px; height: 124px; border-radius: 16px; background: linear-gradient(180deg, rgba(52,64,44,.92), rgba(24,32,18,.94)); border-color: rgba(125,208,105,.75); font-size: 21px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnGas small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 3px; color: #aeb89c; margin-top: 3px; }
       #btnGas.on { filter: brightness(1.5); background: linear-gradient(180deg, rgba(84,110,58,.95), rgba(38,54,24,.96)); }
-      /* BRAKE PEDAL (driving only): bottom-left corner, side by
-         side with GAS at the bottom right (two-column layout:
-         BRAKE+GAS on the bottom row, EXIT above BRAKE, CANNON
-         above GAS). Hold it to brake; once the car has
-         stopped, keep holding and it reverses — GTA mobile style. */
-      #btnBrake { left: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 76px; height: 104px; border-radius: 16px; background: linear-gradient(180deg, rgba(76,46,40,.92), rgba(36,20,16,.94)); border-color: rgba(255,122,90,.8); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
+      /* BRAKE PEDAL (driving only): ALL FOUR driving buttons live
+         in ONE 2x2 block on the RIGHT side of the screen (David) —
+         the bottom row is BRAKE (left) + GAS (right) side by side,
+         EXIT sits directly above BRAKE and CANNON directly above
+         GAS. BRAKE is right:118px: GAS occupies right 18–102, a
+         16px gap follows, and BRAKE (76px wide) occupies right
+         118–194, so both pedals share the same bottom line and
+         never overlap. The left side of the screen stays empty
+         for the steering stick. Hold BRAKE to brake; once the car
+         has stopped, keep holding and it reverses — GTA mobile
+         style. */
+      #btnBrake { right: 118px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 76px; height: 104px; border-radius: 16px; background: linear-gradient(180deg, rgba(76,46,40,.92), rgba(36,20,16,.94)); border-color: rgba(255,122,90,.8); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
       #btnBrake small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #d8aFA5; margin-top: 3px; }
       #btnBrake.on { filter: brightness(1.55); background: linear-gradient(180deg, rgba(122,58,44,.95), rgba(56,26,18,.96)); }
       /* CANNON button (tank only): sits DIRECTLY ABOVE the GAS
-         pedal (David's two-column layout) — centred over GAS:
+         pedal (top-right cell of David's 2x2 right-side block) —
+         centred over GAS:
          GAS is right:18px / 84px wide, CANNON is right:22px /
          76px wide, so both share the same centre line. Its bottom
          (164px) clears the GAS top edge (148px) by 16px, so the
@@ -167,16 +174,17 @@
       body.driving #btnGas { display: block; }
       body.driving #btnBrake { display: block; }
       body.driving #btnFire, body.driving #btnAct, body.driving #btnWeap, body.driving #sysBtns, body.driving #interactBtn, body.driving #btnCall { display: none !important; }
-      /* EXIT while driving (David's two-column layout): sits
+      /* EXIT while driving (David's 2x2 right-side block): sits
          DIRECTLY ABOVE the BRAKE pedal, centred over it — BRAKE is
-         left:18px / 76px wide, EXIT is left:19px / 74px wide, so
-         both share the same centre line. Its bottom (142px) clears
-         the BRAKE top edge (128px) by 14px, so the two never
-         overlap. This override applies ONLY while driving
-         (body.driving); on foot the base #btnEnter rule
-         (right:118px, bottom:96px, 62x62) is unchanged. right:auto
-         cancels the base rule's right offset while driving. */
-      body.driving #btnEnter { left: 19px; right: auto; bottom: calc(142px + env(safe-area-inset-bottom)); width: 74px; height: 74px; }
+         right:118px / 76px wide (centre 156px from the right),
+         EXIT is right:119px / 74px wide (119 + 37 = 156), so both
+         share the same centre line. Its bottom (142px) clears the
+         BRAKE top edge (128px) by 14px, so the two never overlap.
+         This override applies ONLY while driving (body.driving);
+         on foot the base #btnEnter rule (right:118px, bottom:96px,
+         62x62) is unchanged. left:auto cancels any left offset so
+         the right-side position governs while driving. */
+      body.driving #btnEnter { left: auto; right: 119px; bottom: calc(142px + env(safe-area-inset-bottom)); width: 74px; height: 74px; }
       /* Interact sits ABOVE the whole right-hand button cluster
          (highest top edge there is 188px from the bottom) and is
          width-capped, so a long label can never reach the FIRE /
@@ -8155,15 +8163,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .12 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .13 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .12) in one consolidated announcement — the version bump
+   (.1 – .13) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.12';
+var GAME_VERSION = '20261208.13';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -8314,7 +8322,7 @@ var CHANGELOG = [
       {zh:'今天（12 月 8 日）的全部更新（.1–.11）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .11, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]},
-  { v:'20261208.12', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.12', date:'2026-12-08', groups:[
     { title:{zh:'驾驶按钮两列布局', en:'Two-Column Driving Buttons'}, items:[
       {zh:'驾驶按钮改成两列：底下一排是刹车和油门并排——刹车在左下角不动，油门在右下角不动', en:'The driving buttons are now two columns: the bottom row is BRAKE and GAS side by side — BRAKE stays at the bottom-left corner, GAS stays at the bottom-right corner'},
       {zh:'下车按钮放到刹车按钮的正上方，居中对齐刹车（只在开车时这样放，步行时的上车按钮位置不变）', en:'The EXIT button now sits directly above the BRAKE pedal, centred over it (this applies only while driving — the on-foot CAR button keeps its original position)'},
@@ -8322,6 +8330,17 @@ var CHANGELOG = [
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.12）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .12, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.13', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'驾驶按钮统一放右边', en:'All Driving Buttons on the Right'}, items:[
+      {zh:'四个驾驶按钮全部统一放在屏幕右边，拼成一个 2×2 的方块，屏幕左边完全空出来给方向摇杆，不再左右分开', en:'All four driving buttons now live together on the RIGHT side of the screen as one 2x2 block — nothing driving-related is split across the left side any more, and the left side stays completely clear for the steering stick'},
+      {zh:'下排并排：刹车在左、油门在右，同一条底线——刹车从左下角搬到右边，紧贴油门左侧；油门还在右下角不动', en:'Bottom row, side by side on the same bottom line: BRAKE on the left, GAS on the right — BRAKE moved over from the bottom-left corner and now sits immediately to the left of GAS; GAS stays in the bottom-right corner, unchanged'},
+      {zh:'上排：下车按钮放在刹车按钮的正上方，居中对齐刹车；开炮按钮放在油门按钮的正上方，居中对齐油门（只在开车时这样放，步行时的上车按钮位置不变）', en:'Top row: EXIT sits directly above BRAKE, centred over it, and CANNON sits directly above GAS, centred over it (this applies only while driving — the on-foot CAR button keeps its original position)'},
+      {zh:'开炮还是只在开坦克时出现，棕色，冷却 1.15 秒不变；四颗按钮两两对齐、互不重叠', en:'CANNON still appears only in a tank, stays brown, with the same 1.15-second reload; all four buttons are aligned in pairs and none overlap'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.13）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .13, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
