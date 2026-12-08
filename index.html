@@ -1343,7 +1343,7 @@ function resetWorld(){
   for (var k3=0;k3<14;k3++) spawnPed(5100+Math.random()*2400, 400+Math.random()*2300, 'civ');
   for (var k4=0;k4<5;k4++) spawnPed(300+Math.random()*7400, 300+Math.random()*7400, 'civ');
   turfOwner = {lysander:'lysander', moretti:'moretti', sharks:'sharks', vipers:'vipers', royals:'royals'};
-  turfRaid = null; freeRoamT = 0; nextRaidDay = 3 + (Math.random()<0.5 ? 0 : 1); hintSeen = {};   /* first counterattack lands on day 3–4; one-time hints start fresh on a new game */
+  turfRaid = null; freeRoamT = 0; nextRaidDay = 4 + (Math.random()<0.5 ? 0 : 1); turfCaptures = 0; hintSeen = {};   /* first counterattack can land on day 4–5 — and only ever as payback for a turf the player took; one-time hints start fresh on a new game */
   turfContested = {}; playerTarget = null; playerTargetT = 0; playerAttacker = null; playerAttackerT = 0;
   for (var g=0;g<5;g++) spawnPed(GROVE.x+80+Math.random()*950, GROVE.y+60+Math.random()*750, 'grove');
   for (var b2=0;b2<6;b2++) spawnPed(BALLA.x+60+Math.random()*680, BALLA.y+60+Math.random()*680, 'balla');
@@ -2859,7 +2859,7 @@ function bossName(s){ return (typeof s.boss==='function') ? s.boss() : s.boss; }
 function startMission(){
   if (missionIdx>=TOTAL_CH){ mission = null; missionHot = false; setObjective(T('freeRoam')); warTimer = 45; return; }
   buildMission(STORY[missionIdx]);
-  missionEngage();   /* accepted = under way (David): the moment a mission is taken, the crew stands down on the spot and summoning locks until the mission is passed or failed — the trip TO the mission point is already mission time */
+  missionEngage();   /* accepted = under way (David): the moment a mission is taken, any turf counterattack in progress is cancelled on the spot and no gang fighting can start until the mission is passed or failed — the trip TO the mission point is already mission time. The crew stays with you: summoning works during missions too */
   toast('🎬 ' + TL(STORY[missionIdx].t), '#ffe9a8');
   if (mission) setObjective(mission.obj);
 }
@@ -2889,7 +2889,7 @@ function enterStep(){
   if (s.t==='talk'){ m.talkMichael = true; if (sweet && !sweet.dead) m.marker = {x:sweet.x, y:sweet.y}; }
   else if (s.t==='go' || s.t==='fight' || s.t==='wave' || s.t==='escape'){ m.marker = {x:s.at[0], y:s.at[1]}; }
   if (s.t==='escape'){
-    missionEngage();   /* the chase is on the moment this step loads — the mission has begun, the crew stands down */
+    missionEngage();   /* the chase is on the moment this step loads — the mission has begun, gang fighting stops */
     wanted = s.stars || 4; heat = Math.max(heat, 6.5);
     toast(TL({en:'🚨 THE POLICE ARE ON YOU — RUN!', zh:'🚨 警察盯上你了——快跑！'}), '#e5484d');
   }
@@ -3002,7 +3002,7 @@ function missionComplete(reward){
   sfx('mission'); buzzMission();   /* mission complete buzzes too (David) — also covers co-op helpers, who settle through this same function */
   toast(T('missionPassed')+'  +$'+reward, '#7dd069');
   var wasLast = (missionIdx === TOTAL_CH-1);
-  missionIdx++; mission = null; missionHot = false;   /* mission over — the crew can be rallied again */
+  missionIdx++; mission = null; missionHot = false;   /* mission over */
   saveGame(false);   /* autosave on every mission completion */
   if (wasLast) setTimeout(showStoryEnd, 1900);
   else setTimeout(startMission, 1600);
@@ -3680,15 +3680,26 @@ function movePedToward(p, tx, ty, dt){
 }
 
 /* ---------------- AI & updates ---------------- */
+/* "Gang fighting is off" (David): while a mission is loaded or
+   under way (the trip to the mission point counts), while helping
+   a teammate's mission in co-op, or mid-dialogue, ambient
+   gang-vs-gang street fighting is suspended — rival gangs and the
+   family do not pick fights with EACH OTHER. Fights involving the
+   player himself, and mission foes doing their job, are not street
+   brawls and carry on untouched. Same "busy" test raidTick uses
+   for turf counterattacks. */
+function gangWarBusy(){
+  return !!(mission || missionHot || (typeof mpHelp!=='undefined' && mpHelp) || (typeof dlgOpen!=='undefined' && dlgOpen));
+}
 function nearestEnemyOf(p){
   var best = null, bd = 340;
   function consider(o){ var d = Math.hypot(o.x-p.x, o.y-p.y); if (d<bd){ bd = d; best = o; } }
   if (isEnemyGang(p.kind)){
     if (!player.dead && !player.inCar) consider(player);
-    peds.forEach(function(o){ if (!o.dead && (o.kind==='grove'||o.kind==='sweet')) consider(o); });
+    if (!gangWarBusy() || p.foe) peds.forEach(function(o){ if (!o.dead && (o.kind==='grove'||o.kind==='sweet')) consider(o); });   /* no picking fights with the family mid-mission — mission foes excepted */
   } else if (p.kind==='grove' || p.kind==='sweet'){
-    peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });
-    if (p.kind==='sweet' && mission && mission.stage==='fight') peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });
+    if (!gangWarBusy()) peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });   /* and the family does not pick fights mid-mission either */
+    if (p.kind==='sweet' && mission && mission.stage==='fight') peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });   /* Sweet still fights alongside David in mission fights */
   } else if (p.kind==='cop'){
     if (!player.dead) consider(player);
   }
@@ -3856,6 +3867,11 @@ function updatePed(p, dt){
   if (p.kind==='balla' || p.kind==='grove' || p.kind==='sweet' || isEnemyGang(p.kind)){
     var enemy = (p.target && !p.target.dead) ? p.target : nearestEnemyOf(p);
     if (p.target && p.target.dead) p.target = null;
+    /* Street brawls stop while a mission is on (David): a fight
+       already under way between two gangs — neither of them a
+       mission foe, neither of them fighting the player — breaks
+       up on the spot instead of playing out mid-mission. */
+    if (enemy && enemy!==player && !p.foe && !enemy.foe && gangWarBusy()){ p.target = null; enemy = null; }
     if (enemy && !(enemy===player && player.inCar)){
       var ed = Math.hypot(enemy.x-p.x, enemy.y-p.y);
       /* Engagement distance follows the weapon in hand: gun carriers
@@ -5654,14 +5670,13 @@ function updateHUD(){
   refreshEnterBtn();   /* round CAR button label: 上车 ⇄ 下车 with state */
   /* 📞 gang-war summon button: visible only while the player is
      on foot inside his own Eastside turf (in a car the driving CSS
-     hides it too), and never while a mission is under way
-     (missionHot — David: no crew during a mission), and never
-     while Eastside itself has been retaken by a rival gang in a
-     turf counterattack. Written only on change, like every
-     field here. */
+     hides it too) — missions included: the crew can be rallied at
+     any time (David) — and never while Eastside itself has been
+     retaken by a rival gang in a turf counterattack. Written only
+     on change, like every field here. */
   var callEl = document.getElementById('btnCall');
   if (callEl){
-    var showCall = !!(!inInterior && !player.inCar && !player.dead && !(mission && missionHot) && (!turfOwner || turfOwner.lysander==='lysander') && inRect(player.x, player.y, GROVE));
+    var showCall = !!(!inInterior && !player.inCar && !player.dead && (!turfOwner || turfOwner.lysander==='lysander') && inRect(player.x, player.y, GROVE));
     var callKey = (showCall ? '1' : '0') + '|' + lang + '|' + followersNow() + '/' + crewCap();
     if (hudCache.call !== callKey){
       hudCache.call = callKey;
@@ -6050,13 +6065,14 @@ function updateFreeWar(dt){
    itself never rallies the crew on its own, under any circumstances. */
 /* Mission rule (David): the moment a mission is ACCEPTED — loaded
    by startMission, before the player has even travelled to the
-   mission point — every follower stands down on the spot
-   (crewDisband) and no crew can be summoned again until the
-   mission ends, passed or failed. The drive over to the mission
-   point is already mission time. After the mission ends,
-   summoning works as usual. missionHot is plain local state, so
-   in multiplayer each player is judged by his OWN mission: a
-   teammate starting his mission never disbands or blocks yours. */
+   mission point — all gang fighting stops: a turf counterattack
+   already under way is cancelled on the spot (cancelRaid), and no
+   new one can start while the mission runs. The drive over to the
+   mission point is already mission time. The crew is NOT stood
+   down: followers stay with you and summoning works during a
+   mission exactly as it does in free roam. missionHot is plain
+   local state, so in multiplayer each player is judged by his OWN
+   mission: a teammate starting his mission never blocks yours. */
 var missionHot = false;
 function crewDisband(){
   var n = 0;
@@ -6064,30 +6080,36 @@ function crewDisband(){
   return n;
 }
 function missionEngage(){
+  cancelRaid();   /* a mission starting stops any turf counterattack on the spot — squad gone, turf back to the family, next hit re-rolled 4–5 days out (David) */
   if (missionHot) return;
   missionHot = true;
-  if (crewDisband()>0) toast(TL({en:'📞 Mission accepted — your crew stands down. No backup until it\'s done', zh:'📞 任务接下了——兄弟们先散了，任务做完之前不能带人'}), '#ffd83d');
 }
 /* ---------------- Turf counterattacks (David) ----------------
-   Taken turf is not safe forever. Every 2–3 in-game days a small
-   rival squad (3–5 men) hits back: they appear on ONE of your
-   turfs — a captured rival turf, or Eastside itself — and the
-   turf is theirs again on the spot (its colour and label flip to
-   their gang everywhere: world, radar, big map — all three read
-   turfOwner live). Kill every last raider and the turf flips
-   straight back to the family. While Eastside is in enemy hands
-   there is no summoning there — the 📞 button hides and the C key
-   refuses — until it is retaken. Raids only ever launch in free
-   roam (David, tightened): never while a mission is loaded or
-   under way (mission / missionHot — travelling to the mission
-   point counts, and so does helping a teammate's mission in
-   co-op), and not in the seconds between missions either — a
-   raid may only launch after the player has spent a full minute
-   (freeRoamT ≥ 60 s, accumulated on the ambient beat) in free
-   roam with no mission taken, so the auto-chained next mission
-   keeps raids locked out for the whole story chain. A raid
-   already under way also waits out any mission: its turf does
-   not flip back until the player is in free roam again.
+   Taken turf is not safe forever — but counterattacks are pure
+   PAYBACK. They only ever come once the player has taken at least
+   one rival turf himself (turfCaptures ≥ 1, saved): never take a
+   turf and no squad ever comes for yours. Once they start, every
+   4–5 in-game days a small rival squad (2–3 men) hits back: they
+   appear on ONE of your turfs — a captured rival turf they are
+   taking back, or Eastside itself — and the turf is theirs again
+   on the spot (its colour and label flip to their gang everywhere:
+   world, radar, big map — all three read turfOwner live). Kill
+   every last raider and the turf flips straight back to the
+   family. While Eastside is in enemy hands there is no summoning
+   there — the 📞 button hides and the C key refuses — until it is
+   retaken. Raids only ever launch in free roam (David, tightened):
+   never while a mission is loaded or under way (mission /
+   missionHot — travelling to the mission point counts, and so
+   does helping a teammate's mission in co-op), and not in the
+   seconds between missions either — a raid may only launch after
+   the player has spent a full minute (freeRoamT ≥ 60 s,
+   accumulated on the ambient beat) in free roam with no mission
+   taken, so the auto-chained next mission keeps raids locked out
+   for the whole story chain. And a raid already under way does
+   NOT wait a mission out: the moment a mission is taken it is
+   cancelled outright (cancelRaid) — the squad withdraws, the turf
+   goes straight back to the family and the next hit is re-rolled
+   a full 4–5 days out.
    The San Andreas rule: raids keep coming while ANY rival gang
    still holds its home turf — the attacking squad is always drawn
    from a gang that still stands. Take ALL FOUR rival turfs and
@@ -6096,24 +6118,43 @@ function missionEngage(){
    replenishes a gang on turf it still owns, the free-roam Grove
    attacks stop once the Morettis fall, and raid squads only ever
    come from gangs still holding ground). Like turf ownership
-   itself, raid state is runtime-only and is not saved. */
+   itself, raid state is runtime-only and is not saved — but the
+   lifetime capture count that arms the payback IS saved. */
 var turfRaid = null;      /* {turfId, gangId, members:[ped…]} — the one counterattack in progress */
-var nextRaidDay = 4;      /* dayCount on/after which the next counterattack may land (resetWorld re-rolls it) */
+var nextRaidDay = 5;      /* dayCount on/after which the next counterattack may land (resetWorld re-rolls it) */
 var freeRoamT = 0;        /* seconds of continuous mission-free free roam (2.5 s ambient beat) — a raid needs a full 60 */
+var turfCaptures = 0;     /* lifetime rival turfs this player has taken (saved) — counterattacks are payback: at 0 they never come */
 function rivalsStanding(){
   if (!turfOwner) return [];
   return GANGS.filter(function(g){ return g.id!=='lysander' && turfOwner[g.id]===g.id; });
+}
+/* Cancel a counterattack on the spot (David): the raiding squad
+   withdraws (its members are simply flagged dead — the dead-ped
+   sweep removes them next frame, with no kill credit, drops or
+   rewards), the turf they had seized goes straight back to the
+   Lysander Family, and the next possible hit is re-rolled a full
+   4–5 days out. Called the moment a mission is taken
+   (missionEngage) and from raidTick if a mission, a co-op help or
+   a dialogue begins while a raid is under way. */
+function cancelRaid(){
+  if (!turfRaid) return;
+  turfRaid.members.forEach(function(p){ if (p) p.dead = true; });
+  turfOwner[turfRaid.turfId] = 'lysander';
+  turfRaid = null;
+  freeRoamT = 0;
+  nextRaidDay = dayCount + 4 + (Math.random()<0.5 ? 0 : 1);   /* next possible hit in 4–5 days */
+  if (mapOpen) drawBigMap();
 }
 function raidTick(){
   if (!turfOwner || !player || player.dead) return;
   /* "Busy" (David): on a mission of my own (loaded or under way —
      the trip to the mission point counts), helping a teammate's
      mission in co-op, or mid-dialogue. While busy, no raid can
-     start, no raid in progress can resolve, and the free-roam
-     idle clock resets to zero. */
+     start, a raid in progress is cancelled outright rather than
+     resolved, and the free-roam idle clock resets to zero. */
   var raidBusy = !!(mission || missionHot || (typeof mpHelp!=='undefined' && mpHelp) || (typeof dlgOpen!=='undefined' && dlgOpen));
   if (turfRaid){
-    if (raidBusy) return;   /* a raid under way waits out the mission — nothing flips mid-mission */
+    if (raidBusy){ cancelRaid(); return; }   /* a mission starting stops the fight on the spot — the squad withdraws, the turf is the family's again */
     var alive = false;
     turfRaid.members.forEach(function(p){ if (p && !p.dead) alive = true; });
     if (!alive){
@@ -6121,7 +6162,7 @@ function raidTick(){
       turfOwner[turfRaid.turfId] = 'lysander';
       turfRaid = null;
       freeRoamT = 0;
-      nextRaidDay = dayCount + 2 + (Math.random()<0.5 ? 0 : 1);   /* next hit in 2–3 days */
+      nextRaidDay = dayCount + 4 + (Math.random()<0.5 ? 0 : 1);   /* next hit in 4–5 days */
       sfx('mission');
       toast(TL({en:'🏴 Turf retaken! ' + TL(tg.turfName) + ' belongs to the Lysander Family again.', zh:'🏴 地盘抢回来了！' + TL(tg.turfName) + '重新归莱桑德家族了。'}), '#7dd069');
       if (mapOpen) drawBigMap();
@@ -6132,13 +6173,14 @@ function raidTick(){
   freeRoamT += 2.5;                          /* raidTick runs on the 2.5 s ambient beat */
   if (freeRoamT < 60) return;                /* raids only after a full minute idling in free roam with no mission taken (David) */
   if (dayCount < nextRaidDay) return;
+  if (!(turfCaptures > 0)) return;           /* payback only (David): never took a rival turf — no counterattack ever comes */
   var attackers = rivalsStanding();
   if (!attackers.length) return;                            /* every rival turf taken — the counterattacks are over for good */
   var targets = GANGS.filter(function(g){ return turfOwner[g.id]==='lysander'; });
   if (!targets.length) return;
   var ag = attackers[Math.floor(Math.random()*attackers.length)];
   var tg2 = targets[Math.floor(Math.random()*targets.length)];
-  var t = tg2.turf, n = 3 + Math.floor(Math.random()*3), members = [];
+  var t = tg2.turf, n = 2 + Math.floor(Math.random()*2), members = [];   /* payback squads are small now: 2–3 men (David) */
   for (var i=0;i<n;i++){
     var rp = spawnPed(t.x+60+Math.random()*Math.max(60, t.w-120), t.y+60+Math.random()*Math.max(60, t.h-120), ag.kind);
     if (rp) members.push(rp);
@@ -6182,7 +6224,6 @@ function followSlotOffset(slot){
 function summonCrew(){
   if (!player || player.dead || inInterior || !gameOn || paused) return;
   if (typeof dlgOpen!=='undefined' && dlgOpen) return;
-  if (mission && missionHot){ toast(TL({en:'📞 No crew during a mission — finish it first', zh:'📞 任务期间不能召集兄弟——先把任务做完'}), '#ffd83d'); return; }   /* the button is hidden then too; this covers the C key */
   if (turfOwner && turfOwner.lysander!=='lysander'){ toast(TL({en:'📞 Eastside is in enemy hands — kill the gang holding it and take it back before you can rally the family', zh:'📞 东区被敌对帮派占了——先把占着东区的人杀光、把东区抢回来，才能召集家族成员'}), '#ffd83d'); return; }   /* Eastside lost to a counterattack: no rallying there until it is retaken (button hidden too) */
   if (!inRect(player.x, player.y, GROVE)) return;   /* the 📞 button only appears in Eastside — the C key obeys the same rule */
   var cap = crewCap();
@@ -6259,6 +6300,7 @@ function gangTick(){
       if (pIn && inside===0 && turfContested[g.id]){
         turfContested[g.id] = false;
         turfOwner[g.id] = 'lysander';
+        turfCaptures++;   /* taking a rival turf is what arms their payback counterattacks (David) — saved with the game */
         sfx('mission');
         toast(TL({en:'🏴 Turf captured! The ' + TL(g.name) + ' turf now belongs to the Lysander Family.', zh:'🏴 地盘拿下了！' + TL(g.name) + '的地盘现在归莱桑德家族了。'}), '#7dd069');
         if (mapOpen) drawBigMap();
@@ -6624,7 +6666,8 @@ function collectSave(){
     missionIdx: missionIdx, wanted: wanted,
     dating: dating ? {met: dating.met, progress: dating.progress, rewarded: dating.rewarded} : null,
     rel: rel, flags: flags,
-    timeOfDay: timeOfDay, dayCount: dayCount, lang: lang, hints: hintSeen
+    timeOfDay: timeOfDay, dayCount: dayCount, lang: lang, hints: hintSeen,
+    turfCaptures: turfCaptures
   };
 }
 function saveGame(manual){
@@ -6667,6 +6710,7 @@ function applySave(d){
   if (typeof d.timeOfDay === 'number') timeOfDay = d.timeOfDay;
   if (typeof d.dayCount === 'number') dayCount = Math.max(1, Math.floor(d.dayCount));
   if (d.hints && typeof d.hints === 'object') hintSeen = d.hints;   /* one-time hints stay seen across saves */
+  turfCaptures = Math.max(0, Math.floor(d.turfCaptures || 0));   /* lifetime turf captures arm the payback raids — old saves have none recorded, so they start at 0 */
   startMission();
 }
 function idWarn(msg){
@@ -7576,15 +7620,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .5 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .6 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .5) in one consolidated announcement — the version bump
+   (.1 – .6) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.5';
+var GAME_VERSION = '20261208.6';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7637,7 +7681,7 @@ var CHANGELOG = [
       {zh:'今天的全部更新内容汇总在本公告里一次看完：即使之前已经关掉过公告，这次也会再弹一次', en:'Every update from today is collected in this one announcement — it pops up once more even if you already dismissed an earlier one'}
     ]}
   ]},
-  { v:'20261208.5', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.5', date:'2026-12-08', groups:[
     { title:{zh:'帮派规则', en:'Gang Rules'}, items:[
       {zh:'做任务时别的帮派不能抢地盘：任务进行中（包括去任务点的路上、帮队友做联机任务时）不会有反扑，地盘不会被抢走', en:'Rival gangs cannot raid your turf while you are on a mission — not while travelling to the mission point, and not while helping a teammate in co-op'},
       {zh:'任务结束后，要先在没接任务的状态下自由闲逛满 1 分钟，别的帮派才可能来抢地盘', en:'After a mission ends, a raid can only come once you have spent a full minute free-roaming with no mission taken'}
@@ -7648,6 +7692,17 @@ var CHANGELOG = [
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8) is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.6', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'帮派规则', en:'Gang Rules'}, items:[
+      {zh:'反扑改少了：来抢地盘的小队从 3–5 人减到 2–3 人，间隔从每 2–3 天改成每 4–5 天', en:'Counterattacks toned down: raid squads shrink from 3–5 men to 2–3, and they come every 4–5 days instead of every 2–3'},
+      {zh:'反扑只为报复：只有你抢过敌对帮派的地盘，他们才会来抢回去、并打你东区的主意；一次都没抢过，他们永远不会来', en:'Raids are payback only: rival gangs come for you only after you have taken one of their turfs — they retake what you grabbed and come for Eastside too. Never take a turf and they never come'},
+      {zh:'任务期间火拼全停：一接任务，正在进行的反扑立刻取消——小队撤走、地盘马上回到家族手里；任务期间（包括去任务点的路上）不会有新的反扑，街头帮派互打也停', en:'All gang fighting stops during missions: the moment you take a mission, a counterattack in progress is cancelled — the squad withdraws and the turf is the family\u2019s again at once. No new raids start while a mission runs, not even on the way to the mission point, and street gang fights stop too'},
+      {zh:'任务期间也能召集兄弟了：接任务不会再让跟随的成员解散，做任务时在东区照样可以点「📞 召集」或按 C 键叫人', en:'You can rally the crew during missions now: taking a mission no longer sends your followers away, and the 📞 CALL button (or the C key) works in Eastside while a mission is running'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.6）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .6, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
