@@ -58,14 +58,28 @@
       #objText { display: inline-block; background: rgba(10,12,8,.52); border: 1px solid rgba(255,232,168,.22); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; line-height: 1.35; font-weight: 700; color: #ffe9a8; text-shadow: 0 1px 0 #000; }
       #toast { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 254px); left: 8px; max-width: min(62vw, 290px); font-size: 13.5px; line-height: 1.35; font-weight: 800; letter-spacing: .5px; color: #ffd83d; text-shadow: 0 1px 0 #000; background: rgba(10,12,8,.52); border: 1px solid rgba(255,216,61,.22); border-radius: 6px; padding: 5px 9px; opacity: 0; transition: opacity .3s; text-align: left; white-space: normal; pointer-events: none; }
       #toast:empty { background: none; border: none; padding: 0; }
-      /* Phone landscape is FULLY PLAYABLE (David, for the store
-         build): there is no rotate-your-phone prompt and the world
-         never freezes sideways. The layout block at the very end of
-         this stylesheet (same media query that used to trip the
-         prompt: landscape + short height + coarse pointer) restyles
-         HUD, buttons, dialogue and map for the wide, short screen.
-         Portrait CSS above and the desktop block below are untouched. */
+      /* WEB BUILD IS PORTRAIT-ONLY ON PHONES (David, corrected):
+         landscape play lives ONLY in the Android app package —
+         the web page never restyles for a sideways phone. When a
+         phone is held sideways, the JS portrait gate (see the
+         "Phone portrait gate" section) adds body.portrait-block,
+         which shows the rotate-back prompt below and freezes the
+         world until the phone is upright again. Desktop is the
+         exception: a computer is landscape by default and keeps
+         its own layout block further down. */
       #dmgFlash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(200,0,0,.45) 100%); opacity: 0; z-index: 6; }
+      /* Rotate-back prompt: hidden unless body.portrait-block is set
+         (phone held sideways in the WEB build). Covers everything
+         (z 90, above the version modal) and swallows all touches,
+         so nothing underneath can be tapped while it is up. The
+         text is bilingual like the version modal — the player
+         cannot reach the language toggle behind it. */
+      #rotatePrompt { position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0c0f0a; padding: 24px; text-align: center; }
+      body.portrait-block #rotatePrompt { display: flex; }
+      #rotatePrompt .rpIcon { font-size: 54px; line-height: 1; }
+      #rotatePrompt .rpZh { font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #ffe9a8; }
+      #rotatePrompt .rpEn { font-size: 15px; font-weight: 700; letter-spacing: 1px; color: #aeb89c; }
+      #rotatePrompt .rpSub { font-size: 13px; line-height: 1.6; color: #8b957c; max-width: 420px; }
 
       /* ---------- Full-screen map (mobile SA style) ---------- */
       #mapPanel { position: fixed; inset: 0; z-index: 36; display: none; flex-direction: column; background: #10130c; padding: calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
@@ -361,9 +375,8 @@
          box side by side, the gameplay explainer stays visible next
          to the detailed keyboard key list, and the dialogue box
          widens for the landscape screen.
-         Phones never get body.desktop, so phone portrait play and
-         the phone-landscape block at the end of this stylesheet
-         are completely untouched by this block. */
+         Phones never get body.desktop, so phone portrait play is
+         completely untouched by this block. */
       body.desktop #touchUI { display: none !important; }
       body.desktop #interactBtn { display: none !important; }
       body.desktop #chatBtn { display: none !important; }
@@ -375,110 +388,14 @@
       body.desktop #startCard > br { display: none; }
       body.desktop #idBox, body.desktop #mpBox { flex: 1 1 400px; }
       body.desktop #startBtn, body.desktop #startLang { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
-      /* ---------- Phone landscape layout (store build) ----------
-         ONLY a phone held sideways matches: landscape + short
-         viewport (≤540px tall) + coarse primary pointer. Portrait
-         phones never match (orientation), desktop never matches
-         (fine pointer + tall window), so both keep their layouts
-         exactly as they were. The game keeps RUNNING sideways —
-         nothing here hides or pauses the world.
-         Geometry, worked out against a ~390px-tall screen so no
-         two controls overlap and no control covers HUD text:
-         · HUD: minimap shrinks to 88px, the system row to 30px —
-           the whole left column ends ~130px down; the stats column
-           narrows to 158px with smaller type; the centre title
-           block is fenced between them as before.
-         · On foot, the right-hand cluster becomes a compact 2×2:
-           FIRE bottom-right (74px), USE above it, GUN left of
-           FIRE, CAR above GUN — 148×148px total, clear of the
-           ~125px-tall stats column above it.
-         · Driving: GAS/BRAKE pedals shorten (100/84px), EXIT
-           rides above the brake, the tank CANNON above the gas.
-         · CALL leaves mid-screen for the bottom-left corner (the
-           objective/toast column owns the left-middle in a short
-           screen), with the chat button beside it.
-         · The centre INTERACT bar drops to the bottom edge,
-           width-capped so it can reach neither side cluster.
-         · Dialogue goes wide and short; the full-screen map
-           tightens its chrome (its canvas already flexes). */
-      @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
-        /* HUD — tightened */
-        #hud #minimapWrap { width: 112px; }
-        #hud #minimap { width: 88px; height: 88px; }
-        #hud #sysBtns { margin-top: 4px; gap: 4px; }
-        #hud .sysBtn { min-height: 30px; font-size: 12px; padding: 0; }
-        #hud #stats { width: 158px; }
-        #hud #money { font-size: 19px; }
-        #hud #stars { font-size: 16px; min-height: 19px; letter-spacing: 1px; }
-        #hud #hpWrap { width: 126px; margin-top: 2px; }
-        #hud #hpBarBg { height: 11px; }
-        #hud #weapBox { margin-top: 3px; padding: 2px 6px; }
-        #hud #weapName { font-size: 12.5px; }
-        #hud #weapAmmo { font-size: 11.5px; }
-        #hud #clock { margin-top: 3px; font-size: 11.5px; padding: 2px 6px; }
-        #hud #heroNameBox { left: 124px; right: 176px; }
-        #hud #heroName { font-size: 10.5px; letter-spacing: 1.5px; }
-        #hud #heroCredit { font-size: 9px; letter-spacing: .5px; margin-top: 0; }
-        #hud #heroSub { font-size: 9.5px; margin-top: 1px; }
-        #hud #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 132px); max-width: min(30vw, 250px); }
-        #hud #objText { font-size: 11.5px; padding: 4px 7px; }
-        #hud #toast { top: calc(max(8px, env(safe-area-inset-top)) + 190px); max-width: min(30vw, 250px); font-size: 12px; padding: 4px 7px; }
-        #hud #navHud { top: calc(max(8px, env(safe-area-inset-top)) + 46px); font-size: 12px; padding: 4px 10px; }
-        /* Joystick — a touch smaller; showStickAt() centres it from
-           its live size, so this stays exact */
-        #touchUI #stick { width: 104px; height: 104px; }
-        #touchUI #stickKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
-        /* On-foot action cluster — compact 2×2 at the right edge */
-        #touchUI #btnFire { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 74px; height: 74px; font-size: 15px; }
-        #touchUI #btnAct { right: 12px; bottom: calc(94px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        #touchUI #btnWeap { right: 94px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        #touchUI #btnEnter { right: 94px; bottom: calc(74px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        /* Driving — shorter pedals; EXIT above the brake pedal */
-        #touchUI #btnGas { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
-        #touchUI #btnBrake { right: 90px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 62px; height: 84px; font-size: 15px; }
-        body.driving #touchUI #btnEnter { right: 90px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        /* Tank cannon — above the gas pedal, clear of the stats */
-        #touchUI #btnCannon { right: 12px; bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
-        /* CALL + chat — bottom-left corner, side by side */
-        #touchUI #btnCall { left: 10px; top: auto; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
-        #chatBtn { left: 76px; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), 0px)); width: 46px; height: 46px; font-size: 19px; }
-        /* Interact bar — bottom-centre, capped clear of both sides */
-        #interactBtn { bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 46px; max-width: 44vw; padding: 8px 16px; font-size: 15px; }
-        /* Dialogue — wide and short */
-        #dlg { width: min(94vw, 700px); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px 12px 7px; }
-        #dlgPortrait { width: 38px; height: 38px; font-size: 13px; }
-        #dlgName { font-size: 13.5px; margin-bottom: 2px; }
-        #dlgText { font-size: 15px; line-height: 1.35; min-height: 30px; }
-        #dlgChoices { margin-top: 6px; gap: 5px; }
-        .dlgChoice { min-height: 44px; padding: 8px 12px; font-size: 14.5px; }
-        #dlgHint { margin-top: 2px; }
-        /* Full-screen map — tighter chrome, canvas flexes as before */
-        #mapPanel { padding: calc(6px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); }
-        #mapHead { margin-bottom: 5px; }
-        #mapTitle { font-size: 16px; }
-        #mapClose { width: 38px; height: 38px; }
-        #mapInfo { margin-top: 5px; font-size: 12px; min-height: 16px; }
-        #mapBtns { margin-top: 5px; }
-        #mapBtns button { min-height: 40px; font-size: 13.5px; }
-        #mapLegend { margin-top: 5px; font-size: 11px; line-height: 1.35; }
-        /* Panels / chat / co-op bars — fit the short screen */
-        .panelCard { padding: 12px 14px; max-height: 94vh; }
-        .shopItem { min-height: 44px; padding: 7px 10px; margin-bottom: 6px; }
-        #chatPanel { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), 0px)); width: min(94vw, 560px); }
-        #chatLog { max-height: 92px; }
-        #mpOfferBar, #mpHelpBar { top: calc(max(8px, env(safe-area-inset-top)) + 76px); bottom: auto; width: min(92vw, 480px); }
-        /* Start + version modal — the start card still scrolls, just
-           with a smaller title so more of it fits per screen */
-        #startScr { padding: 10px 16px; }
-        #startCard h1 { font-size: clamp(30px, 6vw, 40px); }
-        #startCard h1 .en { font-size: clamp(13px, 2.6vw, 17px); }
-        #verCard { max-height: 94vh; }
-      }
+      /* (No phone-landscape layout in the WEB build — landscape is
+         Android-app-only; see the portrait gate at #rotatePrompt.) */
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="dmgFlash"></div>
+    <div id="rotatePrompt" role="alert"><div class="rpIcon">📱</div><div class="rpZh">请把手机竖过来</div><div class="rpEn">PLEASE ROTATE YOUR PHONE BACK TO PORTRAIT</div><div class="rpSub">网页版只支持竖屏游玩，竖回来游戏就会继续。<br />The web version plays in portrait only — turn the phone upright to keep playing.</div></div>
 
     <div id="hud" style="display:none">
       <div id="minimapWrap">
@@ -681,8 +598,8 @@ window.addEventListener('resize', resize); resize();
    the wide window shows more of the city, every touch button
    hides, the keyboard takes over, and the start screen lists the
    keys. Re-checked on resize / orientation change, so the layout
-   flips live if the window changes. Phones never match, so their
-   touch layouts (portrait and phone-landscape) are untouched. */
+   flips live if the window changes. Phones never match, so the
+   phone portrait layout is untouched. */
 var isDesktop = false;
 function detectDesktop(){
   var d = false;
@@ -700,14 +617,45 @@ window.addEventListener('resize', detectDesktop);
 window.addEventListener('orientationchange', detectDesktop);
 detectDesktop();
 
-/* ---------------- Phone landscape ----------------
-   A phone held sideways just keeps playing (David, for the store
-   build): there is deliberately NO orientation gate here any more.
-   The old portrait-only block (rotate prompt + frozen world +
-   input release) is gone; the CSS phone-landscape block restyles
-   the HUD and controls for the wide screen, and resize() already
-   re-fits the canvas on every orientation change, so tipping the
-   phone over mid-drive changes nothing but the layout. */
+/* ---------------- Phone portrait gate (WEB BUILD ONLY) ----------------
+   Landscape play is Android-app-only (David): on the web, a phone
+   held sideways gets the rotate-back overlay — the #rotatePrompt
+   element, shown by the body.portrait-block CSS — and the world
+   freezes until the phone is upright again. Desktop never trips
+   the gate — it is
+   landscape by default (pointer: fine fails the coarse test, and
+   isDesktop is excluded outright). The match is the same shape
+   the old store-build landscape layout used: sideways + short
+   viewport (<=540px tall) + coarse primary pointer.
+   portraitBlock is read by the main loop (which returns before
+   any update or render while it is set) and by the touch-stick
+   handler; entering the block releases every held input so a
+   car can't keep driving on a stuck pedal. This section runs
+   before the input globals exist, so releaseAllInput() guards
+   every reference and the first checkPortraitGate() call happens
+   from the input section, once they do. */
+var portraitBlock = false;
+function releaseAllInput(){
+  if (typeof keys !== 'undefined'){ for (var rk in keys) keys[rk] = false; }
+  if (typeof mouse !== 'undefined') mouse.down = false;
+  if (typeof joy !== 'undefined'){ joy.active = false; joy.dx = 0; joy.dy = 0; joy.id = null; }
+  if (typeof hideStick === 'function' && typeof stickEl !== 'undefined' && stickEl) hideStick();   /* stickEl is only assigned in the input section — the gate can trip before that on a page opened sideways */
+  fireHeld = false; touchFire = false; pedalHeld = false; brakeHeld = false;
+  var gb = document.getElementById('btnGas'); if (gb) gb.classList.remove('on');
+  var bb = document.getElementById('btnBrake'); if (bb) bb.classList.remove('on');
+}
+function checkPortraitGate(){
+  var block = false;
+  try {
+    block = !isDesktop && window.innerWidth > window.innerHeight && window.innerHeight <= 540 &&
+      !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  } catch(e){ block = false; }
+  if (block && !portraitBlock) releaseAllInput();
+  portraitBlock = block;
+  document.body.classList.toggle('portrait-block', block);
+}
+window.addEventListener('resize', checkPortraitGate);
+window.addEventListener('orientationchange', checkPortraitGate);
 
 /* ---------------- i18n ---------------- */
 var lang = 'zh';
@@ -1678,6 +1626,7 @@ window.addEventListener('mouseup', function(){ mouse.down = false; if (!touchFir
 var touchFire = false;
 var pedalHeld = false, brakeHeld = false;   /* GAS / BRAKE pedals held while driving (touch pedals; on PC the W / S keys feed the same path in updatePlayer) */
 if ('ontouchstart' in window && !isDesktop) document.body.classList.add('touch');   /* a detected computer never gets touch controls, even on a touchscreen laptop */
+checkPortraitGate();   /* first portrait-gate check — only now do the input globals it releases actually exist */
 var stickEl = document.getElementById('stick'), knobEl = document.getElementById('stickKnob');
 function stickPos(t){
   var r = stickEl.getBoundingClientRect(), cx = r.left+r.width/2, cy = r.top+r.height/2;
@@ -1691,16 +1640,16 @@ function stickPos(t){
    The old fixed stick sat permanently in the bottom-left corner,
    on top of the world and near the objective text. Exclusions:
    the top-left HUD block (minimap, system buttons, objective and
-   toast all live in one corner — ~302×292 in portrait, ~252×238
-   in phone landscape; a press there never summons the stick, so
-   it can't cover them), the right half (aim/fire buttons), and
-   any moment a dialogue / panel / map is open. The
+   toast all live in one corner — ~302×292; a press there never
+   summons the stick, so it can't cover them), the right half
+   (aim/fire buttons), and any moment a dialogue / panel / map
+   is open. The
    stick is pointer-events:none itself, so it never swallows a tap
    meant for a button, and it disappears the moment the finger lifts. */
 function showStickAt(x, y){
-  /* Centre from the stick's LIVE size: the phone-landscape CSS
-     shrinks it to 104px, portrait keeps 128px — hardcoding half of
-     either would leave it off-centre in the other orientation. */
+  /* Centre from the stick's LIVE size (128px in portrait) —
+     hardcoding half would leave it off-centre if the size
+     ever changes. */
   var half = (stickEl.offsetWidth || 128) / 2;
   stickEl.style.left = (x-half)+'px';
   stickEl.style.top = (y-half)+'px';
@@ -1712,18 +1661,16 @@ function hideStick(){
 }
 cv.addEventListener('touchstart', function(e){
   if (isDesktop) return;   /* computers play by keyboard + mouse — no stick, ever */
+  if (portraitBlock) return;   /* sideways phone: the world is frozen behind the rotate prompt */
   if (joy.active || !gameOn || paused) return;
   if (typeof dlgOpen!=='undefined' && dlgOpen) return;
   if (typeof mapOpen!=='undefined' && mapOpen) return;
   for (var i=0;i<e.changedTouches.length;i++){
     var t = e.changedTouches[i];
     if (t.clientX >= window.innerWidth/2) continue;          /* left half only */
-    /* HUD block: minimap/buttons/objective/toast. The block is
-       smaller on a sideways phone (the landscape HUD column ends
-       ~240px down), and a short landscape screen can't afford to
-       lose 292px of its ~390px height to dead stick space. */
-    var landPhone = !isDesktop && window.innerWidth > window.innerHeight && window.innerHeight <= 540;
-    if (t.clientX < (landPhone ? 252 : 302) && t.clientY < (landPhone ? 238 : 292)) continue;
+    /* HUD block: minimap/buttons/objective/toast — a press inside
+       its ~302×292 corner never summons the stick. */
+    if (t.clientX < 302 && t.clientY < 292) continue;
     e.preventDefault(); initAudio();
     joy.id = t.identifier; joy.active = true;
     buzzTap();   /* joystick summoned under the finger */
@@ -6288,6 +6235,13 @@ function loop(ts){
     }
   }
   if (!gameOn) return;
+  /* Portrait gate: a sideways phone freezes the world solid behind
+     the rotate prompt — no updates, no render (the last frame
+     stays under the opaque prompt). lastT already advanced above,
+     so turning the phone back never produces a time jump. The
+     siren is silenced explicitly because its update lives below
+     this return. */
+  if (portraitBlock){ if (typeof AC !== 'undefined' && AC && typeof sirenGain !== 'undefined' && sirenGain) sirenGain.gain.value = 0; return; }
   /* While the full-screen map is open it completely covers the
      world (opaque panel) — skip the world render entirely. While
      paused or in dialogue the world behind the panel is static
@@ -7558,7 +7512,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game. */
-var GAME_VERSION = '20261208.2';
+var GAME_VERSION = '20261208.3';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', fullHistory:true, groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7597,6 +7551,13 @@ var CHANGELOG = [
     { title:{zh:'震动与横屏（本次更新）', en:'Vibration & Landscape (This Update)'}, items:[
       {zh:'震动反馈：开枪、被打中、爆炸、开炮、捡东西、任务完成都会轻震一下；不支持震动的设备自动静默', en:'Vibration feedback: shooting, taking a hit, explosions, cannon fire, pickups and mission completion all buzz lightly — silently skipped on devices without vibration'},
       {zh:'手机横屏模式：把手机横过来直接玩，不再弹出竖屏提示、游戏也不会冻结；按钮、HUD、对话框和全屏地图都按横屏重新排布', en:'Phone landscape mode: turn the phone sideways and keep playing — no rotate prompt, no freeze; buttons, HUD, dialogue and the full-screen map all rearrange for landscape'}
+    ]}
+  ]},
+  { v:'20261208.3', date:'2026-12-08', groups:[
+    { title:{zh:'横屏归属修正（本次更新）', en:'Landscape Correction (This Update)'}, items:[
+      {zh:'网页版改回竖屏：手机横过来会提示「请把手机竖过来」，游戏会暂停，竖回来自动继续——横屏模式只在安卓安装包里有', en:'The web version is portrait-only again: turning a phone sideways shows a rotate-back prompt and pauses the game until it is upright — landscape mode lives only in the Android app'},
+      {zh:'电脑版不变：打开就是横屏布局，键盘操作', en:'Desktop is unchanged: landscape layout by default, keyboard controls'},
+      {zh:'震动反馈保留：开枪、被打中、爆炸、开炮、捡东西、任务完成都会轻震一下', en:'Vibration feedback stays: shooting, taking a hit, explosions, cannon fire, pickups and mission completion all buzz lightly'}
     ]}
   ]}
 ];
