@@ -1343,7 +1343,7 @@ function resetWorld(){
   for (var k3=0;k3<14;k3++) spawnPed(5100+Math.random()*2400, 400+Math.random()*2300, 'civ');
   for (var k4=0;k4<5;k4++) spawnPed(300+Math.random()*7400, 300+Math.random()*7400, 'civ');
   turfOwner = {lysander:'lysander', moretti:'moretti', sharks:'sharks', vipers:'vipers', royals:'royals'};
-  turfRaid = null; nextRaidDay = 3 + (Math.random()<0.5 ? 0 : 1); hintSeen = {};   /* first counterattack lands on day 3–4; one-time hints start fresh on a new game */
+  turfRaid = null; freeRoamT = 0; nextRaidDay = 3 + (Math.random()<0.5 ? 0 : 1); hintSeen = {};   /* first counterattack lands on day 3–4; one-time hints start fresh on a new game */
   turfContested = {}; playerTarget = null; playerTargetT = 0; playerAttacker = null; playerAttackerT = 0;
   for (var g=0;g<5;g++) spawnPed(GROVE.x+80+Math.random()*950, GROVE.y+60+Math.random()*750, 'grove');
   for (var b2=0;b2<6;b2++) spawnPed(BALLA.x+60+Math.random()*680, BALLA.y+60+Math.random()*680, 'balla');
@@ -5695,6 +5695,50 @@ function routeDistance(){
   for (var i=1;i<pts.length;i++) d += Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y);
   return Math.round(d);
 }
+/* Live route upkeep (David): the red line must always start at the
+   player's CURRENT position and show only the road still ahead —
+   the route used to be computed once when the waypoint was set and
+   drawn verbatim forever, so stretches already driven stayed on
+   the line. navRoute[0] is the stale start point (both map views
+   draw from the player's live position and then through
+   navRoute[1…]), so navRoute[1] is the next corner. Every frame:
+   refresh [0], drop every corner the player has reached (< 120)
+   or already passed (projected past it along the leg toward the
+   following corner, within 180 of that leg), and if the player
+   has strayed too far from every remaining leg (> 320, and not
+   near the next corner either), replan the whole route from
+   where he is now. The radar and the big map draw this same
+   navRoute, so both stay live; the distance readouts already
+   measure from the live position and are untouched. */
+function navDistToSeg(px, py, ax, ay, bx, by){
+  var vx = bx-ax, vy = by-ay, len2 = vx*vx + vy*vy;
+  var t = len2>0 ? ((px-ax)*vx + (py-ay)*vy)/len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px-(ax+vx*t), py-(ay+vy*t));
+}
+function updateNavRoute(){
+  if (!waypoint){ if (navRoute && navRoute.length) navRoute = []; return; }
+  if (!navRoute || navRoute.length<2){ navRoute = computeRoute(waypoint.x, waypoint.y); return; }
+  navRoute[0] = {x:player.x, y:player.y};
+  /* prune corners already reached or passed — never the target itself */
+  while (navRoute.length>2){
+    var c1 = navRoute[1], c2 = navRoute[2];
+    if (Math.hypot(player.x-c1.x, player.y-c1.y) < 120){ navRoute.splice(1,1); continue; }
+    var vx = c2.x-c1.x, vy = c2.y-c1.y, len2 = vx*vx + vy*vy;
+    var t = len2>0 ? ((player.x-c1.x)*vx + (player.y-c1.y)*vy)/len2 : 0;
+    if (t>0 && navDistToSeg(player.x, player.y, c1.x, c1.y, c2.x, c2.y) < 180){ navRoute.splice(1,1); continue; }
+    break;
+  }
+  /* strayed too far from every remaining leg? replan from here */
+  if (navRoute.length>2){
+    var best = 1e9;
+    for (var i=1;i<navRoute.length-1;i++){
+      var d = navDistToSeg(player.x, player.y, navRoute[i].x, navRoute[i].y, navRoute[i+1].x, navRoute[i+1].y);
+      if (d<best) best = d;
+    }
+    if (best>320 && Math.hypot(player.x-navRoute[1].x, player.y-navRoute[1].y)>320) navRoute = computeRoute(waypoint.x, waypoint.y);
+  }
+}
 function poiAtScreen(px, py){
   /* nearest place icon within tap range of a big-map tap, or null —
      shops / safehouse / airstrips PLUS the mission ★ and Victoria's
@@ -6034,8 +6078,16 @@ function missionEngage(){
    straight back to the family. While Eastside is in enemy hands
    there is no summoning there — the 📞 button hides and the C key
    refuses — until it is retaken. Raids only ever launch in free
-   roam: never while a mission is loaded (mission / missionHot),
-   so one can only land after a mission has ended.
+   roam (David, tightened): never while a mission is loaded or
+   under way (mission / missionHot — travelling to the mission
+   point counts, and so does helping a teammate's mission in
+   co-op), and not in the seconds between missions either — a
+   raid may only launch after the player has spent a full minute
+   (freeRoamT ≥ 60 s, accumulated on the ambient beat) in free
+   roam with no mission taken, so the auto-chained next mission
+   keeps raids locked out for the whole story chain. A raid
+   already under way also waits out any mission: its turf does
+   not flip back until the player is in free roam again.
    The San Andreas rule: raids keep coming while ANY rival gang
    still holds its home turf — the attacking squad is always drawn
    from a gang that still stands. Take ALL FOUR rival turfs and
@@ -6047,19 +6099,28 @@ function missionEngage(){
    itself, raid state is runtime-only and is not saved. */
 var turfRaid = null;      /* {turfId, gangId, members:[ped…]} — the one counterattack in progress */
 var nextRaidDay = 4;      /* dayCount on/after which the next counterattack may land (resetWorld re-rolls it) */
+var freeRoamT = 0;        /* seconds of continuous mission-free free roam (2.5 s ambient beat) — a raid needs a full 60 */
 function rivalsStanding(){
   if (!turfOwner) return [];
   return GANGS.filter(function(g){ return g.id!=='lysander' && turfOwner[g.id]===g.id; });
 }
 function raidTick(){
   if (!turfOwner || !player || player.dead) return;
+  /* "Busy" (David): on a mission of my own (loaded or under way —
+     the trip to the mission point counts), helping a teammate's
+     mission in co-op, or mid-dialogue. While busy, no raid can
+     start, no raid in progress can resolve, and the free-roam
+     idle clock resets to zero. */
+  var raidBusy = !!(mission || missionHot || (typeof mpHelp!=='undefined' && mpHelp) || (typeof dlgOpen!=='undefined' && dlgOpen));
   if (turfRaid){
+    if (raidBusy) return;   /* a raid under way waits out the mission — nothing flips mid-mission */
     var alive = false;
     turfRaid.members.forEach(function(p){ if (p && !p.dead) alive = true; });
     if (!alive){
       var tg = GANG_BY_ID[turfRaid.turfId];
       turfOwner[turfRaid.turfId] = 'lysander';
       turfRaid = null;
+      freeRoamT = 0;
       nextRaidDay = dayCount + 2 + (Math.random()<0.5 ? 0 : 1);   /* next hit in 2–3 days */
       sfx('mission');
       toast(TL({en:'🏴 Turf retaken! ' + TL(tg.turfName) + ' belongs to the Lysander Family again.', zh:'🏴 地盘抢回来了！' + TL(tg.turfName) + '重新归莱桑德家族了。'}), '#7dd069');
@@ -6067,8 +6128,9 @@ function raidTick(){
     }
     return;
   }
-  if (mission || missionHot) return;                       /* never during a mission — only in free roam, or after one ends */
-  if (typeof dlgOpen!=='undefined' && dlgOpen) return;
+  if (raidBusy){ freeRoamT = 0; return; }   /* missions lock raids out entirely (David) */
+  freeRoamT += 2.5;                          /* raidTick runs on the 2.5 s ambient beat */
+  if (freeRoamT < 60) return;                /* raids only after a full minute idling in free roam with no mission taken (David) */
   if (dayCount < nextRaidDay) return;
   var attackers = rivalsStanding();
   if (!attackers.length) return;                            /* every rival turf taken — the counterattacks are over for good */
@@ -6084,6 +6146,7 @@ function raidTick(){
   if (!members.length) return;
   turfOwner[tg2.id] = ag.id;                                /* they arrived — the turf is theirs again, colour and all */
   turfRaid = {turfId: tg2.id, gangId: ag.id, members: members};
+  freeRoamT = 0;
   sfx('fail');
   toast(TL({en:'⚠ Turf under attack! The ' + TL(ag.name) + ' have retaken ' + TL(tg2.turfName) + ' — go kill every one of them there to take it back.', zh:'⚠ 地盘被反扑了！' + TL(ag.name) + '抢走了' + TL(tg2.turfName) + '——去把那儿的人杀光，把地盘抢回来。'}), '#e5484d', 5200);
   if (mapOpen) drawBigMap();
@@ -6370,6 +6433,7 @@ function loop(ts){
       gangTick();   /* rival gangs top up their own turf; cleared turfs flip to Lysander */
       raidTick();   /* turf counterattacks: every few days a rival squad retakes one of your turfs (free roam only) */
     }
+    updateNavRoute();   /* navigation: the red line follows the player live — passed corners drop off, straying too far replans from here */
     /* navigation waypoint: arriving clears it */
     if (waypoint && Math.hypot(player.x-waypoint.x, player.y-waypoint.y)<75){
       var arrName = waypoint.name ? TL(waypoint.name) : null;
@@ -7512,14 +7576,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .4 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .5 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 + .2 + .3 + .4) in one announcement — the version bump makes
-   it pop once more for every player, including those who already
-   dismissed the .3 popup. Future entries must NOT carry
-   fullHistory — each new release announces only its own changes,
-   per the standing rule. */
-var GAME_VERSION = '20261208.4';
+   (.1 – .5) in one consolidated announcement — the version bump
+   makes it pop once more for every player, including those who
+   already dismissed an earlier popup. From tomorrow (2026-12-09)
+   the standing rule applies with NO exceptions: future entries
+   must NOT carry fullHistory — each new release announces only
+   its own changes, one release at a time. */
+var GAME_VERSION = '20261208.5';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7567,9 +7632,22 @@ var CHANGELOG = [
       {zh:'震动反馈保留：开枪、被打中、爆炸、开炮、捡东西、任务完成都会轻震一下', en:'Vibration feedback stays: shooting, taking a hit, explosions, cannon fire, pickups and mission completion all buzz lightly'}
     ]}
   ]},
-  { v:'20261208.4', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.4', date:'2026-12-08', groups:[
     { title:{zh:'完整公告（本次更新）', en:'Full Announcement (This Update)'}, items:[
       {zh:'今天的全部更新内容汇总在本公告里一次看完：即使之前已经关掉过公告，这次也会再弹一次', en:'Every update from today is collected in this one announcement — it pops up once more even if you already dismissed an earlier one'}
+    ]}
+  ]},
+  { v:'20261208.5', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'帮派规则', en:'Gang Rules'}, items:[
+      {zh:'做任务时别的帮派不能抢地盘：任务进行中（包括去任务点的路上、帮队友做联机任务时）不会有反扑，地盘不会被抢走', en:'Rival gangs cannot raid your turf while you are on a mission — not while travelling to the mission point, and not while helping a teammate in co-op'},
+      {zh:'任务结束后，要先在没接任务的状态下自由闲逛满 1 分钟，别的帮派才可能来抢地盘', en:'After a mission ends, a raid can only come once you have spent a full minute free-roaming with no mission taken'}
+    ]},
+    { title:{zh:'导航', en:'Navigation'}, items:[
+      {zh:'导航红线实时跟随：红线永远从你当前的位置开始，只显示还没走的路——走过的路段和拐点会自动消失', en:'The red navigation line now follows you live: it always starts at your current position and shows only the road ahead — stretches and corners you have passed disappear on their own'},
+      {zh:'偏离路线太远时，会按你现在的位置自动重新规划路线', en:'Stray too far from the route and it is replanned automatically from where you are'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8) is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
