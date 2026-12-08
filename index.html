@@ -213,9 +213,10 @@
       #startLang { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
       /* ---------- ID save box (start screen) ---------- */
       #idBox { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
-      #idLabel { display: block; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
-      #idInput { width: 100%; min-height: 46px; font-size: 17px; font-weight: 700; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
-      #idInput:focus { border-color: #ffd83d; }
+      #idLabel, #pwLabel { display: block; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
+      #pwLabel { margin-top: 10px; }
+      #idInput, #pwInput { width: 100%; min-height: 46px; font-size: 17px; font-weight: 700; padding: 8px 12px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #f2f2e9; outline: none; user-select: text; -webkit-user-select: text; }
+      #idInput:focus, #pwInput:focus { border-color: #ffd83d; }
       #idHint { font-size: 13px; line-height: 1.5; color: #aeb89c; margin-top: 8px; min-height: 20px; }
       #idHint.warn { color: #ffb3ab; }
       #idHint.ok { color: #8fd06a; }
@@ -223,7 +224,6 @@
       .idRow button { flex: 1; min-width: 100px; min-height: 46px; font-size: 15px; font-weight: 800; border-radius: 9px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; padding: 6px 8px; }
       .idRow button.ghost { background: #232a1b; color: #dfe6cf; border-color: #43512f; }
       .idRow button:disabled { opacity: .45; cursor: default; }
-      #codeArea { width: 100%; margin-top: 10px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; padding: 8px; border-radius: 8px; border: 2px solid #55663f; background: #10130c; color: #cfd6c4; resize: vertical; user-select: text; -webkit-user-select: text; }
       /* ---------- Multiplayer (start screen) ---------- */
       #mpBox { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
       #mpModeRow { display: flex; gap: 8px; }
@@ -306,8 +306,9 @@
         #startCard p { margin: 6px 0; line-height: 1.4; }
         #startCard .controls { margin: 6px 0; padding: 6px 14px; line-height: 1.42; }
         #idBox { margin: 6px 0; padding: 7px 14px; }
-        #idLabel { margin-bottom: 5px; }
-        #idInput { min-height: 40px; }
+        #idLabel, #pwLabel { margin-bottom: 5px; }
+        #pwLabel { margin-top: 6px; }
+        #idInput, #pwInput { min-height: 40px; }
         #idHint { margin-top: 4px; }
         .idRow { margin-top: 5px; }
         .idRow button { min-height: 40px; }
@@ -478,15 +479,14 @@
         <div id="kbTips"></div>
       </div>
       <div id="idBox">
-        <label id="idLabel" for="idInput">🆔 你的玩家 ID —— 每个 ID 一个存档，存在这个浏览器里</label>
+        <label id="idLabel" for="idInput">🆔 你的玩家 ID —— 存档跟着 ID 走，换设备输 ID 就能继续</label>
         <input id="idInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <label id="pwLabel" for="pwInput">🔑 存档密码 —— 你自己设的，第一次输入就是设置</label>
+        <input id="pwInput" type="password" maxlength="32" autocomplete="off" />
         <div id="idHint"></div>
         <div class="idRow">
           <button id="continueBtn"></button>
-          <button id="exportBtn" class="ghost"></button>
-          <button id="importBtn" class="ghost"></button>
         </div>
-        <textarea id="codeArea" rows="3" style="display:none"></textarea>
       </div>
       <div id="mpBox">
         <div id="mpModeRow">
@@ -6176,13 +6176,89 @@ function loop(ts){
 }
 requestAnimationFrame(loop);
 
-/* ---------------- ID save system ----------------
-   One save slot per player ID, stored in THIS browser (localStorage).
-   There is no server: an ID alone cannot move a save between devices,
-   so Export makes a save code that can be pasted into Import anywhere. */
+/* ---------------- ID cloud save system ----------------
+   The save belongs to the player ID, not to this browser. Every
+   autosave writes the local slot AND pushes to the save API on the
+   relay host (POST /save); CONTINUE pulls the cloud save down
+   (GET /save) and plays it. The password is the player's own: the
+   client sends a SHA-256 hash of it, and the first save stored under
+   an ID sets that ID's password — the same password is required to
+   read or overwrite the save afterwards. A local copy is always kept
+   too: if the server is unreachable, CONTINUE falls back to the
+   local slot (checking the password against the hash remembered on
+   this device) and the next successful autosave re-syncs, so the
+   game never blocks on the network. Playing with no ID is guest
+   mode: local-only, never synced. */
+var SAVE_API = 'https://street-ledger-relay-hx7nbckq-davidlysander.cloady.io/save';
 var currentId = null, pendingOverwrite = false;
+var cloudId = null, cloudPwHash = null, cloudBusy = false, cloudDead = false;
 function saveKeyFor(id){ return 'sa2d_save_v1_' + encodeURIComponent(id); }
+function pwKeyFor(id){ return 'sa2d_pw_v1_' + encodeURIComponent(id); }
 function sidInput(){ return document.getElementById('idInput').value.trim(); }
+function spwInput(){ return document.getElementById('pwInput').value; }
+function pwHashFor(pw){
+  var msg = 'street-ledger:' + pw;
+  if (window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg)).then(function(buf){
+      var b = new Uint8Array(buf), hex = '';
+      for (var i = 0; i < b.length; i++) hex += ('0' + b[i].toString(16)).slice(-2);
+      return hex;
+    }).catch(function(){ return fnvHash(msg); });
+  }
+  return Promise.resolve(fnvHash(msg));
+}
+function fnvHash(s){
+  var h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (var i = 0; i < s.length; i++){
+    h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (s.charCodeAt(i) + i), 0x85ebca6b) >>> 0;
+  }
+  return 'fnv' + ('0000000' + h1.toString(16)).slice(-8) + ('0000000' + h2.toString(16)).slice(-8);
+}
+function localPwHash(id){
+  try { return localStorage.getItem(pwKeyFor(id)); } catch(e){ return null; }
+}
+function rememberPwHash(id, hash){
+  try { if (hash) localStorage.setItem(pwKeyFor(id), hash); } catch(e){}
+}
+function fetchWithTimeout(url, opts, ms){
+  return new Promise(function(resolve, reject){
+    var done = false;
+    var t = setTimeout(function(){ if (!done){ done = true; reject(new Error('timeout')); } }, ms || 6000);
+    fetch(url, opts).then(function(r){ if (!done){ done = true; clearTimeout(t); resolve(r); } },
+                          function(e){ if (!done){ done = true; clearTimeout(t); reject(e); } });
+  });
+}
+/* Pull the cloud save for an ID. Resolves to {status:'ok',save} |
+   {status:'wrongpw'} | {status:'none'} (no cloud save yet) |
+   {status:'offline'} (server unreachable / unexpected reply). */
+function cloudFetchSave(id, hash){
+  var url = SAVE_API + '?id=' + encodeURIComponent(id) + '&pw=' + encodeURIComponent(hash);
+  return fetchWithTimeout(url, { method: 'GET' }, 6000).then(function(r){
+    if (r.status === 403) return { status: 'wrongpw' };
+    if (r.status === 404) return { status: 'none' };
+    if (!r.ok) return { status: 'offline' };
+    return r.json().then(function(j){
+      if (j && j.save && typeof j.save.missionIdx === 'number') return { status: 'ok', save: j.save };
+      return { status: 'offline' };
+    }, function(){ return { status: 'offline' }; });
+  }, function(){ return { status: 'offline' }; });
+}
+/* Push the current save to the cloud. Fire-and-forget: a failed push
+   never blocks or toasts mid-game — the local slot already holds the
+   save and the next autosave retries. A 403 means this ID's cloud
+   password is a different one, so syncing stops for this session
+   instead of hammering the server. */
+var cloudPushBusy = false;
+function cloudPushSave(){
+  if (!cloudId || !cloudPwHash || cloudDead || cloudPushBusy) return;
+  if (currentId !== cloudId) return;
+  cloudPushBusy = true;
+  var body = JSON.stringify({ id: cloudId, pw: cloudPwHash, save: collectSave() });
+  fetchWithTimeout(SAVE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }, 8000)
+    .then(function(r){ if (r.status === 403) cloudDead = true; cloudPushBusy = false; },
+          function(){ cloudPushBusy = false; });
+}
 function readSave(id){
   if (!id) return null;
   try {
@@ -6219,6 +6295,7 @@ function saveGame(manual){
        full/blocked browser store can never fake a successful save. */
     if (localStorage.getItem(saveKeyFor(currentId)) !== payload) throw new Error('verify failed');
     try { localStorage.setItem('sa2d_lastId', currentId); } catch(e2){}
+    cloudPushSave();   /* same autosave, synced to the cloud under the player's ID */
     if (manual) toast(T('savedToast') + ' · ID: ' + currentId, '#8fd06a');
   } catch(e){
     if (manual) toast(T('saveFail'), '#e5484d');
@@ -6255,18 +6332,24 @@ function idWarn(msg){
 function refreshStartUI(){
   if (typeof mpRefreshUI === 'function') mpRefreshUI();
   var id = sidInput();
+  var pw = spwInput();
   var sv = readSave(id);
   var hint = document.getElementById('idHint');
   var cb = document.getElementById('continueBtn');
-  document.getElementById('idLabel').textContent = TL({en:'🆔 YOUR PLAYER ID — one save per ID, kept in this browser', zh:'🆔 你的玩家 ID —— 每个 ID 一个存档，存在这个浏览器里'});
-  document.getElementById('idInput').placeholder = TL({en:'e.g. david-001', zh:'例如：david-001'});
+  document.getElementById('idLabel').textContent = TL({en:'🆔 YOUR PLAYER ID — your save lives on the server under your ID', zh:'🆔 你的玩家 ID —— 存档存在服务器上，跟着你的 ID 走'});
+  document.getElementById('idInput').placeholder = TL({en:'e.g. DavidLysander', zh:'例如：DavidLysander'});
+  document.getElementById('pwLabel').textContent = TL({en:'🔑 SAVE PASSWORD — you set it yourself: the first password you use with this ID becomes its password', zh:'🔑 存档密码 —— 你自己设：第一次给这个 ID 输入的密码就是它的密码，之后要用同一个密码'});
+  document.getElementById('pwInput').placeholder = TL({en:'Your password', zh:'输入密码'});
   cb.textContent = T('continueGame');
-  document.getElementById('exportBtn').textContent = TL({en:'Export Code', zh:'导出存档码'});
-  document.getElementById('importBtn').textContent = TL({en:'Import Code', zh:'导入存档码'});
   document.getElementById('startBtn').textContent = pendingOverwrite ? T('overwriteQ') : T('newGame');
-  cb.disabled = !sv;
+  /* CONTINUE is locked until BOTH the ID and its password are in —
+     with no ID there is nothing to continue, only a guest new game. */
+  cb.disabled = cloudBusy || !id || !pw;
+  if (cloudBusy) return;   /* a cloud fetch is showing its own status in the hint */
   if (!id){
-    hint.className = ''; hint.textContent = TL({en:'Just tap NEW GAME to play as a guest — no ID needed. Set an ID only if you want a separate save slot of your own.', zh:'直接点「开始新游戏」就能以游客身份玩——不用填 ID。想单独存一个自己的档，再填一个 ID 就行。'});
+    hint.className = ''; hint.textContent = TL({en:'No ID? Tap NEW GAME to play as a guest — a guest save stays on this device only and never syncs. Enter an ID and a password of your own, and your save lives on the server: on any device, enter the same ID and password and tap CONTINUE to pick up right where you left off.', zh:'不输 ID 就只能点「开始新游戏」以游客身份玩——游客存档只存在这台设备上，不同步。输入你自己的 ID 和密码，存档就存到服务器上：换任何设备，输入同一个 ID 和密码点「继续游戏」，就能接着玩。'});
+  } else if (!pw){
+    hint.className = ''; hint.textContent = TL({en:'Now enter this ID\u2019s password to unlock CONTINUE. First time using this ID? Whatever password you set here becomes its password.', zh:'再输入这个 ID 的密码，就能点「继续游戏」。第一次用这个 ID？你在这里设的密码就是它的存档密码。'});
   } else if (sv){
     hint.className = 'ok';
     var ch = sv.missionIdx >= TOTAL_CH
@@ -6274,19 +6357,44 @@ function refreshStartUI(){
       : (lang === 'zh' ? ('第 ' + ACT(sv.missionIdx) + ' 幕 · 任务 ' + (sv.missionIdx+1) + ' / ' + TOTAL_CH) : ('Act ' + ACT(sv.missionIdx) + ' · Mission ' + (sv.missionIdx+1) + ' / ' + TOTAL_CH));
     var when = '';
     if (sv.ts){ var dt = new Date(sv.ts); when = dt.getFullYear() + '-' + ('0'+(dt.getMonth()+1)).slice(-2) + '-' + ('0'+dt.getDate()).slice(-2) + ' ' + ('0'+dt.getHours()).slice(-2) + ':' + ('0'+dt.getMinutes()).slice(-2); }
-    hint.textContent = (lang === 'zh' ? ('找到 ID「' + id + '」的存档：') : ('Save found for "' + id + '": ')) + ch + ' · $' + (sv.money || 0) + (when ? ' · ' + when : '');
+    hint.textContent = (lang === 'zh' ? ('本机有 ID「' + id + '」的存档：') : ('On this device, ID "' + id + '" has a save: ')) + ch + ' · $' + (sv.money || 0) + (when ? ' · ' + when : '') + TL({en:' — CONTINUE loads the newest save from the server.', zh:' ——点「继续游戏」会从服务器取最新存档。'});
   } else {
-    hint.className = ''; hint.textContent = TL({en:'No save for this ID yet — tap NEW GAME to start one.', zh:'这个 ID 还没有存档——点「开始新游戏」新建。'});
+    hint.className = ''; hint.textContent = TL({en:'Tap CONTINUE to load this ID\u2019s save from the server. Never played with this ID? Tap NEW GAME — the password you set becomes its save password on the first save.', zh:'点「继续游戏」从服务器取这个 ID 的存档。第一次用这个 ID 玩？点「开始新游戏」——第一次保存时，你设的密码就是它的存档密码。'});
   }
+}
+function enterGameWithSave(sv, id, toastMsg){
+  currentId = id; pendingOverwrite = false;
+  try { if (id !== 'guest') localStorage.setItem('sa2d_lastId', id); } catch(e){}
+  initAudio();
+  applySave(sv);
+  document.getElementById('startScr').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  gameOn = true; paused = false;
+  updateHUD();
+  if (toastMsg) toast(toastMsg, '#8fd06a');
+  if (typeof mpOnEntered === 'function') mpOnEntered();
 }
 function startNewGame(){
   var id = sidInput();
+  var pw = spwInput();
   if (!id){
-    /* Guest mode: anyone who opens this page can play right away —
-       no ID, no account, nothing to sign up for. The guest save is
-       kept in this browser like any other ID's save. */
-    id = 'guest';
-    document.getElementById('idInput').value = id;
+    /* Guest mode: no ID, no password, nothing synced — the guest
+       save lives in this browser only and is gone on another device.
+       A returning guest simply picks that local save back up. */
+    cloudId = null; cloudPwHash = null; cloudDead = false;
+    var gsv = readSave('guest');
+    if (gsv){ enterGameWithSave(gsv, 'guest', T('loadedToast') + ' · ' + TL({en:'Guest (this device only)', zh:'游客（只存本机）'})); return; }
+    currentId = 'guest'; pendingOverwrite = false;
+    initAudio();
+    resetWorld();
+    document.getElementById('startScr').style.display = 'none';
+    document.getElementById('hud').style.display = 'block';
+    gameOn = true; paused = false;
+    startMission();
+    saveGame(false);
+    updateHUD();
+    if (typeof mpOnEntered === 'function') mpOnEntered();
+    return;
   }
   if (readSave(id) && !pendingOverwrite){
     pendingOverwrite = true;
@@ -6295,6 +6403,7 @@ function startNewGame(){
     return;
   }
   currentId = id; pendingOverwrite = false;
+  cloudId = null; cloudPwHash = null; cloudDead = false;
   try { localStorage.setItem('sa2d_lastId', id); localStorage.removeItem(saveKeyFor(id)); } catch(e){}
   initAudio();
   resetWorld();
@@ -6304,66 +6413,84 @@ function startNewGame(){
   startMission();
   saveGame(false);
   updateHUD();
+  if (typeof mpOnEntered === 'function') mpOnEntered();
+  /* With a password in the box, this ID syncs from the very first
+     save: the hash is computed async, then the fresh save is pushed
+     up — for a brand-new ID that first push is what sets its cloud
+     password. No password: the ID stays a local-only save slot. */
+  if (pw){
+    pwHashFor(pw).then(function(hash){
+      if (currentId !== id || !gameOn) return;
+      cloudId = id; cloudPwHash = hash;
+      rememberPwHash(id, hash);
+      cloudPushSave();
+    });
+  }
 }
 function continueGame(){
   var id = sidInput();
-  var sv = readSave(id);
-  if (!sv){ refreshStartUI(); return; }
-  currentId = id; pendingOverwrite = false;
-  try { localStorage.setItem('sa2d_lastId', id); } catch(e){}
-  initAudio();
-  applySave(sv);
-  document.getElementById('startScr').style.display = 'none';
-  document.getElementById('hud').style.display = 'block';
-  gameOn = true; paused = false;
-  updateHUD();
-  toast(T('loadedToast') + ' · ID: ' + id, '#8fd06a');
-}
-function encodeSaveCode(d){ return 'SL.' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))); }
-function decodeSaveCode(s){
-  s = (s || '').trim();
-  if (s.indexOf('SL.') === 0) s = s.slice(3);
-  else if (s.indexOf('SA2D.') === 0) s = s.slice(5); /* legacy pre-rename codes still import */
-  var d = JSON.parse(decodeURIComponent(escape(atob(s))));
-  if (!d || typeof d.missionIdx !== 'number' || !d.id) return null;
-  return d;
+  var pw = spwInput();
+  if (!id || !pw || cloudBusy){ refreshStartUI(); return; }
+  cloudBusy = true;
+  var cb = document.getElementById('continueBtn');
+  cb.disabled = true;
+  var hint = document.getElementById('idHint');
+  hint.className = ''; hint.textContent = TL({en:'Loading the save for ID "' + id + '" from the server…', zh:'正在从服务器取 ID「' + id + '」的存档…'});
+  pwHashFor(pw).then(function(hash){
+    cloudFetchSave(id, hash).then(function(res){
+      cloudBusy = false;
+      if (res.status === 'wrongpw'){
+        cb.disabled = false;
+        idWarn(TL({en:'Wrong password — that is not the password set for ID "' + id + '". Its save stays locked until the right password is entered.', zh:'密码不对——这不是 ID「' + id + '」设的存档密码。输对密码才能读到它的存档。'}));
+        return;
+      }
+      if (res.status === 'ok'){
+        /* Cloud save wins: cache it locally, remember the verified
+           password on this device, and play. */
+        try { localStorage.setItem(saveKeyFor(id), JSON.stringify(res.save)); } catch(e){}
+        cloudId = id; cloudPwHash = hash; cloudDead = false;
+        rememberPwHash(id, hash);
+        enterGameWithSave(res.save, id, TL({en:'☁️ Cloud save loaded', zh:'☁️ 云存档已读取'}) + ' · ID: ' + id);
+        return;
+      }
+      /* No cloud save yet ('none') or the server is unreachable
+         ('offline'): fall back to this device's local slot, with the
+         password checked against the hash remembered here. Entering
+         with the local save also arms syncing, so the next autosave
+         uploads it — that is what sets the password for a new ID. */
+      var local = readSave(id);
+      var remembered = localPwHash(id);
+      if (local && remembered && remembered !== hash){
+        cb.disabled = false;
+        idWarn(TL({en:'Wrong password — that is not the password set for ID "' + id + '". Its save stays locked until the right password is entered.', zh:'密码不对——这不是 ID「' + id + '」设的存档密码。输对密码才能读到它的存档。'}));
+        return;
+      }
+      if (local){
+        cloudId = id; cloudPwHash = hash; cloudDead = false;
+        rememberPwHash(id, hash);
+        enterGameWithSave(local, id, res.status === 'offline'
+          ? TL({en:'📴 Server unreachable — playing this device\u2019s local save; it re-syncs when you are back online', zh:'📴 连不上服务器——先玩本机存档，联网后自动同步'})
+          : TL({en:'💾 Local save loaded — it uploads to the cloud on the next save', zh:'💾 已读取本机存档——下次保存时自动同步到云端'}));
+        saveGame(false);
+        return;
+      }
+      cb.disabled = false;
+      if (res.status === 'offline'){
+        idWarn(TL({en:'Can\u2019t reach the server, and this device has no save for ID "' + id + '" either. Check your connection — or tap NEW GAME to start fresh (it syncs once you are online).', zh:'连不上服务器，这台设备上也没有 ID「' + id + '」的存档。检查一下网络——或者点「开始新游戏」从头玩（联网后会自动同步）。'}));
+      } else {
+        idWarn(TL({en:'No save under ID "' + id + '" yet — tap NEW GAME to start one. The password you just entered becomes its save password on the first save.', zh:'ID「' + id + '」还没有存档——点「开始新游戏」新建。你刚输的密码会在第一次保存时成为它的存档密码。'}));
+      }
+    });
+  });
 }
 document.getElementById('idInput').addEventListener('input', function(){ pendingOverwrite = false; refreshStartUI(); });
+document.getElementById('pwInput').addEventListener('input', function(){ pendingOverwrite = false; refreshStartUI(); });
+document.getElementById('pwInput').addEventListener('keydown', function(e){
+  e.stopPropagation();
+  if (e.key === 'Enter' && !document.getElementById('continueBtn').disabled) document.getElementById('continueBtn').click();
+});
+document.getElementById('pwInput').addEventListener('keyup', function(e){ e.stopPropagation(); });
 document.getElementById('continueBtn').onclick = function(){ if (typeof mpGate==='function') mpGate(true); else continueGame(); };
-document.getElementById('exportBtn').onclick = function(){
-  var id = sidInput();
-  var sv = readSave(id);
-  var ta = document.getElementById('codeArea');
-  if (!sv){ idWarn(TL({en:'No save under this ID to export yet.', zh:'这个 ID 还没有存档，没法导出。'})); return; }
-  ta.style.display = 'block';
-  ta.value = encodeSaveCode(sv);
-  ta.focus(); ta.select();
-  var h = document.getElementById('idHint');
-  h.className = 'ok';
-  h.textContent = TL({en:'Save code for ID "' + id + '" — copy the whole code. On another device, enter any ID box flow: tap Import Code, paste it, and the save lands under its own ID.', zh:'ID「' + id + '」的存档码——把整串码复制下来。在另一台设备上点「导入存档码」粘贴进去，存档会按它自己的 ID 落好。'});
-};
-document.getElementById('importBtn').onclick = function(){
-  var ta = document.getElementById('codeArea');
-  if (ta.style.display === 'none' || !ta.value.trim()){
-    ta.style.display = 'block'; ta.value = ''; ta.focus();
-    var h0 = document.getElementById('idHint');
-    h0.className = ''; h0.textContent = TL({en:'Paste a save code into the box, then tap Import Code again.', zh:'把存档码粘贴到框里，再点一次「导入存档码」。'});
-    return;
-  }
-  try {
-    var d = decodeSaveCode(ta.value);
-    if (!d) throw new Error('bad code');
-    localStorage.setItem(saveKeyFor(d.id), JSON.stringify(d));
-    document.getElementById('idInput').value = d.id;
-    pendingOverwrite = false;
-    refreshStartUI();
-    var h = document.getElementById('idHint');
-    h.className = 'ok';
-    h.textContent = TL({en:'Save imported under ID "' + d.id + '" — tap CONTINUE to play it.', zh:'存档已导入到 ID「' + d.id + '」——点「继续游戏」就能玩。'});
-  } catch(e){
-    idWarn(TL({en:'That code does not work — check you copied the whole thing.', zh:'这串码不对——检查一下是不是整串都复制全了。'}));
-  }
-};
 document.getElementById('saveBtn').onclick = function(){
   initAudio();
   saveGame(true);   /* saveGame falls back to the guest slot if no ID is set, and only toasts "Saved" after a verified write */
@@ -7052,6 +7179,14 @@ function mpGate(isContinue){
     return;
   }
   if (isContinue) continueGame(); else startNewGame();
+  mpOnEntered();
+}
+/* Runs once the player is actually in the game (CONTINUE is async
+   now — the cloud save has to arrive first — so the enter-game paths
+   call this themselves when they finish; mpGate also calls it for
+   the synchronous paths). Idempotent: only the first call counts. */
+function mpOnEntered(){
+  if (mpMode !== 'online' || mpActive) return;
   if (gameOn && document.getElementById('startScr').style.display === 'none'){
     mpActive = true;
     document.getElementById('chatBtn').style.display = 'flex';
@@ -7150,7 +7285,7 @@ applyLang();
 /* prefill the last used ID so CONTINUE is one tap away */
 try {
   var lastId = localStorage.getItem('sa2d_lastId');
-  if (lastId) document.getElementById('idInput').value = lastId;
+  if (lastId && lastId !== 'guest') document.getElementById('idInput').value = lastId;
 } catch(e){}
 refreshStartUI();
 </script>
