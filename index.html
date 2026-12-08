@@ -1861,7 +1861,7 @@ function explodeCar(c){
   cars.forEach(function(oc){ if (oc!==c && !oc.dead && Math.hypot(oc.x-c.x, oc.y-c.y)<110) damageCar(oc, 55, player); });
   addHeatAt(c.x, c.y, 2.2);
 }
-function explodeAt(x, y, rad, dmg, src){
+function explodeAt(x, y, rad, dmg, src, spareCar){
   sfx('explosion');
   detonateFX(x, y, Math.max(0.8, rad/95), 3);
   /* src says whose shell this was. The player's own blasts keep the
@@ -1869,10 +1869,14 @@ function explodeAt(x, y, rad, dmg, src){
      A POLICE tank's shell passes its car as src: vehicles it wrecks
      are credited to it, but people are hurt with a null attacker —
      a bystander must never scream or raise heat "because the
-     player did it" when the police did the shooting. */
+     player did it" when the police did the shooting.
+     spareCar (a tank shell's firing tank) is never hurt by its own
+     blast: a shell that goes off at the muzzle — because someone
+     stood right in front of the barrel — must not wreck the tank
+     that fired it. */
   var pedSrc = (src && src!==player) ? null : player;
   peds.forEach(function(p){ if (!p.dead && Math.hypot(p.x-x, p.y-y)<rad) damagePed(p, dmg, Math.atan2(p.y-y, p.x-x), pedSrc); });
-  cars.forEach(function(c){ if (!c.dead && Math.hypot(c.x-x, c.y-y)<rad+10) damageCar(c, dmg, src||player); });
+  cars.forEach(function(c){ if (!c.dead && c!==spareCar && Math.hypot(c.x-x, c.y-y)<rad+10) damageCar(c, dmg, src||player); });
   if (!player.inCar && Math.hypot(player.x-x, player.y-y)<rad) damagePlayer(dmg*0.55, x, y);
   addHeatAt(x, y, 1.8);
 }
@@ -1881,19 +1885,28 @@ function explodeAt(x, y, rad, dmg, src){
    One shared launcher serves both sides: the player's tank fires
    a fixed shot straight down its barrel (fireTankCannon), the
    5-star police tank aims at a point (its AI in updateCar). A
-   shell is an ordinary projectile of kind 'shell': it arcs to its
-   target and detonates through explodeAt(), so it gets the full
-   existing blast — fireball, sparks, smoke, screen shake, boom —
-   and it hurts people and wrecks cars in the radius. The firing
-   tank recoils through the normal knock-velocity channel, and a
-   per-tank cannonCd enforces the reload: ~1.15 s for the player
-   (the CANNON button dims while it runs down), ~2.5–3.4 s between
-   police shots (set by the AI, not here). */
+   shell is an ordinary projectile of kind 'shell': it arcs toward
+   its target and detonates through explodeAt(), so it gets the
+   full existing blast — fireball, sparks, smoke, screen shake,
+   boom — and it hurts people and wrecks cars in the radius.
+   Shells are SOLID (David): in flight, the first person (any ped,
+   or the player on foot) or vehicle the shell's ground position
+   touches — or a building it reaches — detonates it on the spot
+   (see the projectile loop in the fx update); it never passes
+   through anyone. The one body it can never hit is the tank that
+   fired it (fc), and that tank is also spared from the shell's
+   own blast via explodeAt's spareCar. Blast damage still runs
+   through damagePed, so the no-friendly-fire rule holds: the
+   player's shells never hurt his followers, family or teammates.
+   The firing tank recoils through the normal knock-velocity
+   channel, and a per-tank cannonCd enforces the reload: ~1.15 s
+   for the player (the CANNON button dims while it runs down),
+   ~2.5–3.4 s between police shots (set by the AI, not here). */
 function launchShell(c, tx, ty, byPlayer){
   var mx = c.x + Math.cos(c.a)*(c.l/2+16), my = c.y + Math.sin(c.a)*(c.l/2+16);
   tx = Math.max(20, Math.min(WORLD-20, tx)); ty = Math.max(20, Math.min(WORLD-20, ty));
   var dist = Math.max(60, Math.hypot(tx-mx, ty-my));
-  pushProjectile({x:mx, y:my, sx:mx, sy:my, tx:tx, ty:ty, t:0, dur: Math.max(0.2, dist/980), kind:'shell', dmg:135, src: byPlayer ? player : c});
+  pushProjectile({x:mx, y:my, sx:mx, sy:my, tx:tx, ty:ty, t:0, dur: Math.max(0.2, dist/980), kind:'shell', dmg:135, src: byPlayer ? player : c, fc: c});
   sfx('rpg');
   beep(58, 0.4, 'sine', 0.55, 26);
   addPart(mx, my, Math.cos(c.a)*60, Math.sin(c.a)*60, 0.09, '#ffdf6b', 7);
@@ -6506,10 +6519,33 @@ function loop(ts){
     pr.x = pr.sx + (pr.tx-pr.sx)*prog; pr.y = pr.sy + (pr.ty-pr.sy)*prog; pr.h = Math.sin(prog*Math.PI)*36;
     if (pr.kind==='rocket') addPart(pr.x, pr.y-pr.h, 0, 0, 0.3, 'rgba(205,205,205,0.75)', 3.5);
     else if (pr.kind==='shell' && Math.random()<0.65) addPart(pr.x, pr.y-pr.h, 0, 0, 0.28, 'rgba(215,215,215,0.6)', 3);
+    /* Tank shells are SOLID (David): mid-flight, the first body the
+       shell touches detonates it right there — any ped (NPC, cop,
+       gang member, pedestrian, follower), the player on foot, or
+       any vehicle — and a building stops it just the same. Only
+       the firing tank itself (pr.fc) is passed through, so a shell
+       can never go off on its own gun. Detonation at the target /
+       range end below is unchanged. */
+    if (pr.kind==='shell' && !inInterior){
+      var shellHit = false;
+      for (var shi=0; shi<peds.length && !shellHit; shi++){ var shp = peds[shi];
+        if (!shp.dead && Math.hypot(shp.x-pr.x, shp.y-pr.y)<16) shellHit = true;
+      }
+      if (!shellHit && !player.inCar && !player.dead && Math.hypot(player.x-pr.x, player.y-pr.y)<16) shellHit = true;
+      if (!shellHit) for (var svi=0; svi<cars.length; svi++){ var svc = cars[svi];
+        if (!svc.dead && svc!==pr.fc && Math.hypot(svc.x-pr.x, svc.y-pr.y) < Math.max(svc.l||48, svc.w||26)/2 + 6){ shellHit = true; break; }
+      }
+      if (!shellHit && pointInBuilding(pr.x, pr.y)) shellHit = true;
+      if (shellHit){
+        explodeAt(pr.x, pr.y, 125, pr.dmg, pr.src, pr.fc);
+        projectiles.splice(pi, 1);
+        continue;
+      }
+    }
     if (prog>=1){
       if (pr.kind==='boom') explodeAt(pr.tx, pr.ty, 92, pr.dmg);
       else if (pr.kind==='rocket') explodeAt(pr.tx, pr.ty, 118, pr.dmg);
-      else if (pr.kind==='shell') explodeAt(pr.tx, pr.ty, 125, pr.dmg, pr.src);
+      else if (pr.kind==='shell') explodeAt(pr.tx, pr.ty, 125, pr.dmg, pr.src, pr.fc);
       else if (pr.kind==='gas'){ pushGas({x:pr.tx, y:pr.ty, r:74, t:6}); sfx('throw'); }
       else { pushFire({x:pr.tx, y:pr.ty, r:58, t:7}); sfx('crash'); sparks(pr.tx, pr.ty, 10, '#ff7b2e'); addHeatAt(pr.tx, pr.ty, 1.2); }
       projectiles.splice(pi, 1);
@@ -7620,15 +7656,15 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    only entries newer than the stored version (a brand-new player
    sees just the newest entry). Start screen only — it is never
    triggered from inside the game.
-   ONE-TIME EXCEPTION (2026-12-08): the .6 entry carries
+   ONE-TIME EXCEPTION (2026-12-08): the .7 entry carries
    fullHistory:true so the popup shows ALL of today's releases
-   (.1 – .6) in one consolidated announcement — the version bump
+   (.1 – .7) in one consolidated announcement — the version bump
    makes it pop once more for every player, including those who
    already dismissed an earlier popup. From tomorrow (2026-12-09)
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.6';
+var GAME_VERSION = '20261208.7';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -7694,7 +7730,7 @@ var CHANGELOG = [
       {zh:'今天（12 月 8 日）的全部更新都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8) is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]},
-  { v:'20261208.6', date:'2026-12-08', fullHistory:true, groups:[
+  { v:'20261208.6', date:'2026-12-08', groups:[
     { title:{zh:'帮派规则', en:'Gang Rules'}, items:[
       {zh:'反扑改少了：来抢地盘的小队从 3–5 人减到 2–3 人，间隔从每 2–3 天改成每 4–5 天', en:'Counterattacks toned down: raid squads shrink from 3–5 men to 2–3, and they come every 4–5 days instead of every 2–3'},
       {zh:'反扑只为报复：只有你抢过敌对帮派的地盘，他们才会来抢回去、并打你东区的主意；一次都没抢过，他们永远不会来', en:'Raids are payback only: rival gangs come for you only after you have taken one of their turfs — they retake what you grabbed and come for Eastside too. Never take a turf and they never come'},
@@ -7703,6 +7739,15 @@ var CHANGELOG = [
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.6）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .6, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.7', date:'2026-12-08', fullHistory:true, groups:[
+    { title:{zh:'坦克炮弹', en:'Tank Shells'}, items:[
+      {zh:'炮弹改成实体的了：飞行中不管打到人还是车，都在碰到的位置当场引爆，不会再穿过去——NPC、警察、帮派成员、行人、跟随的兄弟，还有任何车辆都一样；打到墙和建筑、或者飞到射程终点，也照样引爆', en:'Shells are solid now: in flight, the moment a shell touches a person or a vehicle it detonates right there instead of passing through — NPCs, police, gang members, pedestrians, your own followers, and any vehicle all count. Hitting a wall or a building, or reaching the end of its range, sets it off just the same'},
+      {zh:'炮弹不会炸到开炮的这辆坦克本身；爆炸还是老规矩——火光、火花、烟、震动、爆炸声和范围伤害都在，而且自己人（跟随成员、家族成员、联机队友）照样不掉血；开炮冷却 1.15 秒不变', en:'A shell never goes off on the tank that fired it. The blast itself is unchanged — fire, sparks, smoke, screen shake, the boom and area damage — and your own people (followers, family members, co-op teammates) still take no damage from it. The 1.15-second cannon reload is unchanged'}
+    ]},
+    { title:{zh:'公告汇总', en:'Announcement'}, items:[
+      {zh:'今天（12 月 8 日）的全部更新（.1–.7）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .7, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
     ]}
   ]}
 ];
