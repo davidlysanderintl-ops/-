@@ -228,6 +228,13 @@
       .verGroup h3 .verDate { color: #8fd06a; font-size: 13px; font-weight: 800; margin-right: 8px; letter-spacing: 1px; }
       .verGroup ul { margin: 0; padding-left: 20px; }
       .verGroup li { color: #dfe6cf; font-size: 14px; line-height: 1.65; margin: 2px 0; }
+      /* Bilingual announcement: every line shows Chinese first, English
+         second (smaller + dimmer), because the modal covers the start
+         screen's language toggle — the notes must read in both. */
+      .verGroup h3 .verGEn { color: #aeb89c; font-size: 12.5px; font-weight: 700; letter-spacing: .3px; margin-left: 8px; }
+      .verGroup li .verZh { display: block; }
+      .verGroup li .verEn { display: block; font-size: 12.5px; line-height: 1.5; color: #9aa78a; }
+      #verTitle .verTitleEn { font-size: 13px; letter-spacing: 1.5px; color: #aeb89c; margin-left: 10px; }
       /* ---------- ID save box (start screen) ---------- */
       #idBox { text-align: left; background: rgba(0,0,0,.35); border: 1px solid #43512f; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
       #idLabel, #pwLabel { display: block; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; margin-bottom: 8px; }
@@ -7532,13 +7539,16 @@ function verEntriesToShow(){
 }
 function renderVerModal(){
   if (!verModalOpen) return;
-  document.getElementById('verTitle').textContent = lang==='zh' ? '更新公告' : "WHAT'S NEW";
+  /* Always bilingual (zh + en together), never switched by `lang`:
+     the modal covers the start screen, so the player cannot reach
+     the language toggle while reading it. */
+  document.getElementById('verTitle').innerHTML = '更新公告<span class="verTitleEn">WHAT\'S NEW</span>';
   document.getElementById('verVer').textContent = 'v' + GAME_VERSION;
   var html = '';
   verEntriesToShow().forEach(function(en){
     en.groups.forEach(function(g){
-      html += '<div class="verGroup"><h3><span class="verDate">' + en.date + '</span>' + (lang==='zh' ? g.title.zh : g.title.en) + '</h3><ul>';
-      g.items.forEach(function(it){ html += '<li>' + (lang==='zh' ? it.zh : it.en) + '</li>'; });
+      html += '<div class="verGroup"><h3><span class="verDate">' + en.date + '</span>' + g.title.zh + '<span class="verGEn">' + g.title.en + '</span></h3><ul>';
+      g.items.forEach(function(it){ html += '<li><span class="verZh">' + it.zh + '</span><span class="verEn">' + it.en + '</span></li>'; });
       html += '</ul></div>';
     });
   });
@@ -7571,7 +7581,7 @@ function applyLang(){
   document.getElementById('stTitleSub').textContent = 'EVERY MAN HAS A PRICE. EVERY KING HAS A PAST.';
   document.getElementById('stIntro').textContent = T('intro');
   document.getElementById('stControls').innerHTML = T('controls');
-  renderVerModal();   /* update-notes modal follows the language while open */
+  renderVerModal();   /* harmless re-render: the notes are always bilingual, independent of lang */
   /* PC keyboard panel: only visible under body.desktop (CSS), but
      filled in both languages like every other start-screen text. */
   document.getElementById('kbTitle').textContent = T('pcTitle');
