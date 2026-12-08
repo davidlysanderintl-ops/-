@@ -1783,8 +1783,7 @@ function damagePlayer(dmg, sx, sy){
   player.hp -= dmg;
   var hitAng = (typeof sx==='number' && typeof sy==='number') ? Math.atan2(player.y-sy, player.x-sx) : undefined;
   bloodBurst(player.x, player.y, 24, dmg>25, hitAng);
-  sfx('hurt');
-  if (player.hp>0) sfxScream(false, false);   /* David's own pain cry — male voice, EVERY hit (100%, no roll); a lethal hit skips this so playerDie's death cry stands alone */
+  sfx('hurt');   /* the hit thud stays — but David himself makes NO cry when hit (David: silent when struck); NPC cries when the player hits them are untouched */
   /* The red damage flash used to allocate a setTimeout on EVERY hit
      (dozens per second under automatic fire). One reused timer now:
      the flash simply stays up while hits keep coming. */
@@ -2333,7 +2332,7 @@ function sleepSixHours(){
 function playerDie(busted){
   player.dead = true; fireHeld = false;
   bloodBurst(player.x, player.y, 44, true);
-  if (!busted) sfxScream(false, true);   /* killed → a full death cry; arrested → silent */
+  /* No death cry for David either (David: silent when killed, same as when hit) — blood burst stays; arrested was already silent */
   setTimeout(function(){
     document.getElementById('endTitle').textContent = busted ? T('busted') : T('wasted');
     document.getElementById('endTitle').className = busted ? 'busted' : '';
