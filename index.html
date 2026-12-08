@@ -261,6 +261,17 @@
       #chatInput:focus { border-color: #ffd83d; }
       #chatSend { min-height: 46px; padding: 6px 16px; font-size: 15px; font-weight: 800; border-radius: 8px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
       #chatClose { min-height: 46px; width: 46px; font-size: 16px; font-weight: 900; border-radius: 8px; border: 2px solid #43512f; background: #232a1b; color: #dfe6cf; cursor: pointer; }
+      /* ---------- Co-op mission help (online only) ---------- */
+      #mpOfferBar, #mpHelpBar { position: fixed; left: 50%; transform: translateX(-50%); width: min(94vw, 540px); z-index: 24; background: rgba(8,16,22,.94); border: 2px solid #57c8ff; border-radius: 12px; padding: 10px 12px; display: none; }
+      #mpOfferBar { bottom: calc(264px + max(env(safe-area-inset-bottom, 0px), 0px)); }
+      #mpHelpBar { bottom: calc(264px + max(env(safe-area-inset-bottom, 0px), 0px)); border-color: #3f9e4d; background: rgba(8,20,10,.94); }
+      #mpOfferTxt, #mpHelpTxt { font-size: 15px; font-weight: 800; line-height: 1.45; color: #dff3ff; text-shadow: 0 1px 0 #000; }
+      #mpHelpTxt { color: #dff5df; }
+      .mpBarBtns { display: flex; gap: 7px; margin-top: 8px; }
+      .mpBarBtns button { flex: 1; min-height: 46px; font-size: 15px; font-weight: 800; border-radius: 9px; border: 2px solid #2b6a8a; background: linear-gradient(#7fd4ff, #3d9fd6); color: #08222e; cursor: pointer; padding: 6px 8px; }
+      .mpBarBtns button.ghost { background: #232a1b; color: #dfe6cf; border-color: #43512f; }
+      #mpHelpBar .mpBarBtns button { border-color: #2c5a33; background: linear-gradient(#a5e08d, #5da34a); color: #12240c; }
+      #mpHelpBar .mpBarBtns button.ghost { background: #232a1b; color: #dfe6cf; border-color: #43512f; }
       #endScr { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(10,0,0,.72); }
       #endCard { text-align: center; }
       #endTitle { font-size: clamp(44px, 12vw, 84px); font-weight: 900; letter-spacing: 8px; color: #c0272d; text-shadow: 0 4px 0 #000; margin: 0; }
@@ -359,6 +370,20 @@
         <input id="chatInput" type="text" maxlength="200" autocomplete="off" />
         <button id="chatSend"></button>
         <button id="chatClose" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div id="mpOfferBar">
+      <div id="mpOfferTxt"></div>
+      <div class="mpBarBtns">
+        <button id="mpOfferGo"></button>
+        <button id="mpOfferNo" class="ghost"></button>
+      </div>
+    </div>
+    <div id="mpHelpBar">
+      <div id="mpHelpTxt"></div>
+      <div class="mpBarBtns">
+        <button id="mpHelpNav"></button>
+        <button id="mpHelpLeave" class="ghost"></button>
       </div>
     </div>
 
@@ -1885,6 +1910,21 @@ function pedShoot(p, target, dt){
 }
 function damagePed(p, dmg, ang, attacker){
   if (p.dead || p.kind==='keeper') return;
+  if (p.sharedFoe){
+    /* Co-op mirror foe (online only): this body is a local stand-in
+       for a foe in a TEAMMATE's game. My hits are reported to the
+       owner (mpSharedHit) and the owner's snapshots are the only
+       authority on its HP and death — so here we only play the hit
+       feedback and nudge the bar; we never kill it locally. */
+    if (attacker===player) mpSharedHit(p, dmg);
+    p.barT = 4; p.hitFlash = 0.12; p.lastAng = ang;
+    bloodBurst(p.x, p.y, dmg>40 ? 34 : 26, dmg>40, ang);
+    sfx('hit');
+    if (attacker===player) sfxScream(p.voice==='f', false);
+    p.hp = Math.max(1, p.hp - dmg*0.35);
+    if (attacker===player){ playerTarget = p; playerTargetT = 5; }
+    return;
+  }
   p.hp -= dmg; p.barT = 4; p.hitFlash = 0.12; p.lastAng = ang;
   bloodBurst(p.x, p.y, dmg>40 ? 34 : 26, dmg>40, ang);
   sfx('hit');
@@ -1916,6 +1956,14 @@ function damagePed(p, dmg, ang, attacker){
   if (p.hp<=0) killPed(p, attacker);
 }
 function killPed(p, attacker){
+  if (p.sharedFoe){
+    /* Co-op mirror foe: no drops and no local mission credit —
+       the owner's game owns this kill. Just the body. */
+    p.dead = true;
+    bloodBurst(p.x, p.y, 48, true, p.lastAng);
+    pushCorpse({x:p.x, y:p.y, a:p.a, shirt:p.shirt, skin:p.skin, t:7, name:p.name});
+    return;
+  }
   p.dead = true;
   bloodBurst(p.x, p.y, 48, true, p.lastAng);
   if (attacker===player) sfxScream(p.voice==='f', true);   /* a death cries out only when the PLAYER landed the kill — deaths from NPC fights, traffic or other non-player damage are silent */
@@ -2584,7 +2632,14 @@ function spawnFoes(x, y, n, kind){
   var out = [];
   for (var i=0;i<n;i++){
     var b = spawnPed(x+(Math.random()*180-90), y+(Math.random()*180-90), kind||'balla');
-    b.state = 'fight'; b.target = player; b.foe = true; out.push(b);
+    b.state = 'fight'; b.target = player; b.foe = true;
+    /* Stable per-foe id for co-op sync (online only): the owner's
+       game tags every mission foe so helpers' damage reports and
+       the owner's HP snapshots can name the exact same man. In
+       single player the tag is simply never read. */
+    spawnFoes._seq = (spawnFoes._seq || 0) + 1;
+    b.mfid = 'f' + missionIdx + '_' + spawnFoes._seq;
+    out.push(b);
   }
   return out;
 }
@@ -2729,7 +2784,9 @@ function restartStep(){
 function finishMission(){
   var m = mission; if (!m) return;
   if (m.def.onDone) m.def.onDone();
-  missionComplete(m.def.r || 0);
+  var doneIdx = missionIdx, doneReward = m.def.r || 0;
+  missionComplete(doneReward);
+  mpMissionBroadcastDone(doneIdx, doneReward);   /* co-op: helpers in the room settle up (no-op offline) */
 }
 function missionComplete(reward){
   player.money += reward;
@@ -2742,6 +2799,7 @@ function missionComplete(reward){
   else setTimeout(startMission, 1600);
 }
 function missionFail(reason){
+  mpMissionBroadcastFail(missionIdx);   /* co-op: helpers stop chasing a dead mission (no-op offline) */
   sfx('fail'); toast(T('missionFailed'), '#e5484d');
   if (sweet){ sweet.hp = sweet.maxHp; sweet.dead = false; sweet.x = 6560; sweet.y = 6980; sweet.state = 'idle'; sweet.target = null; }
   if (reason) setTimeout(function(){ toast(reason, '#e5484d'); }, 400);
@@ -4970,6 +5028,22 @@ function render(){
     ctx.strokeStyle = '#ffd83d'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(m.x, m.y, 26+Math.sin(perfNow/200)*4, 0, 6.29); ctx.stroke();
   }
+  /* co-op shared mission marker (online only): a cyan beam on the
+     mission a teammate is running and I'm helping with — same beam
+     language as my own gold marker, different colour, with the
+     owner's name so the two never get confused */
+  var shPos = (typeof mpHelpMarkerPos==='function') ? mpHelpMarkerPos() : null;
+  if (shPos){
+    var shb = Math.sin(perfNow/240)*6;
+    ctx.fillStyle = 'rgba(87,200,255,0.30)';
+    ctx.fillRect(shPos.x-16, shPos.y-190, 32, 190);
+    ctx.fillStyle = '#57c8ff';
+    ctx.beginPath(); ctx.moveTo(shPos.x, shPos.y-120+shb); ctx.lineTo(shPos.x-13, shPos.y-148+shb); ctx.lineTo(shPos.x+13, shPos.y-148+shb); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#57c8ff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(shPos.x, shPos.y, 26+Math.sin(perfNow/200)*4, 0, 6.29); ctx.stroke();
+    ctx.fillStyle = '#bfe9ff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🤝 ' + (mpHelp ? mpHelp.name : ''), shPos.x, shPos.y-158+shb);
+  }
   /* date marker */
   if (dating && dating.active && dating.active.marker){
     var dm = dating.active.marker, dbob = Math.sin(perfNow/240)*6;
@@ -5258,6 +5332,15 @@ function drawMinimap(){
     if (Math.floor(perfNow/350)%2===0){ mm.fillStyle = '#ff3c5a'; mm.beginPath(); mm.arc(Math.max(7, Math.min(229, MX(waypoint.x))), Math.max(7, Math.min(229, MY(waypoint.y))), 5.5, 0, 6.29); mm.fill();
       mm.fillStyle = '#fff'; mm.beginPath(); mm.arc(Math.max(7, Math.min(229, MX(waypoint.x))), Math.max(7, Math.min(229, MY(waypoint.y))), 2, 0, 6.29); mm.fill(); }
   }
+  /* co-op shared mission ★ on the radar (online only): cyan badge,
+     clamped to the radar edge like the gold mission ★ */
+  var shMk = (typeof mpHelpMarkerPos==='function') ? mpHelpMarkerPos() : null;
+  if (shMk && Math.floor(perfNow/400)%2===0){
+    var shx2 = Math.max(8, Math.min(228, MX(shMk.x))), shy2 = Math.max(8, Math.min(228, MY(shMk.y)));
+    mm.beginPath(); mm.arc(shx2, shy2, 7.5, 0, 6.29); mm.fillStyle = 'rgba(0,0,0,0.55)'; mm.fill();
+    mm.lineWidth = 1.5; mm.strokeStyle = '#57c8ff'; mm.stroke();
+    mm.fillStyle = '#57c8ff'; mm.font = '9px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText('★', shx2, shy2+0.5); mm.textBaseline = 'alphabetic';
+  }
   /* remote players on the radar (multiplayer only) */
   if (typeof mpPeers!=='undefined' && mpPeers){
     for (var mpk in mpPeers){ var mpp = mpPeers[mpk];
@@ -5533,6 +5616,19 @@ function drawBigMap(){
      to rings red. */
   POIS.forEach(function(poi){ drawMapBadge(c, poi); });
   activeDynPois().forEach(function(poi){ drawMapBadge(c, poi); });
+  /* co-op shared mission on the big map (online only): cyan ★ badge
+     at the teammate mission I'm helping with, so I can find it and
+     tap-navigate my way there */
+  var shBig = (typeof mpHelpMarkerPos==='function') ? mpHelpMarkerPos() : null;
+  if (shBig){
+    var sbx = mX(shBig.x), sby = mY(shBig.y);
+    c.beginPath(); c.arc(sbx, sby, 11, 0, 6.29); c.fillStyle = 'rgba(0,0,0,0.6)'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#57c8ff'; c.stroke();
+    c.fillStyle = '#57c8ff'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('★', sbx, sby+0.5); c.textBaseline = 'alphabetic';
+    c.fillStyle = '#bfe9ff'; c.font = 'bold 11px sans-serif';
+    c.fillText('🤝 ' + (mpHelp ? mpHelp.name : ''), sbx, sby-20);
+  }
   /* waypoint pin */
   if (waypoint){
     var wx = mX(waypoint.x), wy = mY(waypoint.y);
@@ -6330,6 +6426,7 @@ function mpConnect(room, isCreate){
     else if (m.type === 'peer-left') mpOnPeerLeft(m);
     else if (m.type === 'state') mpOnState(m);
     else if (m.type === 'chat') mpOnChat(m);
+    else if (m.type === 'mission') mpOnMissionMsg(m);
     else if (m.type === 'error') mpOnError(m);
   };
   mpWs.onclose = function(){
@@ -6348,6 +6445,7 @@ function mpDisconnect(){
   if (mpReconnectTimer){ clearTimeout(mpReconnectTimer); mpReconnectTimer = null; }
   if (mpWs){ try { mpWs.close(); } catch(e){} mpWs = null; }
   mpReady = false; mpActive = false; mpPeers = {}; mpTaken = {};
+  if (typeof mpResetCoop==='function') mpResetCoop();
 }
 function mpOnJoined(m, isCreate){
   mpMyId = m.id; mpRoom = m.room || mpRoom;
@@ -6394,6 +6492,7 @@ function mpOnPeerLeft(m){
   var nm = (mpPeers[m.id] && mpPeers[m.id].name) || pw.name || '?';
   if (pw.c >= 0 && mpTaken[pw.c] === pw.name) delete mpTaken[pw.c];
   delete mpPeers[m.id];
+  mpHelpOwnerGone(m.id);   /* co-op: if I was helping him, his mission is gone with him */
   mpRefreshChars();
   if (mpActive){
     toast('👋 ' + nm + TL({en:' left the room', zh:' 离开了房间'}), '#aeb89c');
@@ -6431,6 +6530,7 @@ function mpOnState(m){
 }
 function mpTick(dt){
   if (!mpActive) return;
+  mpMissionTick(dt);   /* co-op mission sync: my snapshot out, mirrors/help bar kept fresh */
   /* smooth remote players toward their latest reported position */
   for (var id in mpPeers){ var p = mpPeers[id];
     if (!p.seen) continue;
@@ -6483,6 +6583,289 @@ function drawRemotePlayers(){
     }
   }
 }
+/* ---------------- Shared co-op missions (online only) ----------------
+   David: "He's on a mission — I want to go over and help him
+   fight it." How it works, on top of the untouched relay (it just
+   forwards JSON; every message here is type:'mission'):
+
+   · OWNER = whoever took the mission. His game stays the single
+     authority: his foes, their HP and the step progress live only
+     on his machine. While online he broadcasts a light snapshot
+     of his current mission ~4×/s (sub:'state'): mission number,
+     step, target point / marker, and every live mission foe with
+     its stable mfid, position, HP and kind.
+   · OFFER: a snapshot from a roommate whose mission I'm not
+     already helping with raises the offer bar — "X is on Mission
+     N, go help?" — [Go help] / [Keep my mission]. One help at a
+     time; declining silences that roommate's current mission
+     (the next one offers again). No host action is needed: anyone
+     who takes a mission offers it to the whole room.
+   · HELPER: accepting spawns MIRROR foes (sharedFoe) from the
+     owner's snapshots — visible in the world, on the radar (cyan
+     ★) and on the big map, with a cyan beam at the objective.
+     Mirrors fight me like real gang peds, but my damage is only
+     REPORTED to the owner (sub:'dmg'); his snapshots then move
+     their HP and, when he confirms a death, the mirror dies here
+     too. Kills the owner credits from my reports run through his
+     normal killPed → mission.onKill, so helper kills advance the
+     shared step exactly like his own.
+   · DONE (sub:'done', sent twice for relay safety, deduped by
+     owner|mission key): the owner advances as always. A helper
+     who was on the SAME mission number gets it completed too —
+     his own missionComplete runs (advance + save). A helper on
+     any OTHER mission number — including one he finished long
+     ago (helping "backwards") or hasn't reached yet — gets the
+     mission's money as a help reward, saved to HIS save, and his
+     own mission / progress is not touched in any way.
+   · FAIL / owner leaving / owner moving to the next mission
+     without me: mirrors are cleared and helping ends.
+   Single player never enters any of this: no socket, no calls. */
+var mpHelp = null;            /* {owner, name, idx, marker, at, didDamage} — the ONE mission I'm helping with */
+var mpOffer = null;           /* {owner, name, idx, marker, at} — offer bar currently shown */
+var mpDeclinedKey = '';       /* "owner|idx" I said "keep my mission" to */
+var mpRewardedKey = '';       /* "owner|idx" whose completion I already settled */
+var mpSnapshots = {};         /* ownerId -> latest mission snapshot */
+var mpMirrors = {};           /* mfid -> mirror ped (helper side) */
+var mpMissionSendT = 0;
+var mpHelpTxtCache = '';
+function mpSendMission(obj){
+  if (!mpWs || mpWs.readyState !== 1) return;
+  obj.type = 'mission'; obj.n = mpName;
+  if (mpMyId != null) obj.from = mpMyId;   /* sender id in the payload too, in case a relay build forwards without stamping one */
+  try { mpWs.send(JSON.stringify(obj)); } catch(e){}
+}
+function mpMissionSnapshot(){
+  if (!mission || missionIdx >= TOTAL_CH || !mission.st) return null;
+  var s = mission.st.def;
+  var foes = [];
+  peds.forEach(function(p){
+    if (!p.dead && p.foe && p.mfid)
+      foes.push({ id:p.mfid, x:Math.round(p.x), y:Math.round(p.y), hp:Math.ceil(p.hp), mh:p.maxHp, kind:p.kind, wpn:p.wpn, name:p.name || '' });
+  });
+  return { sub:'state', idx:missionIdx, si:mission.si, st:mission.st.type,
+           at:(s && s.at) ? [Math.round(s.at[0]), Math.round(s.at[1])] : null,
+           marker: mission.marker ? [Math.round(mission.marker.x), Math.round(mission.marker.y)] : null,
+           reward: mission.def.r || 0, foes:foes };
+}
+function mpMissionTick(dt){
+  if (!mpActive) return;
+  mpMissionSendT -= dt;
+  if (mpMissionSendT <= 0){
+    mpMissionSendT = 0.25;
+    var snap = mpMissionSnapshot();
+    if (snap) mpSendMission(snap);
+  }
+  mpUpdateHelpBar();
+}
+function mpMissionBroadcastDone(idx, reward){
+  if (!mpActive) return;
+  mpSendMission({ sub:'done', idx:idx, reward:reward });
+  setTimeout(function(){ mpSendMission({ sub:'done', idx:idx, reward:reward }); }, 450);
+}
+function mpMissionBroadcastFail(idx){
+  if (!mpActive) return;
+  mpSendMission({ sub:'fail', idx:idx });
+}
+/* --- owner side: a helper's damage report lands on my real foe --- */
+function mpApplyRemoteDamage(m){
+  if (!mission || m.idx !== missionIdx || typeof m.dmg !== 'number') return;
+  for (var i = 0; i < peds.length; i++){
+    var p = peds[i];
+    if (!p.dead && p.foe && p.mfid === m.fid){
+      p.barT = 4; p.hitFlash = 0.12;
+      bloodBurst(p.x, p.y, m.dmg > 40 ? 34 : 26, m.dmg > 40, p.lastAng);
+      p.hp -= m.dmg;
+      if (p.hp <= 0) killPed(p, null);   /* still fires mission.onKill — the helper's kill counts toward MY step */
+      else mpMissionSendT = Math.min(mpMissionSendT, 0.05);   /* push the fresh HP out fast */
+      return;
+    }
+  }
+}
+/* --- helper side: my hit on a mirror is reported to its owner --- */
+function mpSharedHit(p, dmg){
+  if (!mpHelp || !p.sharedId) return;
+  mpHelp.didDamage = true;
+  mpSendMission({ sub:'dmg', idx:mpHelp.idx, fid:p.sharedId, dmg:Math.round(dmg) });
+}
+function mpOnMissionMsg(m){
+  var owner = (m.id != null) ? m.id : m.from;
+  if (owner == null || owner === mpMyId) return;
+  if (m.sub === 'dmg'){ mpApplyRemoteDamage(m); return; }
+  if (m.sub === 'state'){ mpSnapshots[owner] = m; mpSnapshotSeen(owner, m); return; }
+  if (m.sub === 'done'){ mpMissionDone(owner, m); return; }
+  if (m.sub === 'fail'){ mpMissionFailed(owner, m); return; }
+}
+function mpSnapshotSeen(owner, s){
+  var nm = (mpPeers[owner] && mpPeers[owner].name) || s.n || '?';
+  if (mpHelp){
+    if (mpHelp.owner !== owner) return;
+    if (s.idx !== mpHelp.idx){ mpStopHelping(true); return; }   /* he rolled into the next mission — my help ended with the old one */
+    mpHelp.name = nm; mpHelp.marker = s.marker; mpHelp.at = s.at;
+    mpSyncMirrors(s);
+    return;
+  }
+  if (mpOffer){
+    if (mpOffer.owner === owner){ mpOffer.idx = s.idx; mpOffer.marker = s.marker; mpOffer.at = s.at; mpShowOffer(); }
+    return;
+  }
+  if (mpDeclinedKey === owner + '|' + s.idx) return;
+  if (s.idx === missionIdx && mission && mission.st && mission.st.type === 'talk' && s.st === 'talk') return;   /* both just chatting to Michael — nothing to fight yet */
+  mpOffer = { owner:owner, name:nm, idx:s.idx, marker:s.marker, at:s.at };
+  mpShowOffer();
+}
+function mpShowOffer(){
+  if (!mpOffer) return;
+  document.getElementById('mpOfferTxt').textContent =
+    '🤝 ' + mpOffer.name + TL({en:' is on Mission ', zh:' 正在做任务 '}) + (mpOffer.idx + 1) +
+    TL({en:' — go over and help them fight it!', zh:' ——过去帮他一起打！'});
+  document.getElementById('mpOfferGo').textContent = TL({en:'🤝 GO HELP', zh:'🤝 去帮忙'});
+  document.getElementById('mpOfferNo').textContent = TL({en:'Keep my mission', zh:'继续自己的'});
+  document.getElementById('mpOfferBar').style.display = 'block';
+}
+function mpHideOffer(){ document.getElementById('mpOfferBar').style.display = 'none'; }
+function mpAcceptHelp(){
+  if (!mpOffer) return;
+  mpHelp = { owner:mpOffer.owner, name:mpOffer.name, idx:mpOffer.idx, marker:mpOffer.marker, at:mpOffer.at, didDamage:false };
+  mpOffer = null; mpHideOffer();
+  var s = mpSnapshots[mpHelp.owner];
+  if (s && s.idx === mpHelp.idx) mpSyncMirrors(s);
+  toast('🤝 ' + TL({en:'Helping ', zh:'正在帮 '}) + mpHelp.name + TL({en:' — Mission ', zh:' ——任务 '}) + (mpHelp.idx + 1) +
+        TL({en:' · follow the cyan ★', zh:' · 跟着青色 ★ 走'}), '#57c8ff');
+  mpHelpTxtCache = ''; mpUpdateHelpBar();
+}
+function mpDeclineHelp(){
+  if (mpOffer) mpDeclinedKey = mpOffer.owner + '|' + mpOffer.idx;
+  mpOffer = null; mpHideOffer();
+}
+function mpSyncMirrors(s){
+  if (!mpHelp) return;
+  var seen = {};
+  (s.foes || []).forEach(function(f){
+    seen[f.id] = true;
+    var p = mpMirrors[f.id];
+    if (!p || p.dead){
+      p = spawnPed(f.x, f.y, f.kind || 'balla');
+      p.sharedFoe = true; p.sharedId = f.id; p.foe = false;
+      if (f.wpn) p.wpn = f.wpn;
+      if (f.name) p.name = f.name;
+      mpMirrors[f.id] = p;
+    }
+    /* the owner's word is final: snap when far, glide when close */
+    if (Math.hypot(f.x - p.x, f.y - p.y) > 260){ p.x = f.x; p.y = f.y; }
+    else { p.x += (f.x - p.x) * 0.45; p.y += (f.y - p.y) * 0.45; }
+    p.maxHp = f.mh || p.maxHp;
+    p.hp = Math.max(1, f.hp);
+    p.state = 'fight'; p.target = player;
+  });
+  for (var id in mpMirrors){
+    if (!seen[id]){
+      var mp2 = mpMirrors[id];
+      if (mp2 && !mp2.dead){
+        mp2.dead = true;   /* owner confirmed this one is gone — body + blood, no drops (killPed's mirror guard is bypassed on purpose: the snapshot, not local damage, is the death certificate) */
+        bloodBurst(mp2.x, mp2.y, 40, true, mp2.lastAng);
+        pushCorpse({x:mp2.x, y:mp2.y, a:mp2.a, shirt:mp2.shirt, skin:mp2.skin, t:7, name:mp2.name});
+      }
+      delete mpMirrors[id];
+    }
+  }
+}
+function mpClearMirrors(){
+  for (var id in mpMirrors){ var p = mpMirrors[id]; if (p) p.dead = true; }
+  mpMirrors = {};
+}
+function mpHelpMarkerPos(){
+  if (!mpHelp) return null;
+  if (mpHelp.marker) return { x:mpHelp.marker[0], y:mpHelp.marker[1] };
+  if (mpHelp.at) return { x:mpHelp.at[0], y:mpHelp.at[1] };
+  return null;
+}
+function mpUpdateHelpBar(){
+  var bar = document.getElementById('mpHelpBar');
+  if (!bar) return;
+  if (!mpHelp){ if (bar.style.display !== 'none') bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  var pos = mpHelpMarkerPos();
+  var txt = '🤝 ' + TL({en:'Helping ', zh:'正在帮 '}) + mpHelp.name + TL({en:' · Mission ', zh:' · 任务 '}) + (mpHelp.idx + 1) +
+            (pos ? (' · ' + Math.round(Math.hypot(player.x - pos.x, player.y - pos.y)) + 'm') : '');
+  if (txt !== mpHelpTxtCache){
+    mpHelpTxtCache = txt;
+    document.getElementById('mpHelpTxt').textContent = txt;
+    document.getElementById('mpHelpNav').textContent = TL({en:'🧭 Navigate there', zh:'🧭 导航过去'});
+    document.getElementById('mpHelpLeave').textContent = TL({en:'Stop helping', zh:'不帮了'});
+  }
+}
+function mpStopHelping(silent){
+  if (!mpHelp) return;
+  mpDeclinedKey = mpHelp.owner + '|' + mpHelp.idx;   /* don't re-offer the mission I just walked away from */
+  mpClearMirrors();
+  mpHelp = null; mpHelpTxtCache = '';
+  mpUpdateHelpBar();
+  if (!silent) toast(TL({en:'🤝 You stopped helping — back to your own mission.', zh:'🤝 你不再帮忙了——继续你自己的任务。'}), '#aeb89c');
+}
+function mpMissionDone(owner, m){
+  if (mpOffer && mpOffer.owner === owner && mpOffer.idx === m.idx){ mpOffer = null; mpHideOffer(); }
+  if (mpSnapshots[owner]) delete mpSnapshots[owner];
+  if (!mpHelp || mpHelp.owner !== owner || mpHelp.idx !== m.idx) return;
+  var key = owner + '|' + m.idx;
+  mpClearMirrors();
+  mpHelp = null; mpHelpTxtCache = ''; mpUpdateHelpBar();
+  if (mpRewardedKey === key) return;   /* the done message is sent twice — settle only once */
+  mpRewardedKey = key;
+  var reward = m.reward || 0;
+  if (missionIdx === m.idx){
+    /* I'm on this very mission myself — it completes for me too:
+       my own foes clear, my progress advances and saves as usual */
+    clearFoes();
+    mission = null;
+    missionComplete(reward);
+    toast('🤝 ' + TL({en:'Co-op complete — your Mission ', zh:'合作完成——你的任务 '}) + (m.idx + 1) +
+          TL({en:' finished too! +$', zh:' 也完成了！+$'}) + reward, '#7dd069');
+  } else {
+    /* Any other case — I finished this mission long ago (helping
+       "backwards"), or I haven't reached it yet: the help reward
+       is money in MY save, and my own mission and story progress
+       do not move at all */
+    player.money += reward;
+    sfx('mission');
+    saveGame(false);
+    toast('🤝 ' + TL({en:'You helped finish Mission ', zh:'你帮队友打完了任务 '}) + (m.idx + 1) +
+          TL({en:' — help reward +$', zh:' ——帮忙奖励 +$'}) + reward +
+          TL({en:' · your own mission is unchanged', zh:' · 你自己的任务进度不变'}), '#7dd069');
+  }
+}
+function mpMissionFailed(owner, m){
+  if (mpOffer && mpOffer.owner === owner && mpOffer.idx === m.idx){ mpOffer = null; mpHideOffer(); }
+  if (mpHelp && mpHelp.owner === owner && mpHelp.idx === m.idx){
+    var nm = mpHelp.name;
+    mpClearMirrors();
+    mpHelp = null; mpHelpTxtCache = ''; mpUpdateHelpBar();
+    toast('🤝 ' + nm + TL({en:'\u2019s mission failed — the help is over.', zh:' 的任务失败了——这次帮忙结束。'}), '#ffb3ab');
+  }
+}
+function mpHelpOwnerGone(owner){
+  if (mpOffer && mpOffer.owner === owner){ mpOffer = null; mpHideOffer(); }
+  if (mpSnapshots[owner]) delete mpSnapshots[owner];
+  if (mpHelp && mpHelp.owner === owner){
+    mpClearMirrors();
+    mpHelp = null; mpHelpTxtCache = ''; mpUpdateHelpBar();
+    toast(TL({en:'🤝 Your teammate left — the shared mission ended.', zh:'🤝 队友离开了房间——共享任务结束。'}), '#aeb89c');
+  }
+}
+function mpResetCoop(){
+  mpClearMirrors();
+  mpHelp = null; mpOffer = null; mpSnapshots = {}; mpHelpTxtCache = '';
+  mpHideOffer(); mpUpdateHelpBar();
+}
+document.getElementById('mpOfferGo').onclick = function(){ initAudio(); mpAcceptHelp(); };
+document.getElementById('mpOfferNo').onclick = function(){ initAudio(); mpDeclineHelp(); };
+document.getElementById('mpHelpLeave').onclick = function(){ initAudio(); mpStopHelping(false); };
+document.getElementById('mpHelpNav').onclick = function(){
+  initAudio();
+  var pos = mpHelpMarkerPos();
+  if (pos) setWaypoint(pos.x, pos.y, null);
+  else toast(TL({en:'No target point for this mission right now', zh:'这个任务现在没有目标点'}), '#aeb89c');
+};
+
 /* ---------------- Multiplayer chat (online only) ---------------- */
 function mpChatLine(text){
   /* Chat strings come from OTHER players over the relay — they are
