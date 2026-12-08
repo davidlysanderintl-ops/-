@@ -213,24 +213,28 @@
       #endSub { color: #d8d8d8; font-size: 16px; margin: 10px 0 20px; }
       #endBtn { min-height: 54px; padding: 10px 40px; font-size: 19px; font-weight: 900; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
       /* Desktop start screen (≥561px only): tighter vertical rhythm so
-         the primary start button and the language toggle under it sit
-         ABOVE the fold at 1440×900 — no scrolling to reach 开始新游戏.
+         the primary start button AND the English / 中文 language toggle
+         under it sit fully ABOVE the fold at 1440×900 — no scrolling to
+         reach either. (An earlier pass still left the language toggle
+         clipped at the fold; this pass trims a few more px from every
+         stack item: paddings, margins, line-heights, button heights.)
          Phone widths keep the original roomier spacing untouched. */
       @media (min-width: 561px) {
-        #startScr { padding: 8px 16px; }
-        #startCard h1 { margin: 2px 0 0; font-size: clamp(38px, 6vw, 50px); }
-        #startCard h1 .en { font-size: clamp(15px, 2.6vw, 19px); letter-spacing: 5px; }
-        #startCard .credit { margin-top: 4px; }
-        #startCard p { margin: 8px 0; line-height: 1.45; }
-        #startCard .controls { margin: 8px 0; padding: 8px 14px; line-height: 1.5; }
-        #idBox { margin: 8px 0; padding: 9px 14px; }
+        #startScr { padding: 6px 16px; }
+        #startCard .kicker { line-height: 1.2; }
+        #startCard h1 { margin: 2px 0 0; font-size: clamp(38px, 6vw, 50px); line-height: 1.05; }
+        #startCard h1 .en { font-size: clamp(15px, 2.6vw, 19px); letter-spacing: 5px; line-height: 1.15; }
+        #startCard .credit { margin-top: 2px; }
+        #startCard p { margin: 6px 0; line-height: 1.4; }
+        #startCard .controls { margin: 6px 0; padding: 6px 14px; line-height: 1.42; }
+        #idBox { margin: 6px 0; padding: 7px 14px; }
         #idLabel { margin-bottom: 5px; }
-        #idInput { min-height: 42px; }
-        #idHint { margin-top: 5px; }
-        .idRow { margin-top: 7px; }
-        .idRow button { min-height: 42px; }
-        #startBtn { min-height: 52px; padding: 9px 44px; }
-        #startLang { margin-top: 8px; min-height: 40px; }
+        #idInput { min-height: 40px; }
+        #idHint { margin-top: 4px; }
+        .idRow { margin-top: 5px; }
+        .idRow button { min-height: 40px; }
+        #startBtn { min-height: 48px; padding: 7px 44px; }
+        #startLang { margin-top: 6px; min-height: 38px; }
       }
       /* Phone start screen (≤480px only): reorder the card so the ID box,
          the New Game button and the language toggle sit right after the
