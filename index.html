@@ -2619,7 +2619,9 @@ var SHOP_DATA = {
     {name:{en:'Orange Hoodie',zh:'橙色卫衣'}, desc:{en:'Hooded · bright orange',zh:'连帽款 · 亮橙色'}, price:40, shirt:'#d06a28', style:'hoodie'},
     {name:{en:'Red Tee',zh:'红色T恤'}, desc:{en:'Plain tee',zh:'普通T恤'}, price:15, shirt:'#b03a2e', style:'tee'},
     {name:{en:'Flowers',zh:'鲜花'}, desc:{en:'Gift for your girlfriend · +5',zh:'送女朋友的礼物 · 好感 +5'}, price:15, gift:true, giftPts:5},
-    {name:{en:'Gift Box',zh:'礼物盒'}, desc:{en:'Gift for your girlfriend · +10',zh:'送女朋友的礼物 · 好感 +10'}, price:45, gift:true, giftPts:10}
+    {name:{en:'Gift Box',zh:'礼物盒'}, desc:{en:'Gift for your girlfriend · +10',zh:'送女朋友的礼物 · 好感 +10'}, price:45, gift:true, giftPts:10},
+    {name:{en:'Tailored Charcoal Suit',zh:'量身定制炭灰西装'}, desc:{en:"Hand-tailored · San Vesper's finest",zh:'手工量身 · 圣维斯珀顶级剪裁'}, price:480, shirt:'#2b2b33', style:'suit'},
+    {name:{en:'Gold-Trim Leather Jacket',zh:'金边皮夹克'}, desc:{en:'Real leather · gold zips',zh:'真皮 · 金色拉链'}, price:320, shirt:'#3a2a1a', style:'jacket'}
   ]},
   gun: { title: B.ammu.name, items: [] }
 };
@@ -8171,7 +8173,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.13';
+var GAME_VERSION = '20261208.14';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -8341,6 +8343,11 @@ var CHANGELOG = [
     ]},
     { title:{zh:'公告汇总', en:'Announcement'}, items:[
       {zh:'今天（12 月 8 日）的全部更新（.1–.13）都汇总在本公告里，一次看完；从明天开始，每次更新只写当次的新内容，一条条写', en:'Every update from today (Dec 8), .1 through .13, is collected in this one announcement; from tomorrow, each update will list only its own changes, one release at a time'}
+    ]}
+  ]},
+  { v:'20261208.14', date:'2026-12-09', groups:[
+    { title:{zh:'Vesto 新品', en:'New at Vesto'}, items:[
+      {zh:'Vesto 服装店新增两件高端服装：量身定制炭灰西装（$480）和金边皮夹克（$320），赚到的钱有新地方花了', en:'Two premium pieces are new at Vesto clothing stores: the Tailored Charcoal Suit ($480) and the Gold-Trim Leather Jacket ($320) — a new place to spend your earnings'}
     ]}
   ]}
 ];
