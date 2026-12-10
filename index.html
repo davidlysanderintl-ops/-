@@ -1084,7 +1084,7 @@ var engOsc=null, engGain=null, sirenOsc=null, sirenGain=null, sirenTimer=0;
 var sfxGainMul = 1;   /* v20261208.18 — spatial-audio multiplier, set by sfxAt() per call */
 var audioVoices = 0;   /* v20261208.18 — live beep/noise nodes, capped so auto-fire can't pile up */
 function initAudio(){
-  if (AC) { if (AC.state==='suspended') AC.resume(); return; }
+  if (AC) { tryResumeAC(); return; }   /* v20261208.32 — promise-aware resume, see the app-switch fix below */
   try {
     AC = new (window.AudioContext||window.webkitAudioContext)();
     masterGain = AC.createGain(); masterGain.gain.value = 0.55; masterGain.connect(AC.destination);
@@ -8878,15 +8878,84 @@ document.getElementById('saveBtn').onclick = function(){
   saveGame(true);   /* writes locally, verifies the write, then pushes to the cloud under the player's ID */
 };
 /* No autosave interval (David): saving happens only via 💾 SAVE. */
+/* ---------------- v20261208.32 — resume audio after an app switch (iOS) ----------------
+   BUG (real phone, iPhone): switching to another app and back left
+   the game completely silent. Cause: iOS suspends the AudioContext
+   when the page backgrounds, and the old handler called a bare
+   AC.resume() when the page became visible again — on iOS that call
+   runs with NO user gesture, so the resume promise rejects (or never
+   settles) and the context stays 'suspended' forever. The try/catch
+   only caught synchronous throws, never the promise rejection, and
+   nothing ever retried. Fix: resume on EVERY return signal
+   (visibilitychange visible, pageshow, window focus) AND on the
+   next user gesture after returning (pointerdown / touchstart) — a
+   resume inside a real gesture always succeeds on iOS. Keep
+   retrying until the state is actually 'running'. The looping nodes
+   (ambient / engine / siren) survive suspend/resume, so they need
+   no restart; if the context was closed, or a loop node ever died,
+   they are re-created. Voice is an <audio> element: on the first
+   gesture after a return it gets a fresh silent unlock play, exactly
+   like the first-run unlock. Mute is respected throughout — resuming
+   only wakes the context; masterGain stays 0 while muted, and every
+   beep/music call still checks `muted`. Volumes, music and SFX are
+   unchanged. */
+var audioWasHidden = false;   /* set while backgrounded; cleared by the first gesture after return */
+function tryResumeAC(){
+  if (!AC) return;
+  if (AC.state === 'closed'){
+    /* iOS can close (not just suspend) the context on a long
+       background — rebuild the whole graph from scratch. */
+    try { AC = null; engOsc = null; sirenOsc = null; initAudio(); } catch(e){}
+    return;
+  }
+  if (AC.state === 'suspended'){
+    var p = null;
+    try { p = AC.resume(); } catch(e){}
+    /* The promise is the whole bug: on iOS without a gesture it
+       rejects — swallow it here; a return signal or gesture retries. */
+    if (p && p.catch) p.catch(function(){});
+  }
+  /* Loops survive suspend/resume; restart one only if it ever died. */
+  try {
+    if (!engOsc) startEngineNodes();
+    if (!sirenOsc) startSirenNodes();
+  } catch(e){}
+}
+function resumeAudio(){
+  if (!AC || !gameOn) return;
+  tryResumeAC();
+}
+function audioReturnGesture(){
+  /* First user gesture after coming back: the one resume guaranteed
+     to carry a user activation on iOS. Also re-prime the voice
+     <audio> element, whose playback permission iOS can revoke while
+     backgrounded. Runs on every tap, but is a no-op unless the
+     context is suspended or the page was hidden. */
+  resumeAudio();
+  if (audioWasHidden){
+    audioWasHidden = false;
+    try {
+      if (!voAudio) voAudio = new Audio();
+      voAudio.src = SILENT_WAV; voAudio.muted = true;
+      var p = voAudio.play(); if (p && p.catch) p.catch(function(){});
+      voAudio.muted = false;
+    } catch(e){}
+  }
+}
+document.addEventListener('pointerdown', audioReturnGesture, true);
+document.addEventListener('touchstart', audioReturnGesture, true);
+window.addEventListener('pageshow', function(){ resumeAudio(); });
+window.addEventListener('focus', function(){ resumeAudio(); });
 document.addEventListener('visibilitychange', function(){
   if (document.hidden){
+    audioWasHidden = true;
     /* Suspend the audio graph while backgrounded: the ambient loop,
        engine and siren oscillators otherwise keep the audio process
        rendering silence in the background, which costs battery and
        gives iOS one more reason to kill the page. */
     if (AC && AC.state==='running'){ try { AC.suspend(); } catch(e){} }
-  } else if (AC && AC.state==='suspended' && gameOn){
-    try { AC.resume(); } catch(e){}
+  } else {
+    resumeAudio();
   }
 });
 
@@ -9636,7 +9705,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.31';
+var GAME_VERSION = '20261208.32';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9948,6 +10017,11 @@ var CHANGELOG = [
   { v:'20261208.31', date:'2026-12-10', groups:[
     { title:{zh:'主角血量', en:'Protagonist Health'}, items:[
       {zh:'主角的真实血量变成原来的 3 倍（300），但是血条和血量数字显示一点没变：满血还是显示 100 / 100，多出来的血量看不出来；受到的伤害、回血和死亡都按真实血量算', en:'The protagonist\'s real health is now 3× the old value (300), but the health bar and numbers look exactly the same: full health still reads 100 / 100 and the extra health is invisible; damage, healing and death are all judged on the real value'}
+    ]}
+  ]},
+  { v:'20261208.32', date:'2026-12-10', groups:[
+    { title:{zh:'切出去回来没声音', en:'Sound After App Switch'}, items:[
+      {zh:'修了切到别的 App 再回来游戏就没声音的问题：回来时会自动把声音唤醒，音乐、音效和对话语音都会恢复；静音状态不变，音量、音乐和音效都没变', en:'Fixed the game going silent after switching to another app and back: sound now wakes up automatically on return, and music, sound effects and dialogue voices all come back. Mute stays as it was; volumes, music and sound effects are unchanged'}
     ]}
   ]}
 ];
