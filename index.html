@@ -1808,8 +1808,13 @@ var MOD_PAINTS = [
    the number other players see for David in multiplayer. NPCs and
    vehicles keep their own hp/maxHp — untouched. */
 var HP_DISPLAY_MAX = 100;
-function hpDispFrac(){ return Math.max(0, Math.min(1, player.hp / HP_DISPLAY_MAX)); }
-function hpDispNum(){ return Math.min(HP_DISPLAY_MAX, Math.ceil(player.hp)); }
+/* v20261208.34 — the .31 helpers divided by HP_DISPLAY_MAX (100) instead
+   of the real max (300), so the bar sat pinned at full for the first 200
+   real damage and then fell 3x too fast below 100. Display is now the
+   real value scaled to the old 100 scale (real / 3), so it falls at
+   exactly the old even rate from the very first hit. */
+function hpDispFrac(){ var m = (player && player.maxHp) || HP_DISPLAY_MAX*3; return Math.max(0, Math.min(1, player.hp / m)); }
+function hpDispNum(){ var m = (player && player.maxHp) || HP_DISPLAY_MAX*3; return Math.min(HP_DISPLAY_MAX, Math.ceil(player.hp / m * HP_DISPLAY_MAX)); }
 function newPlayer(){
   return {
     x: 6735, y: 6850, a: -Math.PI/2, r: 15, hp: 300, maxHp: 300,
@@ -3323,8 +3328,8 @@ function updateDate(dt){
 /* ---------------- Shops ---------------- */
 var SHOP_DATA = {
   food: { title: B.cluckin.name, items: [
-    {name:{en:'Snack',zh:'小吃'}, desc:{en:'+25 HP',zh:'回 25 血'}, price:6, heal:25},
-    {name:{en:'Burger Meal',zh:'汉堡套餐'}, desc:{en:'+55 HP',zh:'回 55 血'}, price:12, heal:55},
+    {name:{en:'Snack',zh:'小吃'}, desc:{en:'+9 HP',zh:'回 9 血'}, price:6, heal:25}, /* .34 — desc in display scale (25 real = 9 display) */
+    {name:{en:'Burger Meal',zh:'汉堡套餐'}, desc:{en:'+19 HP',zh:'回 19 血'}, price:12, heal:55}, /* .34 — desc in display scale (55 real = 19 display) */
     {name:{en:'Chicken Bucket',zh:'全家桶'}, desc:{en:'Full HP',zh:'回满血'}, price:25, heal:999}
   ]},
   clothes: { title: B.binco.name, items: [
@@ -3419,7 +3424,7 @@ function buyItem(it){
   if (it.heal){
     if (player.hp>=player.maxHp){ toast(T('fullHp'), '#e5484d'); return; }
     player.money -= it.price; player.hp = Math.min(player.maxHp, player.hp + it.heal);
-    sfx('eat'); toast(T('healFromFood').replace('%s', it.heal>=999 ? HP_DISPLAY_MAX : it.heal), '#8fd06a');
+    sfx('eat'); toast(T('healFromFood').replace('%s', it.heal>=999 ? HP_DISPLAY_MAX : Math.ceil(it.heal/3)), '#8fd06a'); /* .34 — toast in display scale, like the bar */
   } else if (it.penthouse){
     player.money -= it.price; penthouseOwned = true; sfx('buy'); toast(TL({en:'🏢 The penthouse is yours — sleep here anytime!', zh:'🏢 顶层公寓是你的了——随时可以来睡觉！'}), '#8fd06a');
   } else if (it.shirt){
@@ -6141,7 +6146,7 @@ function updatePlayer(dt){
     if (dr.type==='medkit'){
       if (player.hp>=player.maxHp) continue; /* leave it on the ground while health is full */
       player.hp = Math.min(player.maxHp, player.hp+35);
-      sfx('eat'); buzzTap(); toast(T('healFromFood').replace('%s', 35), '#ff8a8a');
+      sfx('eat'); buzzTap(); toast(T('healFromFood').replace('%s', Math.ceil(35/3)), '#ff8a8a'); /* .34 — display scale */
       drops.splice(di,1);
     } else if (dr.type==='ammo'){
       player.ammo[dr.wid] = (player.ammo[dr.wid]||0)+dr.amt;
@@ -7311,7 +7316,7 @@ function updateHUD(){
     if (rpEl) rpEl.textContent = repTxt;
   }
   var hpFrac = hpDispFrac();
-  var hpKey = Math.round(hpFrac*200) + '|' + HP_DISPLAY_MAX;
+  var hpKey = player.hp + '|' + HP_DISPLAY_MAX; /* .34 — exact real HP: every change writes at once, no 0.5-point quantisation lag */
   if (hudCache.hp !== hpKey){
     hudCache.hp = hpKey;
     var hpBarEl = document.getElementById('hpBar');
@@ -9273,14 +9278,14 @@ function drawRemotePlayers(){
     if (p.v){
       var vt = VTYPES[p.v] || VTYPES.sedan;
       drawCarShape({ x:p.x, y:p.y, a:p.a, vtype:p.v, color:p.vc || ch.car, l:vt.l, w:vt.w, dead:false, hp:100, maxHp:100, z:p.z || 0, riderShirt:ch.shirt });
-      hpBar(p.x, p.y - 46, 52, Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), hpColor(Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), '#ffd83d'));
+      hpBar(p.x, p.y - 46, 52, Math.min(1, Math.max(0, p.hp) / (HP_DISPLAY_MAX*3)), hpColor(Math.min(1, Math.max(0, p.hp) / (HP_DISPLAY_MAX*3)), '#ffd83d'));
       ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.name + ' · ' + Math.min(HP_DISPLAY_MAX, Math.max(0, Math.ceil(p.hp))), p.x, p.y - 50);
+      ctx.fillText(p.name + ' · ' + Math.min(HP_DISPLAY_MAX, Math.max(0, Math.ceil(p.hp/3))), p.x, p.y - 50);
     } else {
       drawPerson(p.x, p.y, p.a, ch.shirt, ch.skin, 1.05, false, p.w, ch.style, false, ch.hair);
-      hpBar(p.x, p.y - 30, 52, Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), hpColor(Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), '#ffd83d'));
+      hpBar(p.x, p.y - 30, 52, Math.min(1, Math.max(0, p.hp) / (HP_DISPLAY_MAX*3)), hpColor(Math.min(1, Math.max(0, p.hp) / (HP_DISPLAY_MAX*3)), '#ffd83d'));
       ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.name + ' · ' + Math.min(HP_DISPLAY_MAX, Math.max(0, Math.ceil(p.hp))), p.x, p.y - 34);
+      ctx.fillText(p.name + ' · ' + Math.min(HP_DISPLAY_MAX, Math.max(0, Math.ceil(p.hp/3))), p.x, p.y - 34);
     }
   }
 }
@@ -9705,7 +9710,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.33';
+var GAME_VERSION = '20261208.34';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10027,6 +10032,11 @@ var CHANGELOG = [
   { v:'20261208.33', date:'2026-12-10', groups:[
     { title:{zh:'作者署名', en:'Author Credit'}, items:[
       {zh:'作者署名跟着语言走：中文模式显示“由 David Lysander 创作”，英文模式显示“Created by David Lysander”，标题栏和开始界面都会实时切换', en:'The author credit now follows the language: Chinese mode shows “由 David Lysander 创作” and English mode shows “Created by David Lysander”, switching live in the HUD banner and on the start screen'}
+    ]}
+  ]},
+  { v:'20261208.34', date:'2026-12-10', groups:[
+    { title:{zh:'血条显示修正', en:'Health Display Fix'}, items:[
+      {zh:'修了血条显示滞后：之前前 200 点真实血量打掉血条一点不动，到 100 以下又掉得飞快；现在血条和血量数字从满血起就按真实血量的三分之一匀速下降，每受 9 点真实伤害显示掉 3 点，和以前 100 血时一模一样，只是血更厚了；回血提示和商店的回血数字也按显示换算', en:'Fixed the health display lagging behind: the bar used to not move at all for the first 200 real damage and then drop very fast below 100; now the bar and numbers fall evenly from full health at one third of the real value — 9 real damage reads as 3 display points — exactly like the old 100-HP bar, only with denser health; heal toasts and the shop heal numbers are converted to the display scale too'}
     ]}
   ]}
 ];
