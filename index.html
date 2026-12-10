@@ -716,7 +716,7 @@
         </div>
       </div>
       <button id="pauseBtn" aria-label="Pause">⏸</button>
-      <div id="heroNameBox"><span id="heroName">STREET LEDGER</span><div id="heroCredit">Created by David Lysander</div><div id="heroSub"></div></div>
+      <div id="heroNameBox"><span id="heroName">STREET LEDGER</span><div id="heroCredit">由 David Lysander 创作</div><div id="heroSub"></div></div>
       <div id="stats">
         <div id="money">$0</div>
         <div><span id="clock"></span></div>
@@ -824,7 +824,7 @@
     <div id="startScr"><div id="startCard">
       <div class="kicker" id="stKicker">圣维斯珀 · 东区 · 1998</div>
       <h1><span id="stTitle">Street Ledger</span><span class="en" id="stTitleSub">EVERY MAN HAS A PRICE. EVERY KING HAS A PAST.</span></h1>
-      <div class="credit" id="stCredit">Created by David Lysander</div>
+      <div class="credit" id="stCredit">由 David Lysander 创作</div>
       <p id="stIntro"></p>
       <div class="controls" id="stControls"></div>
       <div id="kbBox">
@@ -9705,7 +9705,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.32';
+var GAME_VERSION = '20261208.33';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10023,6 +10023,11 @@ var CHANGELOG = [
     { title:{zh:'切出去回来没声音', en:'Sound After App Switch'}, items:[
       {zh:'修了切到别的 App 再回来游戏就没声音的问题：回来时会自动把声音唤醒，音乐、音效和对话语音都会恢复；静音状态不变，音量、音乐和音效都没变', en:'Fixed the game going silent after switching to another app and back: sound now wakes up automatically on return, and music, sound effects and dialogue voices all come back. Mute stays as it was; volumes, music and sound effects are unchanged'}
     ]}
+  ]},
+  { v:'20261208.33', date:'2026-12-10', groups:[
+    { title:{zh:'作者署名', en:'Author Credit'}, items:[
+      {zh:'作者署名跟着语言走：中文模式显示“由 David Lysander 创作”，英文模式显示“Created by David Lysander”，标题栏和开始界面都会实时切换', en:'The author credit now follows the language: Chinese mode shows “由 David Lysander 创作” and English mode shows “Created by David Lysander”, switching live in the HUD banner and on the start screen'}
+    ]}
   ]}
 ];
 var verModalOpen = false;
@@ -10079,11 +10084,12 @@ function applyLang(){
   document.getElementById('stKicker').textContent = lang==='zh' ? '圣维斯珀 · 东区 · 1998' : 'SAN VESPER · EASTSIDE · 1998';
   document.title = 'Street Ledger';
   document.getElementById('heroName').textContent = 'STREET LEDGER';
-  /* The credit line is the author's name in English — it stays exactly
-     "Created by David Lysander" in both languages, in the HUD banner
-     and on the start screen. */
-  document.getElementById('heroCredit').textContent = 'Created by David Lysander';
-  document.getElementById('stCredit').textContent = 'Created by David Lysander';
+  /* v20261208.33 — the credit line follows the language: Chinese mode
+     shows "由 David Lysander 创作", English mode shows
+     "Created by David Lysander". The name itself stays in Latin letters
+     in both. Applies to the HUD banner and the start screen. */
+  document.getElementById('heroCredit').textContent = lang==='zh' ? '由 David Lysander 创作' : 'Created by David Lysander';
+  document.getElementById('stCredit').textContent = lang==='zh' ? '由 David Lysander 创作' : 'Created by David Lysander';
   document.getElementById('stTitle').textContent = 'Street Ledger';
   document.getElementById('stTitleSub').textContent = 'EVERY MAN HAS A PRICE. EVERY KING HAS A PAST.';
   document.getElementById('stIntro').textContent = T('intro');
