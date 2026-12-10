@@ -1966,6 +1966,16 @@ function spawnPed(x,y,kind){
   if (kind==='sweet'){ p.shirt = '#2e7d32'; p.style = 'hoodie'; p.wpn = 'smg'; p.hp = 300; p.maxHp = 300; p.name = 'Michael Romano'; p.speed = 140; }
   if (kind==='keeper'){ p.shirt = '#c9a227'; p.style = 'tee'; p.name = TL({en:'Clerk',zh:'店员'}); }
   if (kind==='gf'){ p.shirt = '#d65a8c'; p.style = 'gf'; p.name = 'Victoria'; p.speed = 178; p.hp = 150; p.maxHp = 150; p.voice = 'f'; }
+  /* v20261208.20 — every building is solid for NPCs: never spawn inside
+     one. A ped dropped on a building footprint is nudged to the nearest
+     walkable point outside it (the keeper is exempt — he lives inside
+     an interior, not on the world map). */
+  if (kind!=='keeper' && typeof pointInBuilding==='function'){
+    if (pointInBuilding(x, y)){
+      var _sp = collideBuildings(x, y, 12);
+      p.x = _sp.x; p.y = _sp.y; p.tx = p.x; p.ty = p.y;
+    }
+  }
   peds.push(p); return p;
 }
 
@@ -3276,6 +3286,19 @@ function relToast(k, v){
   var nm = RELNAMES[k] ? TL(RELNAMES[k]) : k;
   toast((v>0 ? '❤ ' : '💔 ') + nm + ' ' + (v>0 ? '+' : '') + v, v>0 ? '#8fd06a' : '#e5484d');
 }
+/* v20261208.20 — the chosen reply is itself a dialogue line: the
+   words the player picked are shown AND spoken before the follow-up
+   lines. Stage directions inside an option ("Tell him everything.")
+   are NOT spoken — only the quoted speech is. An option with no
+   quoted speech is spoken as written; "Remain silent." speaks as
+   "…" (the silence clip). */
+function choiceSpoken(c){
+  var en = c.en||'', zh = c.zh||'';
+  var mEn = en.match(/“([^”]*)”/), mZh = zh.match(/“([^”]*)”/);
+  if (mEn) return {en: mEn[1], zh: (mZh ? mZh[1] : zh)};
+  if (/^\s*Remain silent\.?\s*$/i.test(en)) return {en:'…', zh:'……'};
+  return {en: en.replace(/^[“"]+|[”"]+$/g, ''), zh: zh.replace(/^[“"]+|[”"]+$/g, '')};
+}
 function chooseOption(c){
   if (!dlgChoosing) return;   /* one choice per line — ignore duplicate taps/events */
   dlgChoiceLock = Date.now();
@@ -3284,10 +3307,14 @@ function chooseOption(c){
   if (c.flags){ for (var f in c.flags) flags[f] = c.flags[f]; }
   document.getElementById('dlgChoices').innerHTML = '';
   dlgChoosing = false;
-  if (c.rep && c.rep.length){
-    var nl = dlgLines.slice(0, dlgIdx+1).concat(c.rep, dlgLines.slice(dlgIdx+1));
-    dlgLines = nl;
-  }
+  /* v20261208.20 — insert the chosen reply as a line spoken by the
+     current line's speaker, ahead of the follow-up lines, so it is
+     displayed and voiced exactly like any other line. */
+  var cur = dlgLines[dlgIdx];
+  var sp = choiceSpoken(c);
+  var ins = [{who: cur.who, en: sp.en, zh: sp.zh}];
+  if (c.rep && c.rep.length) ins = ins.concat(c.rep);
+  dlgLines = dlgLines.slice(0, dlgIdx+1).concat(ins, dlgLines.slice(dlgIdx+1));
   sfx('buy');
   advanceDlg(true);
 }
@@ -3597,6 +3624,36 @@ VO_MAP["David Lysander\n…"] = "c0002";
 VO_MAP["David Lysander\nNo. Knowing what to do with it does."] = "c0003";
 VO_MAP["Victor Moretti\nAnd what moves in these trucks?"] = "c0004";
 VO_MAP["Richard Hayes\nDoes it feel different? The money. Does it feel different now?"] = "c0005";
+VO_MAP["David Lysander\nAnthony has a point about tradition."] = "r0001";
+VO_MAP["David Lysander\nFifty-fifty. Partners, Richard — that word has to mean something."] = "r0002";
+VO_MAP["David Lysander\nI can’t promise that, Victor."] = "r0003";
+VO_MAP["David Lysander\nI don’t have time for games, sir."] = "r0004";
+VO_MAP["David Lysander\nI promise."] = "r0005";
+VO_MAP["David Lysander\nI’ll take that as a compliment."] = "r0006";
+VO_MAP["David Lysander\nI’m listening. Tell me more."] = "r0007";
+VO_MAP["David Lysander\nMichael first. Family before business — I learned that at a table."] = "r0008";
+VO_MAP["David Lysander\nRichard first. Without him there’s nothing to protect."] = "r0009";
+VO_MAP["David Lysander\nSixty-forty. My risk is the kind with prison in it."] = "r0010";
+VO_MAP["David Lysander\nTake this envelope and take a year off, Michael. For both our sakes."] = "r0011";
+VO_MAP["David Lysander\nTell Moretti what mercy looks like."] = "r0012";
+VO_MAP["David Lysander\nThe middle is me. All of it."] = "r0013";
+VO_MAP["David Lysander\nThen I’ll earn the power before I believe in it, sir."] = "r0014";
+VO_MAP["David Lysander\nThen be my partner in it. A real cut, your name on the routes."] = "r0015";
+VO_MAP["David Lysander\nThen drive faster next time."] = "r0016";
+VO_MAP["David Lysander\nThen let’s make the table bigger, Victor."] = "r0017";
+VO_MAP["David Lysander\nThen take your seat back. Partner — in writing, in front of witnesses."] = "r0018";
+VO_MAP["David Lysander\nThere has to be honest work somewhere."] = "r0019";
+VO_MAP["David Lysander\nVictor fed me when nobody would. The answer is no."] = "r0020";
+VO_MAP["David Lysander\nWe’re done, Michael. The city only has one voice now."] = "r0021";
+VO_MAP["David Lysander\nWhatever’s left, we carry it together. Brothers. Like the stairs we grew up on."] = "r0022";
+VO_MAP["David Lysander\nWhat’s the work, Michael?"] = "r0023";
+VO_MAP["David Lysander\nWith respect — I didn’t come to be measured."] = "r0024";
+VO_MAP["David Lysander\nYou have a story about a truck company, Victoria."] = "r0025";
+VO_MAP["David Lysander\nYou’re my brother. But the business needs one voice."] = "r0026";
+VO_MAP["Richard Hayes\nIt feels heavier. That’s all I’ll say."] = "r0027";
+VO_MAP["Richard Hayes\nIt feels like the beginning."] = "r0028";
+VO_MAP["Victor Moretti\nChemistry, Victor. Hayes makes it. I move it."] = "r0029";
+VO_MAP["Victor Moretti\nConsumer goods. Nothing that bleeds."] = "r0030";
 
 var voAudio = null, voUnlocked = false, voCache = {}, voCacheOrder = [];
 var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
@@ -4793,13 +4850,24 @@ function gangWarBusy(){
 }
 function nearestEnemyOf(p){
   var best = null, bd = 340;
-  function consider(o){ var d = Math.hypot(o.x-p.x, o.y-p.y); if (d<bd){ bd = d; best = o; } }
+  /* v20261208.20 — calmer streets (David): random street brawls were
+     too frequent and too big. Ambient (non-mission) gang fights now
+     only start within 220 units (was 340), and a gang member who just
+     came out of a street fight waits 25 s (brawlCd) before picking a
+     new ambient one — fewer fights, fewer fighters per fight, longer
+     gaps between them. Mission foes (p.foe), summoned followers and
+     cops are exempt: their engagement is deliberate, not random chaos.
+     Turf raids, gang-war summons and mission fights are untouched. */
+  var ambRad = p.follow ? 340 : 220;
+  var ggRad = p.foe ? 340 : ambRad;   /* gang-vs-gang range: foes keep the full 340 */
+  var ambBlocked = !p.follow && !p.foe && (p.brawlCd||0) > 0;
+  function consider(o, rad){ var d = Math.hypot(o.x-p.x, o.y-p.y); if (d<bd && d<(rad||340)){ bd = d; best = o; } }
   if (isEnemyGang(p.kind)){
-    if (!player.dead && !player.inCar) consider(player);
-    if (!gangWarBusy() || p.foe) peds.forEach(function(o){ if (!o.dead && (o.kind==='grove'||o.kind==='sweet')) consider(o); });   /* no picking fights with the family mid-mission — mission foes excepted */
+    if (!player.dead && !player.inCar && !ambBlocked) consider(player, p.foe ? 340 : ambRad);
+    if ((!gangWarBusy() || p.foe) && !ambBlocked) peds.forEach(function(o){ if (!o.dead && (o.kind==='grove'||o.kind==='sweet')) consider(o, ggRad); });   /* no picking fights with the family mid-mission — mission foes excepted */
   } else if (p.kind==='grove' || p.kind==='sweet'){
-    if (!gangWarBusy()) peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });   /* and the family does not pick fights mid-mission either */
-    if (p.kind==='sweet' && mission && mission.stage==='fight') peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o); });   /* Sweet still fights alongside David in mission fights */
+    if (!gangWarBusy() && !ambBlocked) peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o, ggRad); });   /* and the family does not pick fights mid-mission either */
+    if (p.kind==='sweet' && mission && mission.stage==='fight') peds.forEach(function(o){ if (!o.dead && isEnemyGang(o.kind)) consider(o, 340); });   /* Sweet still fights alongside David in mission fights */
   } else if (p.kind==='cop'){
     if (!player.dead) consider(player);
   }
@@ -4839,6 +4907,15 @@ function updatePed(p, dt){
   if (p.swT>0) p.swT = Math.max(0, p.swT-dt);   /* melee swing clock */
   if (inInterior && p!==interiorPed) return;
   if (!inInterior && p===interiorPed) return;
+  if ((p.brawlCd||0)>0) p.brawlCd -= dt;   /* v20261208.20 — street-brawl cooldown clock (see nearestEnemyOf) */
+  /* v20261208.20 — stuck-NPC recovery: any ped found inside a building
+     (spawned there before the spawn guard, shoved in by a crowd, or
+     slipped in through any other path) is pushed out to the nearest
+     walkable point outside. All buildings are solid. */
+  if (!inInterior && pointInBuilding(p.x, p.y)){
+    var _rp = collideBuildings(p.x, p.y, p.r);
+    p.x = _rp.x; p.y = _rp.y; p.tx = p.x; p.ty = p.y; p.waitT = 0.5;
+  }
   if ((p.stumbleT||0)>0){ p.stumbleT -= dt; return; }   /* knocked flying by a car (see carHitPed): stand still and stagger it off, then carry on — a follower falls straight back into formation */
   /* v20261208.18 — knockback drift: a body shoved by a shot keeps
      sliding a short way, slowed by friction, stopped by walls */
@@ -5018,7 +5095,12 @@ function updatePed(p, dt){
        already under way between two gangs — neither of them a
        mission foe, neither of them fighting the player — breaks
        up on the spot instead of playing out mid-mission. */
-    if (enemy && enemy!==player && !p.foe && !enemy.foe && gangWarBusy()){ p.target = null; enemy = null; }
+    if (enemy && enemy!==player && !p.foe && !enemy.foe && gangWarBusy()){ p.target = null; enemy = null; if (!p.follow) p.brawlCd = 25; }   /* v20261208.20 — calmer streets: after a brawl breaks up, wait before picking a new ambient fight */
+    /* v20261208.20 — a street fight that ended (enemy dead or gone)
+       also starts the cooldown, so the same ped does not instantly
+       re-engage the next rival who wanders past. Mission foes and
+       summoned followers are exempt. */
+    if (!enemy && p.state==='fight' && !p.foe && !p.follow){ p.brawlCd = 25; p.state = 'idle'; }
     if (enemy && !(enemy===player && player.inCar)){
       var ed = Math.hypot(enemy.x-p.x, enemy.y-p.y);
       /* Engagement distance follows the weapon in hand: gun carriers
@@ -9228,7 +9310,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.19';
+var GAME_VERSION = '20261208.20';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9458,6 +9540,17 @@ var CHANGELOG = [
     { title:{zh:'剧情配音', en:'Dialogue Voice Acting'}, items:[
       {zh:'主线剧情对白全部配上英文语音：每个角色都有自己的声音（David、Victor、Michael、Hayes 医生、Victoria、Walker 警探……），对白出现时自动播放；字幕还是中英双语', en:'Every main-story dialogue line now speaks in English: each character has their own voice (David, Victor, Michael, Dr. Hayes, Victoria, Detective Walker and more), played automatically as the line appears — subtitles stay bilingual Chinese + English'},
       {zh:'开始界面可以开关配音，默认开；声音加载失败也不会卡住游戏，对白照常显示', en:'Voice can be switched on or off from the start screen (on by default); if a clip fails to load, the game never stalls — the dialogue simply shows as text'}
+    ]}
+  ]},
+  { v:'20261208.20', date:'2026-12-10', groups:[
+    { title:{zh:'配音修复', en:'Voice Fixes'}, items:[
+      {zh:'舞台提示不再出声：对白里的（电话）这类提示只显示在字幕上，不会再被读出来', en:'Stage directions are no longer spoken: prompts like (phone) still show in the subtitles, but the voice never reads them out'},
+      {zh:'David 换了更年轻、更清晰、更轻的声音，配音整体音质提高，听起来不再发闷', en:'David has a younger, clearer, lighter voice, and all voice clips are now higher quality, so they no longer sound muffled'},
+      {zh:'选对话选项后，你选的那句话现在也会出声，不会再直接跳到下一句', en:'After you pick a dialogue choice, the line you chose now speaks out loud instead of jumping straight to the next reply'}
+    ]},
+    { title:{zh:'街道更平静', en:'Calmer Streets'}, items:[
+      {zh:'街头随机的枪战和混战少了：帮派之间开打的距离变近，打完一场后要等一会儿才会再打；任务战斗、帮派火拼和抢地盘不受影响', en:'Random street gunfights and brawls are rarer: gangs only start fighting at closer range, and wait a while after a fight before starting another. Mission fights, gang wars and turf raids are untouched'},
+      {zh:'所有建筑现在对路人都是实心的：路人不会再走进楼里或卡在墙里，卡住的会被推回街上', en:'Every building is now solid for pedestrians: nobody walks into a building or gets stuck in a wall any more, and anyone stuck inside is pushed back out onto the street'}
     ]}
   ]}
 ];
