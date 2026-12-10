@@ -434,7 +434,7 @@
       body.desktop #startCard > br { display: none; }
       body.desktop #idBox, body.desktop #mpBox { flex: 1 1 400px; }
       body.desktop #startBtn, body.desktop #startLang, body.desktop #musicBtn { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
-      /* ---------- Phone landscape layout (v20261208.24, WEB) ----------
+      /* ---------- Phone landscape layout (v20261208.25, WEB) ----------
          Ported from the Android store build's phone-landscape block
          (same media query: landscape + max-height 540px + coarse
          pointer), adapted to the .22 web source, then reworked in .24
@@ -456,7 +456,10 @@
            NOT fit that ~50px band. The pause button is leftmost in
            the row: while driving the other four hide (body.driving
            rule) and only the pause button shows, clear of the
-           cannon and the exit. Row top = stats bottom + ~6px.
+           cannon and the exit. Row top = stats bottom + ~16px
+           (.25: the row moved down 6px and the status rows
+           tightened 4px, so the weapon pill now clears the row
+           by 16px instead of ~6px).
          · Status cluster: portrait-base sizes again, packed as a
            two-column flex (money full row; clock+stars, rep+weapon
            share rows; health bar full width) so it ends ~146px down
@@ -465,16 +468,24 @@
            so they move up under it, bigger type, still clear of the
            mod-shop button below.
          · On foot, the right-hand cluster stays a compact 2×2:
-           FIRE bottom-right (74px), USE above it, GUN left of
+           FIRE bottom-right (44px), USE above it, GUN left of
            FIRE, CAR above GUN — clear of the stats above it.
+           (.25: the cluster shrank from 74/54px so the summon
+           button fits between the system row and USE — see CALL.)
          · Driving keeps David's 2×2 right-side block: BRAKE left,
            GAS right on the bottom row, EXIT directly above BRAKE
            (same centre line), CANNON directly above GAS (same
-           centre line); the joystick stays on the left.
-         · CALL leaves mid-screen for the bottom-left corner (the
-           objective/toast column owns the left-middle in a short
-           screen), with the chat button beside it; the mod-shop
-           button (🔧) sits above CALL, clear of the toast.
+           centre line); the joystick stays on the left. (.25: the
+           system row moved down 6px, so on ≤410px screens the
+           cannon re-hangs at 54px and the exit shrinks to 52px
+           so both still clear the row — see the very-short tier.)
+         · CALL (.25) leaves the bottom-left corner for the right
+           edge, mid-height: below the system row, above USE — the
+           spot David circled. 44px, TOP-anchored so it never
+           climbs into the row when the bottom inset lifts the
+           action cluster; the chat button stays bottom-left, and
+           the mod-shop button (🔧) stays above it, clear of the
+           toast.
          · The centre INTERACT bar drops to the bottom edge,
            width-capped so it can reach neither side cluster.
          · Dialogue goes wide and short; the full-screen map
@@ -498,15 +509,15 @@
         /* System row — moved to the right edge, below the status
            cluster, above the action cluster. position:fixed takes it
            out of the minimap column (portrait keeps it there). */
-        #hud #sysBtns { position: fixed; right: calc(20px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 152px); width: 232px; height: 38px; margin-top: 0; gap: 6px; }
+        #hud #sysBtns { position: fixed; right: calc(20px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 158px); width: 232px; height: 38px; margin-top: 0; gap: 6px; }
         #hud .sysBtn { min-height: 38px; font-size: 14px; padding: 0 2px; }
         #hud #saveBtn { font-size: 13px; }
         /* ⏸ pause button, landscape: leftmost in the system row, so
            while driving (other four hidden) it is the only one
            showing — clear of the cannon (x ≥ 714) and the exit. */
-        #hud #pauseBtn { left: auto; right: calc(258px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 152px); width: 44px; height: 38px; font-size: 21px; }
+        #hud #pauseBtn { left: auto; right: calc(258px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 158px); width: 44px; height: 38px; font-size: 21px; }
         /* Status cluster — portrait-base sizes, two-column flex */
-        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: 3px; width: 260px; right: calc(14px + env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); }
+        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: 2px; width: 260px; right: calc(14px + env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); }
         #hud #money { flex: 0 0 100%; font-size: 24px; }
         #hud #stats > div:nth-child(2) { flex: 0 0 auto; }
         #hud #stars { flex: 0 0 auto; margin-left: 8px; font-size: 20px; min-height: 24px; }
@@ -534,20 +545,26 @@
         #touchUI #stick { width: 104px; height: 104px; }
         #touchUI #stickKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
         /* On-foot action cluster — compact 2×2 at the right edge */
-        #touchUI #btnFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 74px; height: 74px; font-size: 15px; }
-        #touchUI #btnAct { right: calc(20px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        #touchUI #btnWeap { right: calc(102px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        #touchUI #btnEnter { right: calc(102px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
+        #touchUI #btnFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 13px; }
+        #touchUI #btnAct { right: calc(20px + env(safe-area-inset-right)); bottom: calc(62px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 12px; }
+        #touchUI #btnWeap { right: calc(102px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 12px; }
+        #touchUI #btnEnter { right: calc(102px + env(safe-area-inset-right)); bottom: calc(60px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 12px; }
         /* Driving — shorter pedals; EXIT above the brake pedal,
            centred over it (brake centre 129px from the right) */
         #touchUI #btnGas { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
         #touchUI #btnBrake { right: calc(98px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 62px; height: 84px; font-size: 15px; }
-        body.driving #touchUI #btnEnter { right: calc(101px + env(safe-area-inset-right)); bottom: calc(102px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
+        body.driving #touchUI #btnEnter { right: calc(101px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); width: 56px; height: 52px; font-size: 12.5px; }
         /* Tank cannon — above the gas pedal, centred over it
            (gas centre 55px from the right), clear of the stats */
         #touchUI #btnCannon { right: calc(24px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
-        /* CALL + chat — bottom-left corner, side by side */
-        #touchUI #btnCall { left: calc(18px + env(safe-area-inset-left)); top: auto; transform: none; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }  /* 16px, not 20: at 20 the CALL button exactly touched the mod-shop button above it (both bottoms 314px) */
+        /* CALL (.25) — right edge, mid-height, below the system row
+           and above USE: the spot David circled. TOP-anchored (not
+           bottom): the action cluster rises with the bottom inset,
+           so a bottom-anchored summon would climb into the row on a
+           home-indicator screen. Behaviour unchanged — same green
+           召集 n/m / amber 解散 toggle, same Eastside-only-on-foot
+           visibility, same tap / C-key handling. */
+        #touchUI #btnCall { left: auto; right: calc(20px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 202px); bottom: auto; transform: none; width: 44px; height: 44px; font-size: 12px; }
         #chatBtn { left: calc(84px + env(safe-area-inset-left)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 0px)); width: 46px; height: 46px; font-size: 19px; }
         /* Mod-shop button (.22-only, not in the store build): off
            mid-screen — it would sit on the objective column —
@@ -597,19 +614,24 @@
         #verCard { max-height: 94vh; }
       }
 
-      /* ---------- Very short landscape screens (v20261208.24) ----------
+      /* ---------- Very short landscape screens (v20261208.25) ----------
          max-height 410px — e.g. 844×390 with a 21px bottom inset for
          the home indicator. The driving pedals are bottom-anchored so
          they rise with that inset, while the system row is
          top-anchored: the tank cannon would climb into the row (its
-         top would sit at y 187 against the row ending at 204). Shrink
+         top would sit at y 207 against the row ending at 210). Shrink
          the gas pedal to 80px and re-hang the cannon 8px above it, so
-         the cannon clears the row with room to spare. Only tank-driving
-         geometry changes; on-foot layout and taller screens (e.g.
-         932×430, where the cannon already clears by 23px) are untouched. */
+         the cannon clears the row with room to spare — and shrink the
+         cannon itself to 54px (.25: the row moved down 6px, so the
+         62px cannon no longer fits even re-hung), keeping it centred
+         over the gas pedal (centre 55px from the right). The exit
+         button also shrinks to 52px so it clears the row by 7px.
+         Only tank-driving geometry changes; on-foot layout and taller
+         screens (e.g. 932×430, where the cannon already clears by
+         17px) are untouched. */
       @media (orientation: landscape) and (max-height: 410px) and (pointer: coarse) {
         #touchUI #btnGas { height: 80px; }
-        #touchUI #btnCannon { bottom: calc(100px + env(safe-area-inset-bottom)); }
+        #touchUI #btnCannon { bottom: calc(100px + env(safe-area-inset-bottom)); height: 54px; right: calc(28px + env(safe-area-inset-right)); }
       }
 
       /* ARCADEN STUDIOS splash (v20261208.20, gate redesign v20261208.22) —
@@ -9549,7 +9571,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.24';
+var GAME_VERSION = '20261208.25';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9825,6 +9847,12 @@ var CHANGELOG = [
     ]},
     { title:{zh:'主界面', en:'Start Screen'}, items:[
       {zh:'开始界面的“📲 主屏幕”按钮去掉了，底下只剩语言、音乐和配音三个按钮；想添加到主屏幕的话，直接在 Safari 里点分享 → 添加到主屏幕就行', en:'The "📲 Home Screen" button is gone from the start screen — only language, music and voice remain. To add the game to your home screen, use Share → Add to Home Screen in Safari directly'}
+    ]}
+  ]},
+  { v:'20261208.25', date:'2026-12-10', groups:[
+    { title:{zh:'横屏界面', en:'Landscape HUD'}, items:[
+      {zh:'横屏时，暂停、音乐、语言、保存、地图那一排按钮往下挪了，武器弹药显示（比如 冲锋枪 8/64）和它之间留出了一段空隙，不再贴着；位置还是在右手边', en:'In landscape, the system button row (pause, music, language, save, map) moved down, leaving a clear gap under the weapon/ammo pill — it no longer sits right against it. It stays on the right edge'},
+      {zh:'召集按钮从左下角挪到了右手边，放在系统按钮下面、开火按钮上面；用法不变，还是点一下召集、再点一下解散；为了给它腾地方，横屏的开火、互动、上车、武器按钮小了一点', en:'The summon button moved from the bottom-left corner to the right edge, below the system row and above the action buttons. It works exactly as before — tap to summon, tap again to dismiss. The fire, interact, enter and weapon buttons are a little smaller in landscape to make room for it'}
     ]}
   ]}
 ];
