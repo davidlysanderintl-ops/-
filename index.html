@@ -27,22 +27,23 @@
          so it has to be unmissable in the system row. */
       #saveBtn { flex: 1.6 1 40%; font-size: 12.5px; letter-spacing: .5px; white-space: nowrap; }
       .sysBtn:active { background: rgba(60,70,40,.9); }
-      /* 🏠 return-to-main-menu button (v20261208.23): ONE small button,
-         visible during play in the top-left corner, just right of the
-         system-button row (mute / language / SAVE / map) and level
-         with it — never over the minimap, the title block, the
-         objective column or the stats. It is inside #hud, so it
-         hides with the HUD on the start screen, and it needs
+      /* ⏸ pause button (v20261208.24 — was the 🏠 return button in
+         .23): ONE button, visible during play. In PORTRAIT it sits
+         where the 🏠 sat — top-left, just right of the system-button
+         row (mute / language / SAVE / map), never over the minimap,
+         the title block, the objective column or the stats. In
+         LANDSCAPE it moves with the system row to the right edge
+         (see the landscape block). It is inside #hud, so it hides
+         with the HUD on the start screen, and it needs
          pointer-events:auto because #hud itself swallows none.
-         Geometry: base layout the system row sits at
-         top = safe + 118px (minimap) + 6px, so the button sits at
-         left = 8 + 134 (minimapWrap) + 6 = 148px, same top, 38px
-         tall — it ends at 170px, clear of the objective box at
-         186px and of the title block above (~60px). The portrait
-         (≤560px) and landscape overrides below re-derive the same
-         spot from their own minimap sizes. */
-      #homeHudBtn { position: absolute; left: 148px; top: calc(max(8px, env(safe-area-inset-top)) + 132px); width: 38px; height: 38px; pointer-events: auto; border: 2px solid rgba(0,0,0,.6); border-radius: 8px; background: rgba(18,22,16,.82); color: #ffe9a8; font-size: 19px; font-weight: 700; cursor: pointer; z-index: 6; }
-      #homeHudBtn:active { background: rgba(60,70,40,.9); }
+         Geometry (portrait): the system row sits at top = safe +
+         118px (minimap) + 6px, so the button sits at left = 8 + 134
+         (minimapWrap) + 6 = 148px, same top, 44px tall — it ends at
+         176px, clear of the objective box at 178px and of the title
+         block above (~60px). The portrait (≤560px) override below
+         re-derives the same spot from its own minimap size. */
+      #pauseBtn { position: absolute; left: 148px; top: calc(max(8px, env(safe-area-inset-top)) + 132px); width: 44px; height: 44px; pointer-events: auto; border: 2px solid rgba(0,0,0,.6); border-radius: 8px; background: rgba(18,22,16,.82); color: #ffe9a8; font-size: 22px; font-weight: 700; cursor: pointer; z-index: 6; }
+      #pauseBtn:active { background: rgba(60,70,40,.9); }
       /* Top bar is THREE fixed columns that can never overlap:
          minimap (left, ≤142px) · title/credit/story line (centre) ·
          stats (right, fixed 204px). The story line used to be a
@@ -260,7 +261,7 @@
       .kbKey { flex: none; font-weight: 900; color: #1c2416; background: linear-gradient(#ffe066, #f5b921); border: 1px solid #7a5200; border-radius: 5px; padding: 0 7px; font-size: 12.5px; white-space: nowrap; }
       .kbAct { flex: 1; min-width: 0; }
       #startBtn { min-height: 58px; padding: 12px 44px; font-size: 21px; font-weight: 900; letter-spacing: 2px; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
-      #startLang, #musicBtn, #homeBtn { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
+      #startLang, #musicBtn { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
       /* ---------- Version update announcement (start screen only) ----------
          Fixed overlay above #startScr (z 40). Shown once per game version
          on the start screen; the body scrolls because the notes are long. */
@@ -273,19 +274,6 @@
       #verVer { font-size: 12px; font-weight: 700; color: #8fd06a; letter-spacing: 1px; margin-top: 2px; }
       #verClose { flex: none; width: 46px; height: 46px; font-size: 22px; font-weight: 900; line-height: 1; border-radius: 10px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
       #verBody { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 18px 18px; text-align: left; }
-      /* ---------- Home Screen instructions (v20261208.22, start screen only) ----------
-         Same overlay pattern as #verModal: iOS offers no programmatic
-         "add to home screen" API, so the button opens this small card
-         with the steps instead. */
-      #homeModal { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; background: rgba(4,6,3,.78); padding: 14px; }
-      #homeModal.open { display: flex; }
-      #homeCard { width: min(94vw, 520px); max-height: min(86vh, 720px); display: flex; flex-direction: column; background: linear-gradient(180deg, #232d18, #141a0e); border: 2px solid #55663f; border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.65); overflow: hidden; }
-      #homeHead { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 18px; border-bottom: 1px solid #43512f; }
-      #homeHeadTxt { flex: 1; min-width: 0; text-align: left; font-size: 18px; font-weight: 900; color: #ffe9a8; }
-      #homeClose { flex: none; width: 46px; height: 46px; font-size: 22px; font-weight: 900; line-height: 1; border-radius: 10px; border: 2px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; }
-      #homeBody { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px 18px; text-align: left; font-size: 15px; line-height: 1.7; color: #dfe6cf; }
-      #homeBody p { margin: 0 0 10px; }
-      #homeBody p.homeEn { color: #aeb89c; font-size: 13.5px; }
       .verGroup { margin-top: 14px; }
       .verGroup h3 { font-size: 15.5px; font-weight: 900; color: #f5f2df; margin: 0 0 6px; letter-spacing: .5px; }
       .verGroup h3 .verDate { color: #8fd06a; font-size: 13px; font-weight: 800; margin-right: 8px; letter-spacing: 1px; }
@@ -402,7 +390,7 @@
         .idRow { margin-top: 5px; }
         .idRow button { min-height: 40px; }
         #startBtn { min-height: 48px; padding: 7px 44px; }
-        #startLang, #musicBtn, #homeBtn { margin-top: 6px; min-height: 38px; }
+        #startLang, #musicBtn { margin-top: 6px; min-height: 38px; }
       }
       /* Phone start screen (≤480px only): reorder the card so the ID box,
          the New Game button and the language toggle sit right after the
@@ -416,11 +404,11 @@
         #idBox { order: 1; }
         #mpBox { order: 1; }
         #startBtn { order: 2; align-self: center; }
-        #startLang, #musicBtn, #homeBtn { order: 3; align-self: center; }
+        #startLang, #musicBtn { order: 3; align-self: center; }
         #stIntro { order: 4; }
         #stControls { order: 5; }
       }
-      @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 274px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #stats { width: 152px; } #money { font-size: 20px; } #clock { font-size: 11.5px; padding: 3px 5px; } #heroNameBox { left: 124px; right: 170px; } #heroName { font-size: 10px; letter-spacing: 0; } #heroCredit { font-size: 9px; letter-spacing: .5px; } #heroSub { font-size: 9.5px; letter-spacing: 0; } #homeHudBtn { left: 122px; top: calc(max(8px, env(safe-area-inset-top)) + 110px); } }
+      @media (max-width: 560px) { /* buttons wrap to TWO rows here (96px map + 6px + 38px + 5px gap + 38px = 183px tall), so the objective must start below 191px — it was 148px, right on top of the save/map row */ #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 198px); bottom: auto; left: 8px; max-width: min(58vw, 250px); } #objText { font-size: 12px; padding: 4px 8px; } #toast { top: calc(max(8px, env(safe-area-inset-top)) + 274px); left: 8px; max-width: min(58vw, 250px); font-size: 12.5px; } #minimap { width: 96px; height: 96px; } #minimapWrap { width: 108px; } #sysBtns { flex-wrap: wrap; } .sysBtn { flex: 1 1 40%; } #hpWrap { width: 132px; } #stats { width: 152px; } #money { font-size: 20px; } #clock { font-size: 11.5px; padding: 3px 5px; } #heroNameBox { left: 124px; right: 170px; } #heroName { font-size: 10px; letter-spacing: 0; } #heroCredit { font-size: 9px; letter-spacing: .5px; } #heroSub { font-size: 9.5px; letter-spacing: 0; } #pauseBtn { left: 122px; top: calc(max(8px, env(safe-area-inset-top)) + 110px); } }
       @media (max-width: 560px) { #navHud { top: calc(max(8px, env(safe-area-inset-top)) + 66px); font-size: 12px; padding: 4px 10px; } }
       /* ---------- Desktop landscape layout (body.desktop) ----------
          Set by detectDesktop() in JS from pointer / hover media
@@ -445,112 +433,139 @@
       body.desktop #startCard > * { flex: 0 0 100%; min-width: 0; }
       body.desktop #startCard > br { display: none; }
       body.desktop #idBox, body.desktop #mpBox { flex: 1 1 400px; }
-      body.desktop #startBtn, body.desktop #startLang, body.desktop #musicBtn, body.desktop #homeBtn { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
-      /* ---------- Phone landscape layout (v20261208.23, WEB) ----------
+      body.desktop #startBtn, body.desktop #startLang, body.desktop #musicBtn { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
+      /* ---------- Phone landscape layout (v20261208.24, WEB) ----------
          Ported from the Android store build's phone-landscape block
          (same media query: landscape + max-height 540px + coarse
-         pointer), adapted to the .22 web source. ONLY a phone held
-         sideways matches: portrait phones never match (orientation),
-         desktop never matches (fine pointer + tall window), so both
-         keep their layouts exactly as they were. The game keeps
-         RUNNING sideways — nothing here hides or pauses the world,
-         and rotating mid-game only refits the canvas (see the
-         rotation handler in JS) — no restart, no lost progress.
-         Geometry, worked out against a ~390px-tall screen so no
+         pointer), adapted to the .22 web source, then reworked in .24
+         from David's real-phone test: the .23 compaction overshot —
+         text and icons were too small and too far apart to read or
+         tap. ONLY a phone held sideways matches: portrait phones
+         never match (orientation), desktop never matches (fine
+         pointer + tall window), so both keep their layouts exactly
+         as they were. The game keeps RUNNING sideways — nothing here
+         hides or pauses the world, and rotating mid-game only refits
+         the canvas (see the rotation handler in JS) — no restart, no
+         lost progress.
+         .24 GEOMETRY, worked out against a ~390px-tall screen so no
          two controls overlap and no control covers HUD text:
-         · HUD: minimap shrinks to 88px, the system row to 30px —
-           the whole left column ends ~130px down; the stats column
-           narrows to 158px with smaller type (incl. the ⭐ REP
-           pill); the centre title block is fenced between them.
-           The objective/toast column narrows to 220px so the
-           co-op bars (top 88px, centred, 44vw) clear it; the
-           toast sits at 196px so a 3-line objective (ends ~189px)
-           never touches it.
-         · On foot, the right-hand cluster becomes a compact 2×2:
+         · HUD: minimap back up to 102px; the system row MOVES to
+           the right edge (David circled the spot: below the status
+           cluster, above the action cluster) as a tight horizontal
+           row [⏸][🔊][EN][💾 保存][🗺️] — a vertical column of 5 does
+           NOT fit that ~50px band. The pause button is leftmost in
+           the row: while driving the other four hide (body.driving
+           rule) and only the pause button shows, clear of the
+           cannon and the exit. Row top = stats bottom + ~6px.
+         · Status cluster: portrait-base sizes again, packed as a
+           two-column flex (money full row; clock+stars, rep+weapon
+           share rows; health bar full width) so it ends ~146px down
+           even with the dating ❤ row, leaving room for the row.
+         · Objective/toast: the left column is just the minimap now,
+           so they move up under it, bigger type, still clear of the
+           mod-shop button below.
+         · On foot, the right-hand cluster stays a compact 2×2:
            FIRE bottom-right (74px), USE above it, GUN left of
-           FIRE, CAR above GUN — 148×148px total, clear of the
-           ~150px-tall stats column above it.
+           FIRE, CAR above GUN — clear of the stats above it.
          · Driving keeps David's 2×2 right-side block: BRAKE left,
            GAS right on the bottom row, EXIT directly above BRAKE
            (same centre line), CANNON directly above GAS (same
            centre line); the joystick stays on the left.
          · CALL leaves mid-screen for the bottom-left corner (the
            objective/toast column owns the left-middle in a short
-           screen), with the chat button beside it; the .22-only
-           mod-shop button (🔧, new since the store build) moves
-           above CALL, clear of the toast.
+           screen), with the chat button beside it; the mod-shop
+           button (🔧) sits above CALL, clear of the toast.
          · The centre INTERACT bar drops to the bottom edge,
            width-capped so it can reach neither side cluster.
          · Dialogue goes wide and short; the full-screen map
            tightens its chrome (its canvas already flexes).
          · Start screen: smaller title, tighter buttons (incl. the
            .22 voice/music/home buttons); the changelog and
-           home-screen cards fit the short screen. */
+           home-screen cards fit the short screen.
+         SAFE AREA (.24): every element sits INWARD from the screen
+         edges — env(safe-area-inset-*) PLUS extra padding — so
+         nothing hides under the notch / Dynamic Island or the
+         rounded corners, whichever way the phone is turned (the
+         notch can be on the left OR the right, so BOTH sides are
+         inset). Bottom-anchored buttons keep their .23 bottoms
+         (already inset-inclusive); the extra padding goes on the
+         left/right offsets, which is what the notch threatens. The
+         floating joystick is clamped inward in showStickAt(). */
       @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
-        /* HUD — tightened */
-        #hud #minimapWrap { width: 112px; }
-        #hud #minimap { width: 88px; height: 88px; }
-        #hud #sysBtns { margin-top: 4px; gap: 4px; }
-        /* 🏠 button, landscape: the system row sits at top = safe +
-           88px (minimap) + 4px, so the button sits at left = 8 + 112
-           (minimapWrap) + 6 = 126px, same top. 28px tall so it ends
-           at 128px, clear of the objective box at 132px. */
-        #hud #homeHudBtn { left: 126px; top: calc(max(8px, env(safe-area-inset-top)) + 100px); width: 34px; height: 28px; font-size: 16px; }
-        #hud .sysBtn { min-height: 30px; font-size: 12px; padding: 0; }
-        #hud #stats { width: 158px; }
-        #hud #money { font-size: 19px; }
-        #hud #stars { font-size: 16px; min-height: 19px; letter-spacing: 1px; }
-        #hud #hpWrap { width: 126px; margin-top: 2px; }
-        #hud #hpBarBg { height: 11px; }
-        #hud #weapBox { margin-top: 3px; padding: 2px 6px; }
-        #hud #weapName { font-size: 12.5px; }
-        #hud #weapAmmo { font-size: 11.5px; }
-        #hud #clock { margin-top: 3px; font-size: 11.5px; padding: 2px 6px; }
-        #hud #repPill { font-size: 11.5px; padding: 2px 6px; margin-top: 2px; }
-        #hud #heroNameBox { left: 124px; right: 176px; }
-        #hud #heroName { font-size: 10.5px; letter-spacing: 1.5px; }
-        #hud #heroCredit { font-size: 9px; letter-spacing: .5px; margin-top: 0; }
-        #hud #heroSub { font-size: 9.5px; margin-top: 1px; }
-        #hud #objBox { top: calc(max(8px, env(safe-area-inset-top)) + 132px); max-width: min(26vw, 220px); }
-        #hud #objText { font-size: 11.5px; padding: 4px 7px; }
-        #hud #toast { top: calc(max(8px, env(safe-area-inset-top)) + 196px); max-width: min(26vw, 220px); font-size: 12px; padding: 4px 7px; }
-        #hud #navHud { top: calc(max(8px, env(safe-area-inset-top)) + 52px); font-size: 12px; padding: 4px 10px; }
+        /* HUD — bigger, tighter, inset from the edges */
+        #hud #minimapWrap { width: 118px; left: calc(14px + env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); }
+        #hud #minimap { width: 102px; height: 102px; }
+        /* System row — moved to the right edge, below the status
+           cluster, above the action cluster. position:fixed takes it
+           out of the minimap column (portrait keeps it there). */
+        #hud #sysBtns { position: fixed; right: calc(20px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 152px); width: 232px; height: 38px; margin-top: 0; gap: 6px; }
+        #hud .sysBtn { min-height: 38px; font-size: 14px; padding: 0 2px; }
+        #hud #saveBtn { font-size: 13px; }
+        /* ⏸ pause button, landscape: leftmost in the system row, so
+           while driving (other four hidden) it is the only one
+           showing — clear of the cannon (x ≥ 714) and the exit. */
+        #hud #pauseBtn { left: auto; right: calc(258px + env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 152px); width: 44px; height: 38px; font-size: 21px; }
+        /* Status cluster — portrait-base sizes, two-column flex */
+        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: 3px; width: 260px; right: calc(14px + env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); }
+        #hud #money { flex: 0 0 100%; font-size: 24px; }
+        #hud #stats > div:nth-child(2) { flex: 0 0 auto; }
+        #hud #stars { flex: 0 0 auto; margin-left: 8px; font-size: 20px; min-height: 24px; }
+        #hud #stats > div:nth-child(4) { flex: 0 0 auto; }
+        #hud #stats > div:nth-child(6) { flex: 0 0 auto; margin-left: 8px; }
+        #hud #hpWrap { flex: 0 0 100%; width: auto; margin-left: 0; margin-top: 0; }
+        #hud #hpLabel { font-size: 12px; }
+        #hud #hpBarBg { height: 13px; }
+        #hud #stats > div:nth-child(7) { flex: 0 0 auto; margin-left: auto; }
+        #hud #weapName { font-size: 14px; }
+        #hud #weapAmmo { font-size: 13px; }
+        #hud #clock { margin-top: 0; font-size: 14px; padding: 3px 8px; }
+        #hud #repPill { font-size: 13px; padding: 3px 8px; margin-top: 0 !important; }  /* the span carries an inline margin-top:4px; kill it here so the row stays tight */
+        #hud #gfBox { margin-top: 0 !important; }  /* same inline margin-top:4px on the dating span */
+        #hud #heroNameBox { left: calc(140px + env(safe-area-inset-left)); right: calc(280px + env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); }
+        #hud #heroName { font-size: 12px; letter-spacing: 2px; }
+        #hud #heroCredit { font-size: 10px; letter-spacing: 1px; margin-top: 1px; }
+        #hud #heroSub { font-size: 10.5px; margin-top: 2px; }
+        #hud #objBox { top: calc(max(14px, env(safe-area-inset-top)) + 104px); left: calc(14px + env(safe-area-inset-left)); max-width: min(30vw, 250px); }
+        #hud #objText { font-size: 14px; padding: 6px 10px; }
+        #hud #toast { top: calc(max(14px, env(safe-area-inset-top)) + 165px); left: calc(14px + env(safe-area-inset-left)); max-width: min(30vw, 250px); font-size: 13px; padding: 4px 8px; }
+        #hud #navHud { top: calc(max(14px, env(safe-area-inset-top)) + 52px); font-size: 14px; padding: 4px 10px; }
         /* Joystick — a touch smaller; showStickAt() centres it from
            its live size, so this stays exact */
         #touchUI #stick { width: 104px; height: 104px; }
         #touchUI #stickKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
         /* On-foot action cluster — compact 2×2 at the right edge */
-        #touchUI #btnFire { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 74px; height: 74px; font-size: 15px; }
-        #touchUI #btnAct { right: 12px; bottom: calc(94px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        #touchUI #btnWeap { right: 94px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
-        #touchUI #btnEnter { right: 94px; bottom: calc(74px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
+        #touchUI #btnFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 74px; height: 74px; font-size: 15px; }
+        #touchUI #btnAct { right: calc(20px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
+        #touchUI #btnWeap { right: calc(102px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
+        #touchUI #btnEnter { right: calc(102px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
         /* Driving — shorter pedals; EXIT above the brake pedal,
-           centred over it (brake centre 121px from the right) */
-        #touchUI #btnGas { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
-        #touchUI #btnBrake { right: 90px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 62px; height: 84px; font-size: 15px; }
-        body.driving #touchUI #btnEnter { right: 93px; bottom: calc(102px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
+           centred over it (brake centre 129px from the right) */
+        #touchUI #btnGas { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
+        #touchUI #btnBrake { right: calc(98px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 62px; height: 84px; font-size: 15px; }
+        body.driving #touchUI #btnEnter { right: calc(101px + env(safe-area-inset-right)); bottom: calc(102px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
         /* Tank cannon — above the gas pedal, centred over it
-           (gas centre 47px from the right), clear of the stats */
-        #touchUI #btnCannon { right: 16px; bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
+           (gas centre 55px from the right), clear of the stats */
+        #touchUI #btnCannon { right: calc(24px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
         /* CALL + chat — bottom-left corner, side by side */
-        #touchUI #btnCall { left: 10px; top: auto; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
-        #chatBtn { left: 76px; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), 0px)); width: 46px; height: 46px; font-size: 19px; }
+        #touchUI #btnCall { left: calc(18px + env(safe-area-inset-left)); top: auto; transform: none; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }  /* 16px, not 20: at 20 the CALL button exactly touched the mod-shop button above it (both bottoms 314px) */
+        #chatBtn { left: calc(84px + env(safe-area-inset-left)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 0px)); width: 46px; height: 46px; font-size: 19px; }
         /* Mod-shop button (.22-only, not in the store build): off
            mid-screen — it would sit on the objective column —
            to above CALL, clear of the toast below it */
-        #touchUI #btnMod { left: 10px; top: auto; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); }
+        #touchUI #btnMod { left: calc(18px + env(safe-area-inset-left)); top: auto; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); }
         /* Interact bar — bottom-centre, capped clear of both sides */
-        #interactBtn { bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 46px; max-width: 44vw; padding: 8px 16px; font-size: 15px; }
-        /* Dialogue — wide and short */
-        #dlg { width: min(94vw, 700px); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px 12px 7px; }
+        #interactBtn { bottom: calc(18px + env(safe-area-inset-bottom)); min-height: 46px; max-width: 44vw; padding: 8px 16px; font-size: 15px; }
+        /* Dialogue — wide and short, 86vw so it clears the notch */
+        #dlg { width: min(86vw, 700px); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 8px 12px 7px; }
         #dlgPortrait { width: 38px; height: 38px; font-size: 13px; }
         #dlgName { font-size: 13.5px; margin-bottom: 2px; }
         #dlgText { font-size: 15px; line-height: 1.35; min-height: 30px; }
         #dlgChoices { margin-top: 6px; gap: 5px; }
         .dlgChoice { min-height: 44px; padding: 8px 12px; font-size: 14.5px; }
         #dlgHint { margin-top: 2px; }
-        /* Full-screen map — tighter chrome, canvas flexes as before */
-        #mapPanel { padding: calc(6px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); }
+        /* Full-screen map — tighter chrome, canvas flexes as before,
+           side padding clears the notch on either side */
+        #mapPanel { padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
         #mapHead { margin-bottom: 5px; }
         #mapTitle { font-size: 16px; }
         #mapClose { width: 38px; height: 38px; }
@@ -559,23 +574,42 @@
         #mapBtns button { min-height: 40px; font-size: 13.5px; }
         #mapLegend { margin-top: 5px; font-size: 11px; line-height: 1.35; }
         /* Panels / chat / co-op bars — fit the short screen.
-           The co-op bars sit at top 88px (below the nav pill,
-           which ends ~80px) and are narrowed to 44vw so the
-           220px objective column clears them on the left. */
+           The status cluster is 260px wide (every row still fits);
+           the co-op bars (26vw, capped at 220px, shifted 40px left)
+           sit at top 88px, below the nav pill which ends ~80px, in
+           the free band between the objective column and the pause
+           button — clear on both sides even with a right-side notch. */
         .panelCard { padding: 12px 14px; max-height: 94vh; }
         .shopItem { min-height: 44px; padding: 7px 10px; margin-bottom: 6px; }
-        #chatPanel { bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), 0px)); width: min(94vw, 560px); }
+        #chatPanel { bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 0px)); width: min(94vw, 560px); }
         #chatLog { max-height: 92px; }
-        #mpOfferBar, #mpHelpBar { top: calc(max(8px, env(safe-area-inset-top)) + 88px); bottom: auto; width: min(44vw, 380px); }
+        #mpOfferBar, #mpHelpBar { top: calc(max(14px, env(safe-area-inset-top)) + 88px); bottom: auto; width: min(26vw, 220px); left: calc(50% - 40px + env(safe-area-inset-left)); }  /* shifted 40px left, plus the left inset: with a LEFT notch the objective column moves right 44px (ends 308) and a centred bar would sit on it — the +inset-left term slides the bar right with it (x 316..536, clear of the pause button at 542). The English buttons need the width, so the bar cannot shrink further */
+        #mpOfferTxt, #mpHelpTxt { font-size: 13.5px; }  /* the English invite is long — smaller type keeps it to 2 lines so the bar stays short and clear of the dialogue below */
+        #mpOfferBar .mpBarBtns button, #mpHelpBar .mpBarBtns button { font-size: 13px; min-height: 40px; padding: 6px 4px; }
         /* Start + version modal — the start card still scrolls, just
            with a smaller title so more of it fits per screen; the
            .22 voice/music/home buttons tighten with the rest, and
            both the changelog and home-screen cards fit the height */
-        #startScr { padding: 10px 16px; }
+        #startScr { padding: calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); }
         #startCard h1 { font-size: clamp(30px, 6vw, 40px); }
         #startCard h1 .en { font-size: clamp(13px, 2.6vw, 17px); }
-        #startLang, #musicBtn, #homeBtn, #voiceBtn { margin-top: 6px; min-height: 38px; }
-        #verCard, #homeCard { max-height: 94vh; }
+        #startLang, #musicBtn, #voiceBtn { margin-top: 6px; min-height: 38px; }
+        #verCard { max-height: 94vh; }
+      }
+
+      /* ---------- Very short landscape screens (v20261208.24) ----------
+         max-height 410px — e.g. 844×390 with a 21px bottom inset for
+         the home indicator. The driving pedals are bottom-anchored so
+         they rise with that inset, while the system row is
+         top-anchored: the tank cannon would climb into the row (its
+         top would sit at y 187 against the row ending at 204). Shrink
+         the gas pedal to 80px and re-hang the cannon 8px above it, so
+         the cannon clears the row with room to spare. Only tank-driving
+         geometry changes; on-foot layout and taller screens (e.g.
+         932×430, where the cannon already clears by 23px) are untouched. */
+      @media (orientation: landscape) and (max-height: 410px) and (pointer: coarse) {
+        #touchUI #btnGas { height: 80px; }
+        #touchUI #btnCannon { bottom: calc(100px + env(safe-area-inset-bottom)); }
       }
 
       /* ARCADEN STUDIOS splash (v20261208.20, gate redesign v20261208.22) —
@@ -624,7 +658,7 @@
           <button class="sysBtn" id="mapBtn" aria-label="Map">🗺️</button>
         </div>
       </div>
-      <button id="homeHudBtn" aria-label="Home">🏠</button>
+      <button id="pauseBtn" aria-label="Pause">⏸</button>
       <div id="heroNameBox"><span id="heroName">STREET LEDGER</span><div id="heroCredit">Created by David Lysander</div><div id="heroSub"></div></div>
       <div id="stats">
         <div id="money">$0</div>
@@ -711,6 +745,12 @@
       <button class="panelBtn" id="seBtn"></button>
     </div></div>
 
+    <div class="panel" id="pausePanel"><div class="panelCard" style="text-align:center">
+      <h2 id="pauseTitle"></h2><div class="sub" id="pauseSub" style="text-align:left;line-height:1.65;font-size:14.5px;color:#dfe6cf"></div>
+      <button class="panelBtn" id="pauseResumeBtn"></button>
+      <button class="panelBtn ghost" id="pauseMenuBtn"></button>
+    </div></div>
+
     <div class="panel" id="menuConfirmPanel"><div class="panelCard" style="text-align:center">
       <h2 id="menuConfirmTitle"></h2><div class="sub" id="menuConfirmTxt" style="text-align:left;line-height:1.65;font-size:14.5px;color:#dfe6cf"></div>
       <button class="panelBtn" id="menuConfirmYes"></button>
@@ -781,7 +821,6 @@
       <button id="startLang">English / 中文</button>
       <button id="musicBtn">🎵 音乐：开</button>
       <button id="voiceBtn">🔊 配音：开</button>
-      <button id="homeBtn">📲 主屏幕</button>
     </div></div>
 
     <div id="verModal" role="dialog" aria-modal="true"><div id="verCard">
@@ -790,14 +829,6 @@
         <button id="verClose" aria-label="Close">✕</button>
       </div>
       <div id="verBody"></div>
-    </div></div>
-
-    <div id="homeModal" role="dialog" aria-modal="true"><div id="homeCard">
-      <div id="homeHead">
-        <div id="homeHeadTxt"></div>
-        <button id="homeClose" aria-label="Close">✕</button>
-      </div>
-      <div id="homeBody"></div>
     </div></div>
 
 <script>
@@ -2181,6 +2212,7 @@ window.addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true
     var dLine = (typeof dlgLines!=='undefined') ? dlgLines[dlgIdx] : null;
     if (dn>=1 && dLine && dLine.ch && dLine.ch[dn-1]){ chooseOption(dLine.ch[dn-1]); return; }
   }
+  if (typeof pauseMenuOpen!=='undefined' && pauseMenuOpen && e.key!=='Escape') return;   /* v20261208.24 — while the pause menu is open, no game key may fire (M would open the map over the menu and its close would un-pause the game behind it); Esc is handled below */
   if (e.key.toLowerCase()==='c') toggleCrew();   /* C toggles the crew (David): nobody following → rally; a crew following → dismiss them all */
   if (e.key.toLowerCase()==='b') openModShop();   /* B opens the Torque Works mod shop — only while driving in its lot (openModShop re-checks) */
   if (e.key.toLowerCase()==='e') doInteract();
@@ -2202,8 +2234,16 @@ window.addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true
     if (kk==='t' && typeof mpActive!=='undefined' && mpActive && typeof mpSetChatOpen==='function')
       mpSetChatOpen(!(typeof mpChatOpen!=='undefined' && mpChatOpen));
     if (e.key==='Escape'){
-      if (typeof mapOpen!=='undefined' && mapOpen) closeMap();
-      if (typeof mpChatOpen!=='undefined' && mpChatOpen && typeof mpSetChatOpen==='function') mpSetChatOpen(false);
+      var escHandled = false;
+      if (typeof mapOpen!=='undefined' && mapOpen){ closeMap(); escHandled = true; }
+      if (typeof mpChatOpen!=='undefined' && mpChatOpen && typeof mpSetChatOpen==='function'){ mpSetChatOpen(false); escHandled = true; }
+      if (!escHandled){
+        /* v20261208.24 — Esc toggles the pause menu on a computer (the
+           ⏸ button does the same on touch): nothing else open → pause;
+           pause menu open → resume. */
+        if (typeof pauseMenuOpen!=='undefined' && pauseMenuOpen) closePauseMenu();
+        else if (typeof gameOn!=='undefined' && gameOn && typeof openPauseMenu==='function') openPauseMenu();
+      }
     }
   }
 });
@@ -2236,8 +2276,14 @@ function stickPos(t){
 function showStickAt(x, y){
   /* Centre from the stick's LIVE size (128px in portrait) —
      hardcoding half would leave it off-centre if the size
-     ever changes. */
+     ever changes. v20261208.24 safe area: the stick appears under
+     the finger, so a press at the very edge would push it
+     off-screen under the notch or a rounded corner — clamp its
+     centre so the whole stick stays inward from the edges. */
   var half = (stickEl.offsetWidth || 128) / 2;
+  var m = half + 16;
+  x = Math.max(m, Math.min((window.innerWidth || 800) - m, x));
+  y = Math.max(m, Math.min((window.innerHeight || 600) - m, y));
   stickEl.style.left = (x-half)+'px';
   stickEl.style.top = (y-half)+'px';
   stickEl.classList.add('on');
@@ -9503,7 +9549,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.23';
+var GAME_VERSION = '20261208.24';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9769,6 +9815,17 @@ var CHANGELOG = [
     { title:{zh:'返回主界面', en:'Back to Main Menu'}, items:[
       {zh:'游戏里左上角多了个小 🏠 按钮：点一下就回到主界面；如果有还没保存的进度，会先问你一句再回去，没保存的进度不会自己存；联机时返回会退出房间', en:'A small 🏠 button now sits in the top-left corner during play: one tap returns to the main menu — if you have unsaved progress it asks first, since nothing saves itself; in a multiplayer room, returning leaves the room'}
     ]}
+  ]},
+  { v:'20261208.24', date:'2026-12-10', groups:[
+    { title:{zh:'暂停', en:'Pause'}, items:[
+      {zh:'左上角的 🏠 改成了更大的 ⏸ 暂停按钮：点一下游戏真的暂停，弹出菜单，可以返回主界面，也可以继续游戏接着玩；电脑上按 Esc 也能暂停', en:'The little 🏠 in the top-left corner is now a bigger ⏸ pause button: one tap really pauses the game and opens a menu — return to the main menu, or resume exactly where you left off. On a computer, Esc pauses too'}
+    ]},
+    { title:{zh:'横屏界面', en:'Landscape HUD'}, items:[
+      {zh:'横屏的字和图标都放大了、排得更紧了，不再又小又散；音乐、语言、保存、地图和暂停按钮挪到了右手边，放在状态栏下面、开火按钮上面，离右手拇指更近；所有界面元素都往里收了一点，避开刘海和圆角', en:'Landscape text and icons are bigger and packed tighter instead of small and spread out; the music, language, save, map and pause buttons moved to the right edge, under the status cluster and above the action buttons, closer to your right thumb; every HUD element sits slightly inward from the edges to clear the notch and rounded corners'}
+    ]},
+    { title:{zh:'主界面', en:'Start Screen'}, items:[
+      {zh:'开始界面的“📲 主屏幕”按钮去掉了，底下只剩语言、音乐和配音三个按钮；想添加到主屏幕的话，直接在 Safari 里点分享 → 添加到主屏幕就行', en:'The "📲 Home Screen" button is gone from the start screen — only language, music and voice remain. To add the game to your home screen, use Share → Add to Home Screen in Safari directly'}
+    ]}
   ]}
 ];
 var verModalOpen = false;
@@ -9844,9 +9901,9 @@ function applyLang(){
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
   document.getElementById('musicBtn').textContent = TL({en: musicOn ? '🎵 Music: ON' : '🎵 Music: OFF', zh: musicOn ? '🎵 音乐：开' : '🎵 音乐：关'});
   document.getElementById('voiceBtn').textContent = TL({en: voiceOn ? '🔊 Voice: ON' : '🔊 Voice: OFF', zh: voiceOn ? '🔊 配音：开' : '🔊 配音：关'});
-  document.getElementById('homeBtn').textContent = TL({en: '📲 Home Screen', zh: '📲 主屏幕'});
-  document.getElementById('homeHudBtn').title = TL({en:'Back to main menu', zh:'返回主界面'});
+  document.getElementById('pauseBtn').title = TL({en:'Pause', zh:'暂停'});
   if (menuConfirmOpen) refreshMenuConfirmTexts();
+  if (pauseMenuOpen) refreshPauseTexts();
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
   document.getElementById('saveBtn').textContent = lang==='zh' ? '💾 保存' : '💾 SAVE';   /* the one and only save control — labelled, never just an icon */
   document.getElementById('btnCannon').innerHTML = lang==='zh' ? '开炮<small>CANNON</small>' : 'FIRE<small>CANNON</small>';
@@ -9869,28 +9926,6 @@ document.getElementById('langBtn').onclick = function(){ initAudio(); toggleLang
 document.getElementById('startLang').onclick = function(){ toggleLang(); };
 document.getElementById('musicBtn').onclick = function(){ musicOn = !musicOn; saveSettings(); applyLang(); };   /* v20261208.18 — adaptive music on/off, saved with the game */
 document.getElementById('voiceBtn').onclick = function(){ voiceOn = !voiceOn; if (!voiceOn) stopVoice(); saveSettings(); applyLang(); };   /* v20261208.19 — dialogue voice on/off, saved with the game */
-/* ============ v20261208.22 — Home Screen instructions ============
-   iOS Safari offers NO programmatic "add to home screen" API: no web
-   page can add itself to the home screen. So this button opens a small
-   bilingual card with the manual steps instead (Safari → Share →
-   Add to Home Screen → launch from the icon for true fullscreen).
-   The apple-mobile-web-app-capable meta tags in <head> are what make
-   that home-screen launch run fullscreen without Safari chrome. */
-/* The card always shows BOTH languages together (Chinese first,
-   English after), like the version announcement: the modal covers the
-   start screen's language toggle, so a player who has not chosen a
-   language yet must still be able to read it. */
-function openHomeModal(){
-  document.getElementById('homeHeadTxt').textContent = '📲 添加到主屏幕 · Add to Home Screen';
-  document.getElementById('homeBody').innerHTML =
-    '<p>' + '在 Safari 中打开本页 → 点底部的分享按钮 → 选择“添加到主屏幕” → 从主屏幕的图标打开，即可全屏游玩。' + '</p>' +
-    '<p class="homeEn">' + 'Open this page in Safari → tap Share → Add to Home Screen → launch from the home-screen icon to play fullscreen.' + '</p>' +
-    '<p>' + '在微信里打开链接的玩家：先点右上角“···”→ 在 Safari 中打开，再按上面步骤添加；微信自带的浏览器不能添加到主屏幕，也不能全屏。' + '</p>' +
-    '<p class="homeEn">' + 'Players opening the link in WeChat: tap "···" (top right) → Open in Safari first, then follow the steps above. WeChat\'s built-in browser cannot add to the home screen or go fullscreen.' + '</p>';
-  document.getElementById('homeModal').classList.add('open');
-}
-document.getElementById('homeBtn').onclick = function(){ openHomeModal(); };
-
 /* ============ v20261208.23 — return to main menu (🏠 HUD button) ============
    One small 🏠 button in the top-left HUD corner (next to the system
    row) returns to the start screen from inside the game. There is
@@ -9953,6 +9988,7 @@ function requestReturnToMenu(){
 function doReturnToMenu(){
   menuConfirmOpen = false;
   document.getElementById('menuConfirmPanel').style.display = 'none';
+  if (typeof pauseMenuOpen !== 'undefined' && pauseMenuOpen){ pauseMenuOpen = false; document.getElementById('pausePanel').style.display = 'none'; }
   releaseAllInput();
   try { if (typeof stopVoice === 'function') stopVoice(); } catch(e){}
   try { if (typeof stopType === 'function') stopType(); } catch(e){}
@@ -9975,10 +10011,48 @@ function doReturnToMenu(){
   document.getElementById('startScr').style.display = 'flex';
   refreshStartUI();   /* restores the hint/continue state; never touches the ID/password fields */
 }
-document.getElementById('homeHudBtn').onclick = function(){ initAudio(); requestReturnToMenu(); };
+/* ============ v20261208.24 — ⏸ pause button + pause menu ============
+   The .23 🏠 button is now a PAUSE button (same spot in portrait,
+   leftmost in the landscape system row on the right). Tapping it
+   REALLY pauses the game: paused = true freezes the world — the main
+   loop renders the frozen world at 20 fps behind the panel and
+   returns before any update, so time, traffic, fights, wanted heat
+   and the clock all stop; the siren/engine gains are zeroed so
+   nothing drones over the menu. The menu offers exactly two ways
+   out: resume (back to the exact same state — paused was false
+   before the menu opened, so restoring false is exact) or return
+   to the main menu (the .23 requestReturnToMenu flow, with its
+   unsaved-progress confirm). The menu can only open when nothing
+   else has the game paused (shop / map / sleep / wheel all set
+   paused = true first, and dialogue sets dlgOpen) — so resuming
+   can never un-pause a shop or a map by accident. Esc on a computer
+   toggles the same menu (see the keydown handler). */
+var pauseMenuOpen = false;
+function refreshPauseTexts(){
+  document.getElementById('pauseTitle').textContent = TL({en:'⏸ Paused', zh:'⏸ 已暂停'});
+  document.getElementById('pauseSub').textContent = TL({en:'The world is frozen. Resume to keep playing, or return to the main menu.', zh:'游戏已暂停，世界静止了。继续游戏接着玩，或者返回主界面。'});
+  document.getElementById('pauseResumeBtn').textContent = TL({en:'▶ Resume Game', zh:'▶ 继续游戏'});
+  document.getElementById('pauseMenuBtn').textContent = TL({en:'🏠 Back to Main Menu', zh:'🏠 返回主界面'});
+}
+function openPauseMenu(){
+  if (!gameOn || paused || dlgOpen || menuConfirmOpen || pauseMenuOpen) return;
+  releaseAllInput();
+  try { if (typeof sirenGain !== 'undefined' && sirenGain) sirenGain.gain.value = 0; } catch(e){}
+  try { if (typeof engGain !== 'undefined' && engGain) engGain.gain.value = 0; } catch(e){}
+  paused = true; pauseMenuOpen = true;
+  refreshPauseTexts();
+  document.getElementById('pausePanel').style.display = 'flex';
+}
+function closePauseMenu(){
+  if (!pauseMenuOpen) return;
+  pauseMenuOpen = false; paused = false;
+  document.getElementById('pausePanel').style.display = 'none';
+}
+document.getElementById('pauseBtn').onclick = function(){ initAudio(); if (pauseMenuOpen) closePauseMenu(); else openPauseMenu(); };
+document.getElementById('pauseResumeBtn').onclick = function(){ closePauseMenu(); };
+document.getElementById('pauseMenuBtn').onclick = function(){ requestReturnToMenu(); };
 document.getElementById('menuConfirmYes').onclick = function(){ doReturnToMenu(); };
 document.getElementById('menuConfirmNo').onclick = function(){ menuConfirmOpen = false; document.getElementById('menuConfirmPanel').style.display = 'none'; };
-document.getElementById('homeClose').onclick = function(){ document.getElementById('homeModal').classList.remove('open'); };
 document.getElementById('muteBtn').onclick = function(){
   initAudio(); muted = !muted;
   this.textContent = muted ? '🔇' : '🔊';
