@@ -592,6 +592,7 @@
       <button id="startBtn"></button><br />
       <button id="startLang">English / 中文</button>
       <button id="musicBtn">🎵 音乐：开</button>
+      <button id="voiceBtn">🔊 配音：开</button>
     </div></div>
 
     <div id="verModal" role="dialog" aria-modal="true"><div id="verCard">
@@ -1429,6 +1430,7 @@ var cam = {x:0, y:0};
 var rep = 0;
 var penthouseOwned = false;
 var musicOn = true;
+var voiceOn = true;   /* v20261208.19 — dialogue voice acting on/off: a setting like musicOn, survives a new game, saved with the game */
 var hitStopT = 0;
 var STASHES = [
   {x:5450, y:6650}, {x:7050, y:5200}, {x:900, y:1500}, {x:2400, y:2400},
@@ -1575,7 +1577,7 @@ function resetWorld(){
   for (var k4=0;k4<5;k4++) spawnPed(300+Math.random()*7400, 300+Math.random()*7400, 'civ');
   turfOwner = {lysander:'lysander', moretti:'moretti', sharks:'sharks', vipers:'vipers', royals:'royals'};
   turfRaid = null; freeRoamT = 0; nextRaidDay = 4 + (Math.random()<0.5 ? 0 : 1); turfCaptures = 0; hintSeen = {};   /* first counterattack can land on day 4–5 — and only ever as payback for a turf the player took; one-time hints start fresh on a new game */
-  rep = 0; stashFound = {}; penthouseOwned = false;   /* v20261208.18 — musicOn is a setting, not progress: it survives a new game */
+  rep = 0; stashFound = {}; penthouseOwned = false;   /* v20261208.18/.19 — musicOn and voiceOn are settings, not progress: they survive a new game */
   turfContested = {}; playerTarget = null; playerTargetT = 0; playerAttacker = null; playerAttackerT = 0;
   for (var g=0;g<5;g++) spawnPed(GROVE.x+80+Math.random()*950, GROVE.y+60+Math.random()*750, 'grove');
   for (var b2=0;b2<6;b2++) spawnPed(BALLA.x+60+Math.random()*680, BALLA.y+60+Math.random()*680, 'balla');
@@ -3211,7 +3213,7 @@ function showDlg(lines, done){
 }
 function stopType(){ if (dlgTimer){ clearInterval(dlgTimer); dlgTimer = null; } }
 function renderDlg(){
-  stopType();
+  stopType(); stopVoice();
   var L = dlgLines[dlgIdx];
   if (!L){ closeDlg(); return; }
   var whoShown = (typeof mpDisplayWho==='function') ? mpDisplayWho(L.who) : L.who;
@@ -3220,6 +3222,7 @@ function renderDlg(){
   p.textContent = chip.i; p.style.background = chip.c;
   document.getElementById('dlgName').textContent = whoShown;
   dlgFull = (typeof mpRenameText==='function') ? mpRenameText(TL(L)) : TL(L); dlgShown = 0; dlgChoosing = false;
+  playVoiceLine(L);   /* v20261208.19 — speak this line (English audio) as it appears */
   document.getElementById('dlgChoices').innerHTML = '';
   document.getElementById('dlgText').textContent = '';
   document.getElementById('dlgHint').textContent = '';
@@ -3299,10 +3302,351 @@ function advanceDlg(fromChoice){
   else renderDlg();
 }
 function closeDlg(){
-  stopType();
+  stopType(); stopVoice();
   dlgOpen = false; document.getElementById('dlg').style.display = 'none';
   var d = dlgDone; dlgDone = null; if (d) d();
 }
+/* ============ v20261208.19 — dialogue voice acting (English audio only) ============
+   Every main-story dialogue line (L/LC) has a pre-generated edge-tts clip,
+   one distinct voice per character, stored as base64 text under
+   audio/vo/<id>.mp3.b64 — GitHub push_files only accepts UTF-8 snapshots,
+   so MP3 bytes travel as base64 and are decoded here at play time.
+   Clips are fetched lazily when their line displays. Voice never blocks
+   the game: a missing, slow or failed clip just leaves the text silent.
+   Toggle on the start screen (#voiceBtn), ON by default, saved with the
+   game like musicOn. iOS audio unlocks on the first user tap. */
+var VO_MAP = {};
+VO_MAP["Michael Romano\nYou ever notice something about this city, David?"] = "d0001";
+VO_MAP["David Lysander\nWhat?"] = "d0002";
+VO_MAP["Michael Romano\nEverybody’s pretending they’re happy. The rich guys, the poor guys, even the people driving those expensive cars."] = "d0003";
+VO_MAP["David Lysander\nMaybe they’re better at pretending than we are."] = "d0004";
+VO_MAP["Michael Romano\nOr maybe they just got better reasons. — Listen. Landlord was by again. Three weeks, David. He’s not pretending about the rent."] = "d0005";
+VO_MAP["Michael Romano\nThere is. It pays in six weeks. Rent’s due in six days. I got something faster — cash, no questions. One night a week, that’s all."] = "d0006";
+VO_MAP["Michael Romano\nDriving. Lifting. Standing where I tell you to stand. Cash, no questions. One night a week — that’s all it is."] = "d0007";
+VO_MAP["David Lysander\nOne night a week."] = "d0008";
+VO_MAP["Michael Romano\nThat’s how everybody starts, brother. Come on — first we get you home, then we talk money."] = "d0009";
+VO_MAP["Michael Romano\nHold up. Landlord’s collectors — and they’re not here to talk about the weather, David."] = "d0010";
+VO_MAP["Michael Romano\nOkay. Okay! THAT is why I called you. Come on — home first, then money."] = "d0011";
+VO_MAP["David Lysander\nRoom 4B. Rent overdue, fridge empty, one suit that doesn’t fit anymore. Twenty-two years old and this is the whole empire."] = "d0012";
+VO_MAP["Michael Romano\n(phone) Tomorrow, nine o’clock. Wear something dark. And David — welcome back to Eastside."] = "d0013";
+VO_MAP["Garage Owner\nYou Romano’s boy? Box is in the back. Don’t shake it, don’t open it, don’t ask."] = "d0014";
+VO_MAP["David Lysander\nNot much for conversation in this business, is there?"] = "d0015";
+VO_MAP["Garage Owner\nConversation’s how people get identified, kid."] = "d0016";
+VO_MAP["David Lysander\nThree cars, no plates, everybody watching me. Michael, your \"simple delivery\" has an audience."] = "d0017";
+VO_MAP["Michael Romano\n(phone) You delivered AND kept the box? The man upstairs noticed, David. Rent money’s in your pocket by Friday — plus a bonus."] = "d0018";
+VO_MAP["David Lysander\nThe man upstairs. You keep saying that like I should know who it is."] = "d0019";
+VO_MAP["Michael Romano\nDavid, meet Sal and the boys. Sal — this is David Lysander. We grew up on the same stairs."] = "d0020";
+VO_MAP["Sal\nRomano’s friend. Huh. You don’t look like much, Lysander."] = "d0021";
+VO_MAP["David Lysander\nThat’s the idea, Sal. Nobody remembers a face like mine."] = "d0022";
+VO_MAP["Michael Romano\nSee the difference, David? Sal’s crew runs corners. Corners get robbed, raided, buried. The people we’re going to meet don’t stand on corners."] = "d0023";
+VO_MAP["Sal\nHeads up — that’s the Harbor crew, they’ve wanted this corner all month!"] = "d0024";
+VO_MAP["Sal\n…Okay. Romano’s friend can stand where he’s told. Tell Michael — Sal owes him one."] = "d0025";
+VO_MAP["David Lysander\nStreet crime’s loud, Michael. Everybody sees everything."] = "d0026";
+VO_MAP["Michael Romano\nNow you’re learning. The quiet money’s next."] = "d0027";
+VO_MAP["Eddie Marsh\nThirty years I worked these docks. You know what I learned? Everything in this city moves through water or through fear. Sometimes both."] = "d0028";
+VO_MAP["David Lysander\nWhich one is this, Eddie?"] = "d0029";
+VO_MAP["Eddie Marsh\nToday? Just water, son. Take it to the law offices downtown. And son — whatever’s in there, it isn’t yours. Remember that and you’ll live."] = "d0030";
+VO_MAP["David Lysander\nSame car, three turns in a row. All right, gentlemen — let’s talk about personal space."] = "d0031";
+VO_MAP["David Lysander\nWhatever’s in this case, people are willing to bleed for it. Noted. Downtown, then."] = "d0032";
+VO_MAP["Law Clerk\nMr. Lysander. My employer says to tell you: punctual, discreet, and you didn’t look inside. That combination is… rare."] = "d0033";
+VO_MAP["David Lysander\nTell your employer rare is expensive."] = "d0034";
+VO_MAP["Law Clerk\nHe said you’d say something like that. He also said — he’ll remember your name."] = "d0035";
+VO_MAP["David Lysander\nPickup, drop-off, home by ten. Even I can’t mess this up."] = "d0036";
+VO_MAP["Michael Romano\n(phone) David — change of plan. The pickup moved. And it’s not a package anymore. It’s a person, and he’s scared, and scared people—"] = "d0037";
+VO_MAP["David Lysander\n—talk. Yeah. I noticed. Everybody stay calm and nobody has to— okay, shooting it is."] = "d0038";
+VO_MAP["Accountant\nI just keep books! I didn’t even see the second ledger, I swear on my mother—"] = "d0039";
+VO_MAP["David Lysander\nSecond ledger. — Michael. We need to talk about what I’m actually carrying around this city."] = "d0040";
+VO_MAP["Michael Romano\nBad timing, that’s all. Wrong corner, wrong night."] = "d0041";
+VO_MAP["David Lysander\nThere’s no wrong night for a setup, Michael. Somebody knew the route."] = "d0042";
+VO_MAP["Michael Romano\n…You’re starting to think like them. That’s either very good or very bad for you."] = "d0043";
+VO_MAP["Michael Romano\nThey came into OUR streets, David! Moretti colors, on Eastside! This is the night you stop being a delivery boy!"] = "d0044";
+VO_MAP["Wounded Man\nPlease… I got a kid. I just drive for them, man, I just drive—"] = "d0045";
+VO_MAP["Michael Romano\nYou let him go?! …Word travels, David. All the way up. Remember that you chose that."] = "d0046";
+VO_MAP["Michael Romano\n…Cold, brother. That’s new. That’s — okay. That’s the job."] = "d0047";
+VO_MAP["David Lysander\nNo way back after tonight, is there?"] = "d0048";
+VO_MAP["Michael Romano\nThere never was. You just hadn’t looked behind you yet."] = "d0049";
+VO_MAP["Victor Moretti\nSit down, David. You eat with us tonight. In my family, a man’s place at the table tells you everything about his future."] = "d0050";
+VO_MAP["Anthony Moretti\nHe’s sitting very close to the head of the table for a delivery boy, Father."] = "d0051";
+VO_MAP["Victor Moretti\nAnthony. — David, forgive my son. He confuses inheritance with achievement. They are not the same subject."] = "d0052";
+VO_MAP["Victor Moretti\nYou have potential. But potential is a dangerous thing. It makes young men believe they’re already powerful."] = "d0053";
+VO_MAP["Victor Moretti\n…Interesting. Michael, your friend listens. That is rarer than courage."] = "d0054";
+VO_MAP["Anthony Moretti\nHa! He’s got a spine, at least."] = "d0055";
+VO_MAP["Victor Moretti\nA spine, yes. We will see if it bends before it breaks."] = "d0056";
+VO_MAP["Victor Moretti\nEat. The veal is from a farm my grandfather knew. Some things should not change."] = "d0057";
+VO_MAP["Anthony Moretti\nCars with no plates, Father. David — with me!"] = "d0058";
+VO_MAP["Victor Moretti\nYou see, Anthony? The delivery boy eats at my table AND keeps it safe. — Good night, David."] = "d0059";
+VO_MAP["Victor Moretti\nYou think money makes a man powerful, David?"] = "d0060";
+VO_MAP["Victor Moretti\nTake it as a warning dressed as one. Work for this family, David. Not the corners — the family."] = "d0061";
+VO_MAP["Victor Moretti\nEverything is a game, David. The trick is knowing which table you’re sitting at. Work for this family."] = "d0062";
+VO_MAP["Victor Moretti\nSilence. A young man who can be silent in my house. — Work for this family, David."] = "d0063";
+VO_MAP["Victor Moretti\nYou know what separates ordinary men from powerful men? Ordinary men wait for permission."] = "d0064";
+VO_MAP["David Lysander\nThen I won’t wait, Mr. Moretti."] = "d0065";
+VO_MAP["Victor Moretti\nVictor. Men who eat at my table call me Victor."] = "d0066";
+VO_MAP["Anthony Moretti\nOne more test, Lysander. My boys want to see if the new man bends."] = "d0067";
+VO_MAP["Anthony Moretti\n…He doesn’t bend. Fine. FINE. Tell my father the new man passed."] = "d0068";
+VO_MAP["Richard Hayes\nYou’re the boy Michael described as \"going places.\" I’m Richard Hayes. I teach chemistry to nineteen-year-olds who will forget it by Christmas."] = "d0069";
+VO_MAP["David Lysander\nYou don’t sound like a man who loves his job, Professor."] = "d0070";
+VO_MAP["Richard Hayes\nI love chemistry. Chemistry never promised me tenure and then gave my lab budget to the football team. — Michael says you move things. Quietly."] = "d0071";
+VO_MAP["David Lysander\nQuietly is the only way I move things."] = "d0072";
+VO_MAP["Richard Hayes\nThen we may have a great deal to discuss. Not here. Cameras have ears in 1998, did you know that? Everything has ears now."] = "d0073";
+VO_MAP["Richard Hayes\nOne thing first. My research — three caches, hidden around this campus where the cameras can’t see. Bring me all of it, David. Quietly."] = "d0074";
+VO_MAP["Richard Hayes\nAll of it. Every page. — You’re wasted on delivery work, David. We’ll talk business soon."] = "d0075";
+VO_MAP["Richard Hayes\nForgive the house. Forgive the car. A man’s life at forty-six should not fit in two cardboard boxes, but divorce is an efficient science."] = "d0076";
+VO_MAP["David Lysander\nThe university—"] = "d0077";
+VO_MAP["Richard Hayes\nPassed me over. Twenty years of published work, and they gave the chair to a man who golfs with the dean. I am not bitter. I am precise about being bitter."] = "d0078";
+VO_MAP["Richard Hayes\nI have debts, David. Precise, compounding debts. And I have knowledge that is worth — let us say — considerably more than the university pays for it."] = "d0079";
+VO_MAP["Richard Hayes\nDavid — those men by the bank steps. I know them. That’s not a welcoming committee, that’s a collection agency with knuckles."] = "d0080";
+VO_MAP["Richard Hayes\nYou just… handled my creditors like weather. Like rain. — The bank, David. Before I change my mind about everything."] = "d0081";
+VO_MAP["Richard Hayes\nDenied. Of course. A man is a number to them, and my number has a minus sign."] = "d0082";
+VO_MAP["David Lysander\nThen stop asking people who count numbers. I know people who count loyalty."] = "d0083";
+VO_MAP["Richard Hayes\n…You sound like your friend Victor already. God help me, that may be exactly what I need."] = "d0084";
+VO_MAP["Richard Hayes\nMind the floor. Mind the smell. A cannery is perfect, you understand — a hundred legitimate chemicals pass through a building like this every week. Nobody counts."] = "d0085";
+VO_MAP["David Lysander\nI don’t need to know how it works, Richard. I need to know it won’t kill anybody on my side of the fence."] = "d0086";
+VO_MAP["Richard Hayes\nA businessman’s conscience. How refreshing. No — the danger was never the chemistry, David. The danger is the customer list."] = "d0087";
+VO_MAP["David Lysander\nRichard — inside. Now. We have the other kind of customer."] = "d0088";
+VO_MAP["Richard Hayes\nThey were watching the building. Victor’s people? Or—"] = "d0089";
+VO_MAP["David Lysander\nOr the competition. Either way, Professor, your quiet little science project just got loud."] = "d0090";
+VO_MAP["Richard Hayes\nForty miles of nothing. Do you know what nothing is worth, David? Nothing is worth everything. No neighbors. No patrols. No questions."] = "d0091";
+VO_MAP["David Lysander\nAnd if it goes wrong out here?"] = "d0092";
+VO_MAP["Richard Hayes\nThen it goes wrong unwitnessed. — Terms, before we shake. I make it. You move it. We split—"] = "d0093";
+VO_MAP["Richard Hayes\n…Partners. Huh. Twenty years at the university and no one ever used that word on me. Deal."] = "d0094";
+VO_MAP["Richard Hayes\nPrison. Yes. And mine is the kind with funerals. …Fine. Sixty-forty. I’ll remember you drive a hard bargain, David."] = "d0095";
+VO_MAP["Richard Hayes\nThen it’s a business. God forgive us both — preferably in that order."] = "d0096";
+VO_MAP["Richard Hayes\nDavid. Dust on the horizon, and it isn’t wind. Someone already owns this \"nothing\" of ours."] = "d0097";
+VO_MAP["Richard Hayes\nRoute’s ours, then. Forty miles of nothing — and now it’s OUR nothing. Shake on it again, partner."] = "d0098";
+VO_MAP["Victor Moretti\nMichael tells me you have a business now. And businesses, like sons, need capital and discipline. Speak."] = "d0099";
+VO_MAP["David Lysander\nDistribution, Victor. Legal faces, quiet routes. I need trucks, a warehouse, and your name on the door — just the name."] = "d0100";
+VO_MAP["Victor Moretti\nHonesty, in my restaurant, about a crime. — You’ll have your trucks, David. Honest men are so much easier to insure."] = "d0101";
+VO_MAP["Victor Moretti\nConsumer goods. …Very well. Trucks, warehouse, my name. But David — I always learn what moves in my trucks. Always."] = "d0102";
+VO_MAP["Victor Moretti\nOne condition. Nothing — nothing — moves through my harbor without my people seeing the manifest. Family rules."] = "d0103";
+VO_MAP["David Lysander\nVictor’s orders. The manifest gets read by family eyes only — and the skimming stops tonight."] = "d0104";
+VO_MAP["Michael Romano\n(phone) Word travels fast, David. The harbor crew just asked who the new rules belong to. I told them: yours."] = "d0105";
+VO_MAP["Buyer\nPrice changed, Lysander. Moretti takes his cut, Hayes takes his — we figure you’re the cut that’s left."] = "d0106";
+VO_MAP["David Lysander\nYou figured wrong in a room full of my exits. Gentlemen — last chance to be customers instead of examples."] = "d0107";
+VO_MAP["Michael Romano\n(phone) Victor’s office is asking why HIS harbor crew is complaining about YOU. Your business and the family business just touched, David. Careful where they rub."] = "d0108";
+VO_MAP["David Lysander\nNoted. Everything’s connected to everything in this town. That’s the product, Michael. That’s what we actually sell."] = "d0109";
+VO_MAP["Eddie Marsh\nForty crates, all manifested as machine parts. Victor’s man signed the book himself. You’re moving up, son — the water’s deeper from here."] = "d0110";
+VO_MAP["David Lysander\nKeep the dock quiet tonight, Eddie. Whatever happens inland isn’t yours."] = "d0111";
+VO_MAP["Eddie Marsh\nSon — cars, no lights, wrong end of the dock. They’re coming for the crates. Hold this dock!"] = "d0112";
+VO_MAP["Eddie Marsh\nDock’s ours. Forty crates, all present and accounted for. Get them to the warehouse, son — the night isn’t done with you."] = "d0113";
+VO_MAP["David Lysander\nThey knew the route, the trucks, the hour. That’s not luck — that’s a leak."] = "d0114";
+VO_MAP["Richard Hayes\nHalf the load is gone. Half! Do you understand what that means for the numbers—"] = "d0115";
+VO_MAP["David Lysander\nIt means somebody talked, Richard. And it means we find out who before the next truck rolls. Breathe."] = "d0116";
+VO_MAP["David Lysander\nYou sold the route. A kid named Tomas carried that truck. Nineteen. Say his name before you say anything else."] = "d0117";
+VO_MAP["Richard Hayes\nHe’s dead. The young one — Tomas. He was driving because I told him the route was safe. I used the word \"safe,\" David."] = "d0118";
+VO_MAP["David Lysander\nRichard—"] = "d0119";
+VO_MAP["Richard Hayes\nI have his mother’s number in my coat. I don’t know why I have it. Someone gave it to me at the lab and I—"] = "d0120";
+VO_MAP["Richard Hayes\n…Yes. God help us. Yes, it does."] = "d0121";
+VO_MAP["Richard Hayes\nHeavier. An honest unit of measurement. — We keep going, David. Tomas doesn’t get a vote anymore. That’s the arithmetic I’ll carry."] = "d0122";
+VO_MAP["Victor Moretti\nMy accountant moves money between banks on Thursdays. Old man, bad heart, carries the family’s whole memory in one briefcase. Lately, other families have developed an interest in his route."] = "d0123";
+VO_MAP["David Lysander\nYou want me to ride with him."] = "d0124";
+VO_MAP["Victor Moretti\nI want the city to SEE you ride with him. There is a difference, and the difference is the entire lesson."] = "d0125";
+VO_MAP["Accountant\nMr. Lysander — they’re not stopping—"] = "d0126";
+VO_MAP["Victor Moretti\n(phone) The old man is home. The briefcase is home. And three families watched a Lysander stand in front of Moretti money. You understand what you are now, David?"] = "d0127";
+VO_MAP["David Lysander\nA message."] = "d0128";
+VO_MAP["Victor Moretti\nA message. Yes. Wear the suit my tailor sends. Messages should be well dressed."] = "d0129";
+VO_MAP["Victor Moretti\nWe discuss the harbor. Anthony believes the Lysander trucks move too freely. David believes freedom is the business. Both are right. That is the problem."] = "d0130";
+VO_MAP["Anthony Moretti\nMY grandfather built that harbor business with his hands. Now an outsider’s trucks roll through it and I’m supposed to applaud?"] = "d0131";
+VO_MAP["David Lysander\nYour grandfather built it. You inherited it. I’m the one keeping it profitable — there’s a difference, and your father can see it."] = "d0132";
+VO_MAP["Anthony Moretti\nCareful—"] = "d0133";
+VO_MAP["Victor Moretti\nEnough. Leo — take the call outside. — Where was I. Ah. Loyalty. The family is a table, gentlemen. Everyone eats, or no one does."] = "d0134";
+VO_MAP["Victor Moretti\nBigger. …You hear that, Anthony? Ambition with manners. Learn the manners and the ambition might follow."] = "d0135";
+VO_MAP["Anthony Moretti\n…Huh. Didn’t expect that from you, Lysander."] = "d0136";
+VO_MAP["Victor Moretti\nGenerous. Or diplomatic. In this family the two are cousins."] = "d0137";
+VO_MAP["Victor Moretti\nThe harbor stays shared. The trucks keep rolling. This meeting is over — Leo, whatever that call was, it can wait. Family first."] = "d0138";
+VO_MAP["Anthony Moretti\nA word outside, Lysander. My boys have feelings about that meeting."] = "d0139";
+VO_MAP["David Lysander\nFeelings noted, Anthony. Next time, bring them to the table — that’s where this family settles things."] = "d0140";
+VO_MAP["Anthony Moretti\nYou know what my father said to me when I was twelve? \"Someday this will all be yours.\" He hasn’t said it in years, Lysander. Years. And then you arrive with your trucks and your manners."] = "d0141";
+VO_MAP["David Lysander\nI’m not your enemy, Anthony. I’m not even in your line — I’m building my own."] = "d0142";
+VO_MAP["Anthony Moretti\nThat’s what frightens me. A man building his own doesn’t stop at his own. My boys want to test you. I told them… let’s see the test."] = "d0143";
+VO_MAP["Anthony Moretti\nEnough! ENOUGH. …You fight like the street raised you. Maybe it did. Go home, Lysander. And know this: my problem was never your fists."] = "d0144";
+VO_MAP["David Lysander\nIt’s that your father looks at me the way he used to look at you. — I didn’t choose that, Anthony."] = "d0145";
+VO_MAP["Anthony Moretti\nNo. He did. That’s worse."] = "d0146";
+VO_MAP["Castellano\nDavid Lysander. I run what’s left of the Castellano family, which after Victor’s thirty years means two docks and a grudge. I’ll be brief: the old man is fading, the son is a tantrum, and you — you are the only adult in that house."] = "d0147";
+VO_MAP["Castellano\nBring your trucks to my docks when the succession comes. I’ll make you richer than Victor ever let you be."] = "d0148";
+VO_MAP["Castellano\nLoyalty. How… vintage. Remember this conversation when the family thanks you, David. IF it thanks you."] = "d0149";
+VO_MAP["Castellano\nSmart boy. No promises tonight. Just remember: my door exists, and doors matter most on the night everything burns."] = "d0150";
+VO_MAP["David Lysander\nMidnight meetings on docks. My life has become a genre, Michael would say."] = "d0151";
+VO_MAP["David Lysander\nVictor’s eyes, on me, at midnight. So the old man knew about this meeting before I did. — All right. Let’s make it worth watching."] = "d0152";
+VO_MAP["David Lysander\nTell Victor what you saw. All of it. I’d rather he hear it from his own eyes than wonder."] = "d0153";
+VO_MAP["Michael Romano\nFrankie taught me to drive. Stick shift, in the rain, laughing the whole time because I kept stalling on the hill. He was twenty-six, David."] = "d0154";
+VO_MAP["David Lysander\nI know. I’m here."] = "d0155";
+VO_MAP["Victor Moretti\nLook at them all. Half this crowd sent flowers. The other half sent the bullet, in their hearts if not in fact. A funeral is the one honest room in our world — everyone in it is lying about something."] = "d0156";
+VO_MAP["Michael Romano\nWho did it, Victor? Who did Frankie?"] = "d0157";
+VO_MAP["Victor Moretti\nA question for next week. Today we bury. — David. Walk with an old man a moment… no. Next week. Everything in its season."] = "d0158";
+VO_MAP["Michael Romano\nCAR! David — they’re shooting at a FUNERAL!"] = "d0159";
+VO_MAP["Victor Moretti\nAt a funeral. In my grandfather’s day there were rules even for hatred. — Someone wanted us afraid at a graveside. Remember this day, David. Fear at a funeral is a signature."] = "d0160";
+VO_MAP["Michael Romano\nWe need to talk about the table, David. Victor’s table. I’m the one who brought you to it — remember that part? I’m starting to feel like the waiter."] = "d0161";
+VO_MAP["David Lysander\nMichael—"] = "d0162";
+VO_MAP["Michael Romano\nMeetings I’m not in. Trucks I don’t sign for. A professor I met twice. You’ve got a whole second life, and in that life I’m — what? The guy who knew you when?"] = "d0163";
+VO_MAP["Michael Romano\nAnd the lab, David. I found out about the lab from SAL. From Sal! Not from you."] = "d0164";
+VO_MAP["Michael Romano\n…Partner. You mean it? — Okay. Okay, David. That’s all I ever wanted to hear. We’re good. We’re GOOD."] = "d0165";
+VO_MAP["Michael Romano\nOne voice. Right. …You even sound like him now. \"The business needs.\" Okay, David. Okay."] = "d0166";
+VO_MAP["Michael Romano\nForget it. Forget I said anything. Come on — Frankie’s mother is making dinner Sunday. You’re still invited. Some things don’t change."] = "d0167";
+VO_MAP["Michael Romano\n(phone) Sal’s corner — NOW, David! Harbor colors, four of them. Like the old days — move!"] = "d0168";
+VO_MAP["Michael Romano\nSee? That. THAT is what we are, David. Whatever the table says — this street still calls, and we still answer."] = "d0169";
+VO_MAP["David Lysander\nThey knew the route, the car, the hour. Again. EXACTLY again. That’s not police work — that’s a telephone."] = "d0170";
+VO_MAP["Victor Moretti\n(phone) Leo. It was Leo. My own soldier, thirty years — Walker has had him since spring. The call at the family meeting, David. I watched him take it and I called it business."] = "d0171";
+VO_MAP["David Lysander\nWhere is he now?"] = "d0172";
+VO_MAP["Victor Moretti\nWhere Walker keeps his witnesses. Alive, unfortunately for everyone’s pride. — We do nothing tonight. NOTHING. A betrayal handled in anger is just another betrayal."] = "d0173";
+VO_MAP["Victor Moretti\nNo Anthony tonight. No business. An old man is allowed one dinner that is only dinner. — You remind me of myself at your age, which is precisely why I worry."] = "d0174";
+VO_MAP["David Lysander\nWere you like me, Victor?"] = "d0175";
+VO_MAP["Victor Moretti\nHungrier. Less patient. I buried two friends before I learned the difference between power and noise. You learned it faster — that is your gift and your danger."] = "d0176";
+VO_MAP["Victor Moretti\nPromise an old man one thing. When this family cracks — and families crack, David, it is their nature — do not let Anthony drown alone in it. Whatever he becomes."] = "d0177";
+VO_MAP["Victor Moretti\nGood. Then whatever happens, something of this house survives. Eat. The veal is from my grandfather’s farm."] = "d0178";
+VO_MAP["Victor Moretti\nHonest even when honesty costs you. …That may be the better promise. Eat, David."] = "d0179";
+VO_MAP["David Lysander\nVictor — DOWN! Nobody shoots at this table and walks away!"] = "d0180";
+VO_MAP["Victor Moretti\nI am… hit. It is — manageable. Listen to me. They did not come for an old man’s money, David. They came to start a succession."] = "d0181";
+VO_MAP["David Lysander\nThen we finish it before it starts. Stay with me, Victor. STAY."] = "d0182";
+VO_MAP["Victor Moretti\nThe family… is in the hands of whoever holds it together now. God help whoever that is."] = "d0183";
+VO_MAP["David Lysander\nA car wash, a laundromat chain, and a parking company. All cash businesses. All boring. Boring is the best camouflage ever invented."] = "d0184";
+VO_MAP["Law Clerk\nMr. Lysander, the previous owners ask only that their staff be kept on. All of them. Even the — how did they put it — \"enthusiastic\" collectors."] = "d0185";
+VO_MAP["David Lysander\nEveryone keeps their job. Empires are built out of people other empires threw away."] = "d0186";
+VO_MAP["David Lysander\nThere. New management. Same building, better arithmetic. — Michael, we’re not a crew anymore. We’re a company. Companies survive their founders."] = "d0187";
+VO_MAP["Victoria Hayes\nA nightclub, Mr. Lysander. The Herald sent me to write about the \"Eastside boy makes good\" story. Should I write it, or should I write the true one?"] = "d0188";
+VO_MAP["David Lysander\nVictoria. You look— write whatever you want. You always do."] = "d0189";
+VO_MAP["Victoria Hayes\nCareful. One day I’ll ask you a question you can’t charm your way out of. — The club is beautiful. That’s off the record."] = "d0190";
+VO_MAP["Michael Romano\nDavid! Champagne’s cold, band’s loud, and half of San Vesper is here. We did this. WE did this."] = "d0191";
+VO_MAP["Michael Romano\nNobody crashes OUR opening! David!"] = "d0192";
+VO_MAP["Victoria Hayes\nI saw nothing, officially. Unofficially — you handled that like a man who has done it before. That’s going to bother me, David."] = "d0193";
+VO_MAP["David Lysander\nLet it bother you over dinner sometime. My treat. Off the record."] = "d0194";
+VO_MAP["Michael Romano\nA company. Suits. A nightclub with my name nowhere on it. You know what I found out today, David? I found out my cut of the routes from a DRIVER. A driver told your best friend what he earns now."] = "d0195";
+VO_MAP["David Lysander\nMichael, the structure changed. Everything has accountants now, everything has—"] = "d0196";
+VO_MAP["Michael Romano\nAccountants. Right. Frankie’s dead, Victor’s bleeding in a hospital bed, and you’ve got ACCOUNTANTS. I brought you into this! Me! When you couldn’t make rent!"] = "d0197";
+VO_MAP["Michael Romano\nYou promised me a partnership once. Remember? \"Your name on the routes.\" I believed you like a kid believes weather reports."] = "d0198";
+VO_MAP["Michael Romano\n\"One voice,\" you said. One voice. I hear it now, David. It sounds like Victor with better hair."] = "d0199";
+VO_MAP["Michael Romano\n…In writing. Huh. You’d actually— okay. OKAY. Don’t make me regret believing you twice, David."] = "d0200";
+VO_MAP["Michael Romano\nAn envelope. Twenty-two years of friendship, priced and enveloped. …I’ll take the year, David. Watch what I do with it."] = "d0201";
+VO_MAP["Michael Romano\nDavid — outside. Castellano colors, smashing OUR cars. Even tonight they can’t leave us alone!"] = "d0202";
+VO_MAP["Michael Romano\n…Thanks. Whatever we are now — you still come when it’s real. I’ll remember that too."] = "d0203";
+VO_MAP["Detective Walker\n(phone) David Lysander. James Walker, San Vesper PD. You’re wondering how I have this number. I have a great many of your numbers, David."] = "d0204";
+VO_MAP["David Lysander\nDetective. To what do I owe—"] = "d0205";
+VO_MAP["Detective Walker\nI don’t want the crown, son. Crowns melt. I want the man wearing it, in a courtroom, in daylight, explaining forty trucks. I’ve waited out better men than you. But I’ll tell you a secret: I don’t think you’re the worst thing in this city anymore. I think you might be the only thing holding the roof up. Sleep on that."] = "d0206";
+VO_MAP["David Lysander\nVictor’s house is bleeding, Anthony’s hiding, and the rules died with the old man’s health. As of tonight, this street answers to Lysander. Anyone who disagrees — step forward and be counted."] = "d0207";
+VO_MAP["Michael Romano\n(phone) You took Moretti turf without asking a single Moretti. Victor would call that suicide. Anthony will call it war. — For what it’s worth, David? I call it about time."] = "d0208";
+VO_MAP["David Lysander\nDoor forced. Equipment smashed. His coat still on the hook — Richard never leaves without the coat. Somebody took the Professor."] = "d0209";
+VO_MAP["Michael Romano\n(phone) Word from the desert motels: a gray sedan, no plates, asking about \"the chemist.\" Red Valley, David. Go."] = "d0210";
+VO_MAP["David Lysander\nSmashed glass, spilled chemicals — and men in a hurry always drop something. Look carefully, David."] = "d0211";
+VO_MAP["David Lysander\nA motel matchbook. Red Valley. Room 6. — Michael was right. The desert it is."] = "d0212";
+VO_MAP["Richard Hayes\nThey wanted the customer list. Names, David. I gave them a list — a FALSE one, I want that noted in whatever report God keeps. I may be many things but I am not a— I am not that."] = "d0213";
+VO_MAP["David Lysander\nYou’re alive, Professor. That’s the whole report. Let’s get you home."] = "d0214";
+VO_MAP["Richard Hayes\nHome. …I have two cardboard boxes and a cannery. But yes. Home. Take me home."] = "d0215";
+VO_MAP["Victoria Hayes\nSit down, David. I’ve spent six months building a story. I have the trucks, the cannery, the \"accountant\" who isn’t. I have everything except the middle of it. The middle is you."] = "d0216";
+VO_MAP["Victoria Hayes\nI’m not recording. This is the part where you decide what I am to you: your problem, or your person."] = "d0217";
+VO_MAP["Victoria Hayes\nAnd before you perform innocence — I know about the Castellano meeting. Docks make echoes, David."] = "d0218";
+VO_MAP["Victoria Hayes\n…Ninety minutes, and you didn’t lie once. I could tell — liars decorate. You just… reported. — I’m not printing your name, David. I’m printing the Morettis’. Don’t make me regret the difference."] = "d0219";
+VO_MAP["Victoria Hayes\nA truck company. Right. …You know what hurts? You’re GOOD at that. Close your eyes and it’s almost love. Almost. I’ll print what I can prove, David. Pray it isn’t you."] = "d0220";
+VO_MAP["Victoria Hayes\nDavid — those two. They were outside the Herald this morning too. They’re not here for coffee."] = "d0221";
+VO_MAP["Victoria Hayes\n…You just protected the story that might end you. Either you’re innocent, or you’re the most interesting man in San Vesper. I haven’t decided."] = "d0222";
+VO_MAP["Anthony Moretti\nYou took my harbor, my table, my FATHER’S EYES. Tonight I take your street, Lysander! All of it!"] = "d0223";
+VO_MAP["David Lysander\nMichael — Eastside holds tonight or it falls forever. For Frankie. For Victor. FOR EASTSIDE!"] = "d0224";
+VO_MAP["Anthony Moretti\nYou… you were supposed to be a delivery boy—"] = "d0225";
+VO_MAP["David Lysander\nAnd you were supposed to be an heir. We both disappointed the script, Anthony. Run. Run, and don’t stop running — that’s the last mercy this street has for you."] = "d0226";
+VO_MAP["Michael Romano\nHe ran. The war’s over, David. …The war’s over, and half of what we loved is in the ground. What do we do with winning?"] = "d0227";
+VO_MAP["Eddie Marsh\nThirty years on these docks, son. The night they shot Victor Moretti, I was on the water side, unloading. I saw the car. I saw the shooter’s face in the dock light."] = "d0228";
+VO_MAP["David Lysander\nWhose face, Eddie?"] = "d0229";
+VO_MAP["Eddie Marsh\nNot Anthony’s. That’s the thing nobody believes. It was Castellano colors — the rival house, settling the succession THEIR way. Anthony’s a fool, son, but he didn’t shoot his own father."] = "d0230";
+VO_MAP["Eddie Marsh\nI’ll talk to Walker myself. An old man’s word against a family — but it’s TRUE, and true is all I’ve got left to sell. You take care of that city, son."] = "d0231";
+VO_MAP["David Lysander\nAnthony didn’t shoot Victor. I nearly finished a war against the wrong son. — Everything has to be rebuilt now. Everything."] = "d0232";
+VO_MAP["Richard Hayes\nThis cook house started everything, David. My science, your trucks, their money. Let it end where it began."] = "d0233";
+VO_MAP["Richard Hayes\nIt’s ash now. Forty years of chemistry and it all fits in one fire. — I think I’ll go back to teaching, David. Night classes. Adults. People who’ve already ruined one life and are studying for a better one. I’d fit right in."] = "d0234";
+VO_MAP["David Lysander\nYou’d be the best teacher they ever had, Professor."] = "d0235";
+VO_MAP["Richard Hayes\nFrom you, that almost sounds like data. Go on. Your city’s waiting."] = "d0236";
+VO_MAP["Victor Moretti\nDavid. Sit. A dying man’s room has no table politics — you may sit anywhere. …Anthony did not shoot me. Eddie Marsh’s truth reached even this bed. My son is a fool, but he is not a patricide, and I am too old to let a lie do my dying for me."] = "d0237";
+VO_MAP["David Lysander\nI’ll find him, Victor. I’ll tell him myself."] = "d0238";
+VO_MAP["Victor Moretti\nFind him. Tell him the house is finished — houses end, David, that is their nature too — but a son should not carry a crime he didn’t commit into the wilderness. …You kept your promise better than you know."] = "d0239";
+VO_MAP["David Lysander\nVictor Moretti died on a Tuesday, in his own bed, with his accounts settled and his son’s name clean. The papers called him a \"shipping magnate.\" He would have liked the lie. It was well dressed."] = "d0240";
+VO_MAP["Michael Romano\n(phone) David — Castellano’s leftovers grabbed Richard at the cannery an hour ago. They want the routes for him. The routes, David."] = "d0241";
+VO_MAP["Richard Hayes\n(phone, distant) David! Do NOT give them the— tell Michael the east tanks are—"] = "d0242";
+VO_MAP["Michael Romano\nAnd there’s a second fire, brother. They’re moving on my sister’s place tonight because they couldn’t reach you. Two fires, David. One of you."] = "d0243";
+VO_MAP["Michael Romano\n…You came for ME first. Okay. Okay. Richard’s next, together — move!"] = "d0244";
+VO_MAP["Michael Romano\nThe business first. Right. …My sister’s fine, no thanks to the arithmetic. Go save your professor, David."] = "d0245";
+VO_MAP["Richard Hayes\nA day late and singed, but alive. Michael first — he told me. …I find I cannot even be angry. That frightens me more than the fire."] = "d0246";
+VO_MAP["David Lysander\nEveryone’s alive, Richard. In our arithmetic, that’s a feast."] = "d0247";
+VO_MAP["Michael Romano\nRichard’s safe. My sister’s safe. I’m — fine. I’m fine, David. Just don’t ask me to call it even."] = "d0248";
+VO_MAP["David Lysander\nI won’t. Some debts I keep on my own books."] = "d0249";
+VO_MAP["Victoria Hayes\nIt’s on every doorstep in San Vesper: \"THE HOUSE THAT FEAR BUILT\" — the Morettis, the Castellanos, the money, the harbor. Six months of my life, above the fold."] = "d0250";
+VO_MAP["Detective Walker\nA fine piece of work, Miss Hayes. My case is in the wastebasket and somehow I’m not even angry. The city needed the story more than it needed my arrests."] = "d0251";
+VO_MAP["Detective Walker\nAnd you, Lysander. A man who tells a reporter the truth has either nothing to hide or everything planned. I’ll retire before I decide which. — That’s the closest thing to mercy I issue."] = "d0252";
+VO_MAP["Detective Walker\nAnd you, Lysander. Still a truck company, is it? …Keep it boring, son. Boring men don’t get files."] = "d0253";
+VO_MAP["Victoria Hayes\nWhatever you are, David — the city decided it can live with it. That’s not absolution. It’s something rarer: it’s accurate."] = "d0254";
+VO_MAP["Detective Walker\nMoretti loyalists, Lysander. Old habits with hammers. — I’ll just be over here, not seeing anything."] = "d0255";
+VO_MAP["Victoria Hayes\nThe story stands, the presses roll, and the city argues about it over breakfast. That’s all a reporter can ask for. Thank you, David."] = "d0256";
+VO_MAP["Michael Romano\nThis corner. Sal’s corner, where you first stood where you were told. You remember what you said? \"Nobody remembers a face like mine.\" The whole city knows your face now, David."] = "d0257";
+VO_MAP["David Lysander\nI remember everything, Michael. That’s my punishment and my pension."] = "d0258";
+VO_MAP["Michael Romano\nWe started with rent money. RENT money. Three weeks overdue and a landlord with a key. Look what the rent bought."] = "d0259";
+VO_MAP["Michael Romano\nYou kept your word, though. In writing. My name on the routes. Frankie would’ve laughed — the waiter owns half the restaurant."] = "d0260";
+VO_MAP["Michael Romano\nI spent your envelope, by the way. Every cent. On my sister’s kids and a boat I can’t sail. It was the best money you ever gave me — it taught me its exact weight."] = "d0261";
+VO_MAP["Michael Romano\n…The stairs. Yeah. You always did know the exact thing to say — that’s your real gift, David, not the trucks. Together, then. God help San Vesper."] = "d0262";
+VO_MAP["Michael Romano\nOne voice. I knew you’d say it eventually — I just hoped I’d be wrong one more time. …Goodbye, David Lysander. Whatever you become, you become it without me."] = "d0263";
+VO_MAP["Michael Romano\nDavid — DOWN! Castellano colors, both ends of the street! Even now. EVEN NOW they come!"] = "d0264";
+VO_MAP["David Lysander\nIt started on this corner with rent money, and it ends on this corner with everything. One more night, Michael. Then it’s ours."] = "d0265";
+VO_MAP["David Lysander\nAnthony crawled out of the wilderness with Castellano guns and a dead family’s name. He wants a throne that doesn’t exist anymore. Tonight we teach him geography: this is Eastside. This is mine."] = "d0266";
+VO_MAP["David Lysander\nCastellano’s last loyalists, come to burn the street that beat them. Michael — hold the corner like the old days. One more night. Then it’s ours forever."] = "d0267";
+VO_MAP["Michael Romano\nOne more night, brother. Like the stairs. Like always."] = "d0268";
+VO_MAP["David Lysander\nIt’s finished. Anthony, the family, the war — finished. And the one voice I wanted beside me tonight is the one I sent away. Remember that, whoever writes this down: the crown was the cheapest thing I ever bought. The most expensive was the silence after."] = "d0269";
+VO_MAP["Michael Romano\nIt’s done. IT’S DONE! David Lysander — king of Eastside, and I was there when he couldn’t make rent!"] = "d0270";
+VO_MAP["David Lysander\nNot king, Michael. Just the man who stayed. …But I’ll allow the street its story."] = "d0271";
+VO_MAP["David Lysander\nVictor’s chair is empty. Anthony’s name is clean and his road is long. The house that fed me, tested me, and nearly buried me is a museum now. Every king has a past. Mine has an address in West Hills."] = "d0272";
+VO_MAP["David Lysander\nOf course. Even museums get robbed in San Vesper. — Not this one. Not tonight."] = "d0273";
+VO_MAP["David Lysander\nFinished. The house is a museum again — quiet, and mine to remember. Now home."] = "d0274";
+VO_MAP["David Lysander\nRoom 4B. The rent is paid a year in advance now. The fridge is full. The suit fits. — Twenty-two years old, and the empire is real, and the boy who couldn’t pay rent would not believe a word of it."] = "d0275";
+VO_MAP["David Lysander\nEvery man has a price. I paid mine in full — and I kept the receipt."] = "d0276";
+VO_MAP["David Lysander\nI know. I counted. Twice."] = "c0001";
+VO_MAP["David Lysander\n…"] = "c0002";
+VO_MAP["David Lysander\nNo. Knowing what to do with it does."] = "c0003";
+VO_MAP["Victor Moretti\nAnd what moves in these trucks?"] = "c0004";
+VO_MAP["Richard Hayes\nDoes it feel different? The money. Does it feel different now?"] = "c0005";
+
+var voAudio = null, voUnlocked = false, voCache = {}, voCacheOrder = [];
+var SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function voUnlock(){
+  if (voUnlocked) return; voUnlocked = true;
+  try {
+    if (!voAudio) voAudio = new Audio();
+    voAudio.src = SILENT_WAV; voAudio.muted = true;
+    var p = voAudio.play(); if (p && p.catch) p.catch(function(){});
+    voAudio.muted = false;
+  } catch(e){}
+}
+function stopVoice(){
+  try { if (voAudio) voAudio.pause(); } catch(e){}
+}
+function playVoiceLine(L){
+  if (!voiceOn || !L || !L.en) return;
+  var id = VO_MAP[(L.who||'') + '\n' + L.en];
+  if (!id) return;   /* no clip for this line (ambient / non-story) — stay silent */
+  var url = voCache[id];
+  if (url){ voPlay(url); return; }
+  fetch('audio/vo/' + id + '.mp3.b64').then(function(r){
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.text();
+  }).then(function(b64){
+    try {
+      var bin = atob(b64.replace(/\s/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var u = URL.createObjectURL(new Blob([bytes], {type: 'audio/mpeg'}));
+      voCache[id] = u; voCacheOrder.push(id);
+      if (voCacheOrder.length > 60){
+        var old = voCacheOrder.shift();
+        try { URL.revokeObjectURL(voCache[old]); } catch(e){}
+        delete voCache[old];
+      }
+      voPlay(u);
+    } catch(e){ /* voice must never block the game */ }
+  }).catch(function(){ /* voice must never block the game */ });
+}
+function voPlay(u){
+  try {
+    if (!voAudio) voAudio = new Audio();
+    voAudio.pause();
+    voAudio.src = u;
+    var p = voAudio.play(); if (p && p.catch) p.catch(function(){});
+  } catch(e){}
+}
+document.addEventListener('pointerdown', voUnlock, {once:true});
+document.addEventListener('touchstart', voUnlock, {once:true});
 /* Taps that land on a choice button belong to the button — the
    container must neither advance the dialogue nor preventDefault()
    them (preventDefault on touchstart suppresses the button's own
@@ -7760,7 +8104,7 @@ function collectSave(){
     rel: rel, flags: flags,
     timeOfDay: timeOfDay, dayCount: dayCount, lang: lang, hints: hintSeen,
     turfCaptures: turfCaptures,
-    rep: rep, stashes: stashFound, penthouse: penthouseOwned, musicOn: musicOn,   /* v20261208.18 */
+    rep: rep, stashes: stashFound, penthouse: penthouseOwned, musicOn: musicOn, voiceOn: voiceOn,   /* v20261208.19 */
     carMods: {eng: playerMods.eng||0, arm: playerMods.arm||0, paint: playerMods.paint||null}
   };
 }
@@ -7810,6 +8154,7 @@ function applySave(d){
   if (d.stashes && typeof d.stashes === 'object') stashFound = d.stashes;
   penthouseOwned = !!d.penthouse;
   if (typeof d.musicOn === 'boolean') musicOn = d.musicOn;
+  if (typeof d.voiceOn === 'boolean') voiceOn = d.voiceOn;   /* v20261208.19 — old saves default to voice ON */
   startMission();
 }
 function idWarn(msg){
@@ -8883,7 +9228,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.18';
+var GAME_VERSION = '20261208.19';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9108,6 +9453,12 @@ var CHANGELOG = [
     { title:{zh:'联机', en:'Multiplayer'}, items:[
       {zh:'队友第一次进房间时会弹出联机合作说明：怎么去帮忙、奖励怎么分', en:'The first teammate to join your room now gets a short co-op intro: how to help on missions and how the reward is shared'}
     ]}
+  ]},
+  { v:'20261208.19', date:'2026-12-10', groups:[
+    { title:{zh:'剧情配音', en:'Dialogue Voice Acting'}, items:[
+      {zh:'主线剧情对白全部配上英文语音：每个角色都有自己的声音（David、Victor、Michael、Hayes 医生、Victoria、Walker 警探……），对白出现时自动播放；字幕还是中英双语', en:'Every main-story dialogue line now speaks in English: each character has their own voice (David, Victor, Michael, Dr. Hayes, Victoria, Detective Walker and more), played automatically as the line appears — subtitles stay bilingual Chinese + English'},
+      {zh:'开始界面可以开关配音，默认开；声音加载失败也不会卡住游戏，对白照常显示', en:'Voice can be switched on or off from the start screen (on by default); if a clip fails to load, the game never stalls — the dialogue simply shows as text'}
+    ]}
   ]}
 ];
 var verModalOpen = false;
@@ -9182,6 +9533,7 @@ function applyLang(){
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
   document.getElementById('musicBtn').textContent = TL({en: musicOn ? '🎵 Music: ON' : '🎵 Music: OFF', zh: musicOn ? '🎵 音乐：开' : '🎵 音乐：关'});
+  document.getElementById('voiceBtn').textContent = TL({en: voiceOn ? '🔊 Voice: ON' : '🔊 Voice: OFF', zh: voiceOn ? '🔊 配音：开' : '🔊 配音：关'});
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
   document.getElementById('saveBtn').textContent = lang==='zh' ? '💾 保存' : '💾 SAVE';   /* the one and only save control — labelled, never just an icon */
   document.getElementById('btnCannon').innerHTML = lang==='zh' ? '开炮<small>CANNON</small>' : 'FIRE<small>CANNON</small>';
@@ -9203,6 +9555,7 @@ function toggleLang(){ lang = lang==='zh' ? 'en' : 'zh'; applyLang(); }
 document.getElementById('langBtn').onclick = function(){ initAudio(); toggleLang(); };
 document.getElementById('startLang').onclick = function(){ toggleLang(); };
 document.getElementById('musicBtn').onclick = function(){ musicOn = !musicOn; applyLang(); };   /* v20261208.18 — adaptive music on/off, saved with the game */
+document.getElementById('voiceBtn').onclick = function(){ voiceOn = !voiceOn; if (!voiceOn) stopVoice(); applyLang(); };   /* v20261208.19 — dialogue voice on/off, saved with the game */
 document.getElementById('muteBtn').onclick = function(){
   initAudio(); muted = !muted;
   this.textContent = muted ? '🔇' : '🔊';
