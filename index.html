@@ -1798,9 +1798,21 @@ var MOD_PAINTS = [
   {c:'#e8e4da', en:'Pearl White', zh:'珍珠白'}
 ];
 
+/* v20261208.31 — hidden protagonist health: the REAL max is 3× the old
+   value (300, set in newPlayer below), but every on-screen number and bar
+   still uses the old 100 scale, so the extra health is invisible.
+   GAMEPLAY uses player.maxHp (300): damage, death at 0, heal caps,
+   full-HP checks, safehouse/mission resets, pickups, save/load.
+   RENDERING uses the hpDispFrac / hpDispNum helpers (capped at 100): HUD bar and
+   label, the floating bar over David (on foot, in a car, indoors), and
+   the number other players see for David in multiplayer. NPCs and
+   vehicles keep their own hp/maxHp — untouched. */
+var HP_DISPLAY_MAX = 100;
+function hpDispFrac(){ return Math.max(0, Math.min(1, player.hp / HP_DISPLAY_MAX)); }
+function hpDispNum(){ return Math.min(HP_DISPLAY_MAX, Math.ceil(player.hp)); }
 function newPlayer(){
   return {
-    x: 6735, y: 6850, a: -Math.PI/2, r: 15, hp: 100, maxHp: 100,
+    x: 6735, y: 6850, a: -Math.PI/2, r: 15, hp: 300, maxHp: 300,
     gifts: 0, giftPts: 0,
     money: 120, shirt: '#e8e4da', style: 'tank', skin: '#f0c8a0', name: 'David Lysander',
     /* Starting weapon (David): a brand-new game begins with the
@@ -3407,7 +3419,7 @@ function buyItem(it){
   if (it.heal){
     if (player.hp>=player.maxHp){ toast(T('fullHp'), '#e5484d'); return; }
     player.money -= it.price; player.hp = Math.min(player.maxHp, player.hp + it.heal);
-    sfx('eat'); toast(T('healFromFood').replace('%s', it.heal>=999 ? (player.maxHp) : it.heal), '#8fd06a');
+    sfx('eat'); toast(T('healFromFood').replace('%s', it.heal>=999 ? HP_DISPLAY_MAX : it.heal), '#8fd06a');
   } else if (it.penthouse){
     player.money -= it.price; penthouseOwned = true; sfx('buy'); toast(TL({en:'🏢 The penthouse is yours — sleep here anytime!', zh:'🏢 顶层公寓是你的了——随时可以来睡觉！'}), '#8fd06a');
   } else if (it.shirt){
@@ -7026,18 +7038,18 @@ function render(){
     var plSw = swingOffset(player);
     drawPerson(player.x, player.y, player.a, player.shirt, player.skin, 1.08, false, player.stepPh, player.style, player.weapon!=='fist', '#d9b45c', plSw);
     drawWeaponInHand(player.x, player.y, player.a, player.weapon, plSw);
-    var pFrac = player.hp/player.maxHp;
+    var pFrac = hpDispFrac();
     hpBar(player.x, player.y-30, 52, pFrac, hpColor(pFrac, '#7dd069'));
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(((typeof mpMyName==='function') ? mpMyName() : 'David Lysander') + ' · ' + Math.ceil(player.hp), player.x, player.y-34);
+    ctx.fillText(((typeof mpMyName==='function') ? mpMyName() : 'David Lysander') + ' · ' + hpDispNum(), player.x, player.y-34);
     if (player.reloadT>0){ ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(T('reloading'), player.x, player.y-44); }
   }
   if (player.inCar && !player.dead){
     /* while driving, David's bar rides above the car so damage is still readable */
-    var cFrac = player.hp/player.maxHp;
+    var cFrac = hpDispFrac();
     hpBar(player.x, player.y-40, 52, cFrac, hpColor(cFrac, '#7dd069'));
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(((typeof mpMyName==='function') ? mpMyName() : 'David Lysander') + ' · ' + Math.ceil(player.hp), player.x, player.y-44);
+    ctx.fillText(((typeof mpMyName==='function') ? mpMyName() : 'David Lysander') + ' · ' + hpDispNum(), player.x, player.y-44);
   }
   /* remote players (multiplayer only — a no-op in single player) */
   if (typeof drawRemotePlayers==='function') drawRemotePlayers();
@@ -7161,10 +7173,10 @@ function renderInterior(){
   /* player (with overhead health bar indoors too) */
   drawPerson(player.x, player.y, player.a, player.shirt, player.skin, 1.08, false, player.stepPh, player.style, player.weapon!=='fist', '#d9b45c');
   drawWeaponInHand(player.x, player.y, player.a, player.weapon);
-  var iFrac = player.hp/player.maxHp;
+  var iFrac = hpDispFrac();
   hpBar(player.x, player.y-30, 52, iFrac, hpColor(iFrac, '#7dd069'));
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('David Lysander · ' + Math.ceil(player.hp), player.x, player.y-34);
+  ctx.fillText('David Lysander · ' + hpDispNum(), player.x, player.y-34);
   ctx.restore();
   /* interior coords for camera-based code */
   cam.x = -ox; cam.y = -oy;
@@ -7298,14 +7310,14 @@ function updateHUD(){
     var rpEl = document.getElementById('repPill');
     if (rpEl) rpEl.textContent = repTxt;
   }
-  var hpFrac = Math.max(0, player.hp/player.maxHp);
-  var hpKey = Math.round(hpFrac*200) + '|' + player.maxHp;
+  var hpFrac = hpDispFrac();
+  var hpKey = Math.round(hpFrac*200) + '|' + HP_DISPLAY_MAX;
   if (hudCache.hp !== hpKey){
     hudCache.hp = hpKey;
     var hpBarEl = document.getElementById('hpBar');
     hpBarEl.style.width = (hpFrac*100) + '%';
     hpBarEl.style.background = hpFrac<=0.25 ? 'linear-gradient(#ff6b6b,#c0272d)' : hpFrac<=0.5 ? 'linear-gradient(#ffb02e,#d97706)' : 'linear-gradient(#e5484d,#a11d21)';
-    document.getElementById('hpLabel').textContent = T('health') + '  ' + Math.ceil(player.hp) + ' / ' + player.maxHp;
+    document.getElementById('hpLabel').textContent = T('health') + '  ' + hpDispNum() + ' / ' + HP_DISPLAY_MAX;
   }
   var w = WById(player.weapon);
   var weapTxt = w.icon + ' ' + TL(w.name);
@@ -9192,14 +9204,14 @@ function drawRemotePlayers(){
     if (p.v){
       var vt = VTYPES[p.v] || VTYPES.sedan;
       drawCarShape({ x:p.x, y:p.y, a:p.a, vtype:p.v, color:p.vc || ch.car, l:vt.l, w:vt.w, dead:false, hp:100, maxHp:100, z:p.z || 0, riderShirt:ch.shirt });
-      hpBar(p.x, p.y - 46, 52, Math.max(0, p.hp) / 100, hpColor(Math.max(0, p.hp) / 100, '#ffd83d'));
+      hpBar(p.x, p.y - 46, 52, Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), hpColor(Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), '#ffd83d'));
       ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.name + ' · ' + Math.max(0, Math.ceil(p.hp)), p.x, p.y - 50);
+      ctx.fillText(p.name + ' · ' + Math.min(HP_DISPLAY_MAX, Math.max(0, Math.ceil(p.hp))), p.x, p.y - 50);
     } else {
       drawPerson(p.x, p.y, p.a, ch.shirt, ch.skin, 1.05, false, p.w, ch.style, false, ch.hair);
-      hpBar(p.x, p.y - 30, 52, Math.max(0, p.hp) / 100, hpColor(Math.max(0, p.hp) / 100, '#ffd83d'));
+      hpBar(p.x, p.y - 30, 52, Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), hpColor(Math.min(1, Math.max(0, p.hp) / HP_DISPLAY_MAX), '#ffd83d'));
       ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.name + ' · ' + Math.max(0, Math.ceil(p.hp)), p.x, p.y - 34);
+      ctx.fillText(p.name + ' · ' + Math.min(HP_DISPLAY_MAX, Math.max(0, Math.ceil(p.hp))), p.x, p.y - 34);
     }
   }
 }
@@ -9624,7 +9636,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.30';
+var GAME_VERSION = '20261208.31';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9931,6 +9943,11 @@ var CHANGELOG = [
   { v:'20261208.30', date:'2026-12-10', groups:[
     { title:{zh:'语言', en:'Language'}, items:[
       {zh:'首次打开时自动跟随手机系统语言：中文手机进中文，英文和其他语言的手机进英文；手动切换语言后会记住选择，下次打开沿用，随时可以再切换', en:'First launch now follows the phone system language: Chinese devices start in Chinese, English and all other languages start in English; a manually chosen language is remembered and kept on later launches, and can still be switched any time'}
+    ]}
+  ]},
+  { v:'20261208.31', date:'2026-12-10', groups:[
+    { title:{zh:'主角血量', en:'Protagonist Health'}, items:[
+      {zh:'主角的真实血量变成原来的 3 倍（300），但是血条和血量数字显示一点没变：满血还是显示 100 / 100，多出来的血量看不出来；受到的伤害、回血和死亡都按真实血量算', en:'The protagonist\'s real health is now 3× the old value (300), but the health bar and numbers look exactly the same: full health still reads 100 / 100 and the extra health is invisible; damage, healing and death are all judged on the real value'}
     ]}
   ]}
 ];
