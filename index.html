@@ -981,7 +981,25 @@ window.addEventListener('orientationchange', function(){
 });
 
 /* ---------------- i18n ---------------- */
-var lang = 'zh';
+var lang = 'zh';   /* build default: 'zh' on the web build, 'en' on the downloadable index-en.html */
+/* v20261208.30 — first-run language follows the device; a manually
+   toggled choice is saved in sl_settings and always wins.
+   No saved choice: a Chinese device (navigator.language starting with
+   'zh') starts in Chinese; English and every other language start in
+   English. If the device reports no language at all, keep the build
+   default. In the en build the default is English and detection never
+   turns it Chinese-first — only a saved 'zh' choice does that. */
+(function(){
+  try {
+    var ss = null;
+    try { ss = JSON.parse(localStorage.getItem('sl_settings') || '{}'); } catch(e){}
+    if (ss && (ss.lang === 'zh' || ss.lang === 'en')) { lang = ss.lang; return; }
+    var dl = '';
+    try { dl = navigator.language || (navigator.languages && navigator.languages[0]) || ''; } catch(e){}
+    if (typeof dl === 'string') dl = dl.toLowerCase();
+    if (lang === 'zh' && dl) lang = (dl.indexOf('zh') === 0) ? 'zh' : 'en';
+  } catch(e){}
+})();
 var STR = {
   start:{en:'START GAME',zh:'开始游戏'},
   intro:{en:'San Vesper, California — 1998. David Lysander is 22, broke, and three weeks behind on the rent for a walk-up in Eastside. His childhood friend Michael Romano has work — the kind that pays in cash and asks no questions. It leads to the Moretti family, to a chemist named Richard Hayes with a brilliant mind and a ruined life, to a reporter named Victoria Hayes who asks one question too many, and to Detective James Walker, who is building a case with David\u2019s name on the folder. Five acts. Forty missions. Every man has a price — what will yours be?',zh:'加州圣维斯珀，1998 年。David Lysander，22 岁，身无分文，东区一间小公寓的房租已经拖了三周。他的发小迈克尔·罗曼诺手里有活儿——现金结账、不问来路的那种。这条路通向莫雷蒂家族，通向一位才华横溢却人生尽毁的化学家理查德·海斯，通向问错了一个问题的记者维多利亚·海斯，也通向詹姆斯·沃克警探——他的案卷文件夹上，写着 David 的名字。五幕，四十个任务。每个人都有价码——你的，是多少？'},
@@ -1708,8 +1726,8 @@ var musicOn = true;
 var voiceOn = true;   /* v20261208.19 — dialogue voice acting on/off: a setting like musicOn, survives a new game, saved with the game */
 /* v20261208.20 — sound settings persist across loads (localStorage), so
    the VARELON splash can respect them before any save is loaded. */
-function saveSettings(){ try { localStorage.setItem('sl_settings', JSON.stringify({musicOn: musicOn, voiceOn: voiceOn})); } catch(e){} }
-try { var _ss = JSON.parse(localStorage.getItem('sl_settings') || '{}'); if (typeof _ss.musicOn === 'boolean') musicOn = _ss.musicOn; if (typeof _ss.voiceOn === 'boolean') voiceOn = _ss.voiceOn; } catch(e){}
+function saveSettings(){ try { localStorage.setItem('sl_settings', JSON.stringify({musicOn: musicOn, voiceOn: voiceOn, lang: lang})); } catch(e){} }
+try { var _ss = JSON.parse(localStorage.getItem('sl_settings') || '{}'); if (typeof _ss.musicOn === 'boolean') musicOn = _ss.musicOn; if (typeof _ss.voiceOn === 'boolean') voiceOn = _ss.voiceOn; if (_ss.lang === 'zh' || _ss.lang === 'en') lang = _ss.lang; } catch(e){}
 var hitStopT = 0;
 var STASHES = [
   {x:5450, y:6650}, {x:7050, y:5200}, {x:900, y:1500}, {x:2400, y:2400},
@@ -9606,7 +9624,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.29';
+var GAME_VERSION = '20261208.30';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9909,6 +9927,11 @@ var CHANGELOG = [
     { title:{zh:'工作室标志', en:'Studio Logo'}, items:[
       {zh:'游戏开头的标志换成了新的 VARELON STUDIOS 标志（金色 V 形缎带），工作室名字也从 ARCADEN STUDIOS 改成了 VARELON STUDIOS；标志出现的方式、音效、按钮大小位置一点没变', en:'The opening logo is now the new VARELON STUDIOS mark (a gold V-shaped ribbon), and the studio name changed from ARCADEN STUDIOS to VARELON STUDIOS. How the logo appears, the sound, and all button sizes and positions are exactly the same'}
     ]}
+  ]},
+  { v:'20261208.30', date:'2026-12-10', groups:[
+    { title:{zh:'语言', en:'Language'}, items:[
+      {zh:'首次打开时自动跟随手机系统语言：中文手机进中文，英文和其他语言的手机进英文；手动切换语言后会记住选择，下次打开沿用，随时可以再切换', en:'First launch now follows the phone system language: Chinese devices start in Chinese, English and all other languages start in English; a manually chosen language is remembered and kept on later launches, and can still be switched any time'}
+    ]}
   ]}
 ];
 var verModalOpen = false;
@@ -10011,7 +10034,7 @@ function applyLang(){
   else if (gameOn && missionIdx>=TOTAL_CH) setObjective(T('freeRoam'));
   if (shopOpenType) openShopRefresh();
 }
-function toggleLang(){ lang = lang==='zh' ? 'en' : 'zh'; applyLang(); }
+function toggleLang(){ lang = lang==='zh' ? 'en' : 'zh'; saveSettings(); applyLang(); }
 document.getElementById('langBtn').onclick = function(){ initAudio(); toggleLang(); };
 document.getElementById('startLang').onclick = function(){ toggleLang(); };
 document.getElementById('musicBtn').onclick = function(){ musicOn = !musicOn; saveSettings(); applyLang(); };   /* v20261208.18 — adaptive music on/off, saved with the game */
