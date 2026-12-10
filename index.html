@@ -1389,6 +1389,10 @@ function resetWorld(){
   spawnCar(4450, 2380, 0, false, false, 'prop');
   spawnCar(6170, 4760, 0, false, false, 'sports');
   spawnCar(1370, 4760, Math.PI/2, false, false, 'moto');
+  /* two Sovereigns parked in West Hills (the wealthy district):
+     big late-1970s luxury sedans waiting outside the big houses */
+  spawnCar(5370, 1700, Math.PI/2, false, false, 'sovereign');
+  spawnCar(6970, 900, 0, false, false, 'sovereign');
   /* ambient peds: busy city streets in LS / SF / LV + a few out in the country */
   for (var k=0;k<34;k++) spawnPed(5100+Math.random()*2400, 5100+Math.random()*2400, 'civ');
   for (var k2=0;k2<14;k2++) spawnPed(400+Math.random()*2300, 400+Math.random()*2300, 'civ');
@@ -1410,6 +1414,7 @@ var carColors = ['#b03a2e','#2e5fb0','#c9c9c9','#3a3a3a','#c9a227','#2e8c5a','#7
    max/accel = player driving, tSpd = traffic cruising speed. */
 var VTYPES = {
   sedan:    {name:{en:'Sedan',zh:'轿车'},       w:26, l:48, hp:120, max:330, accel:300, tSpd:150},
+  sovereign:{name:{en:'Sovereign',zh:'君主'},   w:30, l:58, hp:300, max:430, accel:210, tSpd:0, turn:2.3},
   taxi:     {name:{en:'Taxi',zh:'出租车'},      w:26, l:48, hp:120, max:330, accel:300, tSpd:150},
   pickup:   {name:{en:'Pickup',zh:'皮卡'},      w:28, l:52, hp:150, max:310, accel:280, tSpd:140},
   van:      {name:{en:'Van',zh:'厢式货车'},     w:28, l:54, hp:160, max:290, accel:270, tSpd:135},
@@ -1451,6 +1456,7 @@ function spawnCar(x,y,a,traffic,isCop,vtype){
   var col = carColors[Math.floor(Math.random()*carColors.length)];
   if (vt==='taxi') col = '#e8b91c'; else if (vt==='ambulance') col = '#eef0ee';
   else if (vt==='firetruck') col = '#c0272d'; else if (vt==='tank') col = '#4a5238';
+  else if (vt==='sovereign') col = ['#5e2129','#2f3e46','#6b5b2e'][Math.floor(Math.random()*3)];
   else if (vt==='plane') col = '#dfe3e6'; else if (vt==='cop') col = '#dfe3e6';
   else if (vt==='prop') col = ['#c0392b','#e8b91c','#2e7d8c'][Math.floor(Math.random()*3)];
   else if (vt==='jet') col = '#9fb4c8'; else if (vt==='heli') col = '#2c3e57';
@@ -4466,6 +4472,7 @@ function carMass(c){
   var m = c.l * c.w;
   if (c.vtype==='tank') m *= 8;
   else if (c.vtype==='truck' || c.vtype==='bus' || c.vtype==='firetruck') m *= 1.8;
+  else if (c.vtype==='sovereign') m *= 1.5;   /* the heavy sedan shoves lighter cars around */
   return m;
 }
 function segSegClosest(ax, ay, bx, by, cx, cy, dx, dy, out){
@@ -4729,6 +4736,7 @@ function updatePlayer(dt){
       while (diffA>Math.PI) diffA -= Math.PI*2;
       while (diffA<-Math.PI) diffA += Math.PI*2;
       var turnRate = 5 + 11*joyMag;   /* ~5 rad/s feather touch → 16 rad/s full push */
+      if (VT.turn) turnRate *= VT.turn/3.4;   /* per-type turn authority (only the Sovereign carries one): the heavy sedan swings its nose round slower than the nimble cars */
       var maxStep = turnRate*dt;
       if (Math.abs(diffA)<=maxStep) c.a = targetA;
       else c.a += (diffA>0 ? maxStep : -maxStep);
@@ -4737,7 +4745,7 @@ function updatePlayer(dt){
          full authority from a standstill (pivot) through road
          speeds, gently damped only at the very top end. Reversing
          past a crawl inverts it, as a real wheel does. */
-      var steerBase = c.vtype==='moto' ? 3.6 : (c.vtype==='truck'||c.vtype==='bus') ? 2.6 : c.vtype==='tank' ? 2.7 : isPlane(c) ? 1.25 : 3.4;
+      var steerBase = VT.turn || (c.vtype==='moto' ? 3.6 : (c.vtype==='truck'||c.vtype==='bus') ? 2.6 : c.vtype==='tank' ? 2.7 : isPlane(c) ? 1.25 : 3.4);
       var spdAbs = Math.abs(c.spd);
       var spd01 = Math.min(1, spdAbs/(VT.max||330));
       var kbRate = steerBase * (1 - 0.35*spd01*spd01);
@@ -5354,6 +5362,10 @@ function drawCarShape(c){
     ctx.fillStyle = glass; roundRect(-2, -c.w/2+4, 13, c.w-8, 4); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(-c.l/2+1, -c.w/2+1, 5, c.w-2);            /* spoiler */
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(-c.l/2, -2.5, c.l, 5);              /* stripe */
+  } else if (vt==='sovereign'){
+    ctx.fillStyle = 'rgba(20,16,12,0.55)'; roundRect(-c.l*0.3, -c.w/2+3, c.l*0.36, c.w-6, 3); ctx.fill();   /* dark vinyl roof */
+    ctx.fillStyle = glass; roundRect(-2, -c.w/2+5, 13, c.w-10, 3); ctx.fill(); roundRect(-c.l/2+5, -c.w/2+5, 8, c.w-10, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(232,226,205,0.55)'; ctx.fillRect(-c.l/2+3, -1, c.l-6, 2);                          /* chrome side trim */
   } else if (vt==='muscle'){
     ctx.fillStyle = glass; roundRect(-4, -c.w/2+4, 14, c.w-8, 3); ctx.fill(); roundRect(-c.l/2+5, -c.w/2+4, 8, c.w-8, 3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; roundRect(c.l*0.08, -5, 12, 10, 2); ctx.fill();        /* hood scoop */
@@ -5630,32 +5642,39 @@ function render(){
       /* bar sits above the head; name / badge labels sit above the bar */
       hpBar(p.x, p.y-27, p.kind==='sweet' ? 48 : 42, frac, hpColor(frac, baseCol));
       ctx.textAlign = 'center';
+      var labelTxt = null, labelCol = null, labelFont = 'bold 9px sans-serif';
       if (p.kind==='sweet'){
-        ctx.fillStyle = '#8fd06a'; ctx.font = 'bold 11px sans-serif';
-        ctx.fillText('MICHAEL', p.x, p.y-31);
+        labelTxt = 'MICHAEL'; labelCol = '#8fd06a'; labelFont = 'bold 11px sans-serif';
       } else if (p.kind==='cop'){
-        ctx.fillStyle = '#cfe0ff'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('police'), p.x, p.y-31);
+        labelTxt = T('police'); labelCol = '#cfe0ff';
       } else if (p.kind==='gf'){
-        ctx.fillStyle = '#ff7dab'; ctx.font = '13px sans-serif';
-        ctx.fillText('♥', p.x, p.y-38+Math.sin(perfNow/300)*1.5);
-        ctx.fillStyle = '#ffd7e6'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText('VICTORIA', p.x, p.y-31);
+        labelTxt = 'VICTORIA'; labelCol = '#ffd7e6';
       } else if (p.kind==='balla'){
-        ctx.fillStyle = '#e9b8f5'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('ballasTag'), p.x, p.y-31);
+        labelTxt = T('ballasTag'); labelCol = '#e9b8f5';
       } else if (p.kind==='shark'){
-        ctx.fillStyle = '#a8ccff'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('sharkTag'), p.x, p.y-31);
+        labelTxt = T('sharkTag'); labelCol = '#a8ccff';
       } else if (p.kind==='viper'){
-        ctx.fillStyle = '#ffb0a3'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('viperTag'), p.x, p.y-31);
+        labelTxt = T('viperTag'); labelCol = '#ffb0a3';
       } else if (p.kind==='royal'){
-        ctx.fillStyle = '#ffd9a8'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('royalTag'), p.x, p.y-31);
+        labelTxt = T('royalTag'); labelCol = '#ffd9a8';
       } else if (p.kind==='grove'){
-        ctx.fillStyle = '#a8e6a1'; ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(T('groveTag') + (p.follow ? ' 📞' : ''), p.x, p.y-31);
+        labelTxt = T('groveTag') + (p.follow ? ' 📞' : ''); labelCol = '#a8e6a1';
+      }
+      if (labelTxt !== null){
+        /* clamp the label centre so the whole name stays on screen:
+           measure the text first, then keep its centre at least half
+           a label-width away from each screen edge (world coords:
+           the visible band runs from cam.x to cam.x+W) */
+        ctx.font = labelFont;
+        var labelHalf = ctx.measureText(labelTxt).width / 2;
+        var labelX = Math.max(cam.x + labelHalf, Math.min(cam.x + W - labelHalf, p.x));
+        if (p.kind==='gf'){
+          ctx.fillStyle = '#ff7dab'; ctx.font = '13px sans-serif';
+          ctx.fillText('♥', labelX, p.y-38+Math.sin(perfNow/300)*1.5);
+          ctx.font = labelFont;
+        }
+        ctx.fillStyle = labelCol;
+        ctx.fillText(labelTxt, labelX, p.y-31);
       }
     }
   });
@@ -8173,7 +8192,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.14';
+var GAME_VERSION = '20261208.16';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -8348,6 +8367,16 @@ var CHANGELOG = [
   { v:'20261208.14', date:'2026-12-09', groups:[
     { title:{zh:'Vesto 新品', en:'New at Vesto'}, items:[
       {zh:'Vesto 服装店新增两件高端服装：量身定制炭灰西装（$480）和金边皮夹克（$320），赚到的钱有新地方花了', en:'Two premium pieces are new at Vesto clothing stores: the Tailored Charcoal Suit ($480) and the Gold-Trim Leather Jacket ($320) — a new place to spend your earnings'}
+    ]}
+  ]},
+  { v:'20261208.15', date:'2026-12-09', groups:[
+    { title:{zh:'显示修正', en:'Display Fix'}, items:[
+      {zh:'名字标签不再被屏幕边缘裁切', en:'NPC name labels no longer clip at the screen edge'}
+    ]}
+  ]},
+  { v:'20261208.16', date:'2026-12-10', groups:[
+    { title:{zh:'新车', en:'New Car'}, items:[
+      {zh:'新增可驾驶轿车「君主」（Sovereign）：七十年代末的大型豪华轿车——起步慢，但极速高、车身沉、特别耐撞，要撞坏得费一番功夫；西山（富人区）停着两辆，过去就能开走', en:'New drivable car, the Sovereign: a big late-1970s luxury sedan — slow off the line, but with a high top speed, real heft, and durability that takes a beating before it breaks down. Two are parked in West Hills, ready to drive away'}
     ]}
   ]}
 ];
