@@ -125,7 +125,7 @@
       #stick { position: fixed; left: -200px; top: -200px; width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); pointer-events: none; display: none; z-index: 7; }
       #stick.on { display: block; }
       #stickKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.4); }
-      .actBtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(0,0,0,.55); color: #fff; font-weight: 800; cursor: pointer; text-shadow: 0 1px 0 #000; }
+      .actBtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(0,0,0,.55); color: #fff; font-weight: 800; cursor: pointer; text-shadow: 0 1px 0 #000; padding: 0; }   /* .28 — padding:0: the UA default button padding (6px a side) would steal the room the single-language labels need — CANNON at 15px needs the full 72px content width of the .27 box. Box size/position unchanged; the text stays centred. */
       .actBtn:active { filter: brightness(1.35); }
       #btnFire { right: 20px; bottom: calc(26px + env(safe-area-inset-bottom)); width: 86px; height: 86px; background: rgba(178,34,34,.75); font-size: 17px; }
       #btnEnter { right: 118px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 62px; height: 62px; background: rgba(46,110,52,.8); font-size: 14px; }
@@ -162,6 +162,11 @@
          appears in any other car, in a plane, or on foot. While
          the cannon is on cooldown it dims (.cool) until ready. */
       #btnCannon { right: 22px; bottom: calc(164px + env(safe-area-inset-bottom)); width: 76px; height: 76px; background: rgba(122,54,16,.88); border-color: rgba(255,176,46,.9); font-size: 19px; line-height: 1.15; letter-spacing: 1px; display: none; }
+      /* .28 — single-language labels: in English mode CANNON (6 caps)
+         is too wide for the .27 box at 19px, so it runs one step
+         smaller (15px still clears the 76px box with room). The box
+         itself never changes size or position. */
+      html[lang="en"] #btnCannon { font-size: 15px; }
       #btnCannon small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #ffd9a8; margin-top: 2px; }
       body.tankdrive #btnCannon { display: block; }
       #btnCannon.cool { opacity: .45; }
@@ -566,6 +571,9 @@
         /* Tank cannon — above the gas pedal, centred over it
            (gas centre 55px from the right), clear of the stats */
         #touchUI #btnCannon { right: calc(24px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
+        /* .28 — in English mode CANNON needs 12px to fit the same
+           62px box (15px would spill ~8px); box unchanged. */
+        html[lang="en"] #touchUI #btnCannon { font-size: 12px; }
         /* CALL (.25) — right edge, mid-height, below the system row
            and above USE: the spot David circled. TOP-anchored (not
            bottom): the action cluster rises with the bottom inset,
@@ -729,9 +737,9 @@
       <button class="actBtn" id="btnEnter">CAR</button>
       <button class="actBtn" id="btnAct">USE</button>
       <button class="actBtn" id="btnWeap">GUN</button>
-      <button class="actBtn" id="btnGas">油门<small>GAS</small></button>
-      <button class="actBtn" id="btnBrake">刹车<small>BRAKE</small></button>
-      <button class="actBtn" id="btnCannon">开炮<small>CANNON</small></button>
+      <button class="actBtn" id="btnGas">油门</button>
+      <button class="actBtn" id="btnBrake">刹车</button>
+      <button class="actBtn" id="btnCannon">开炮</button>
       <button class="actBtn" id="btnCall">📞 召集</button>
       <button class="actBtn" id="btnMod">🔧 改装</button>
     </div>
@@ -867,7 +875,7 @@
         </div>
       </div>
       <button id="startBtn"></button><br />
-      <button id="startLang">English / 中文</button>
+      <button id="startLang">EN</button>
       <button id="musicBtn">🎵 音乐：开</button>
       <button id="voiceBtn">🔊 配音：开</button>
     </div></div>
@@ -9598,7 +9606,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.27';
+var GAME_VERSION = '20261208.28';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9891,6 +9899,11 @@ var CHANGELOG = [
     { title:{zh:'横屏按钮', en:'Landscape Buttons'}, items:[
       {zh:'横屏的开火、互动、上车、武器四个按钮整体往上挪了一点、往中间靠了一点，也稍微大了一点点（开火 76，互动、上车、武器 56），点起来更顺手；矮屏上整组又往左多挪了一点，刚好躲开召集按钮和中间的提示条；其他东西一点没变', en:'The four landscape action buttons — FIRE, USE, CAR and GUN — moved up a little and toward the centre a little, and grew a tiny bit (FIRE 76, the other three 56), so they are easier to tap; on short screens the whole group shifted a little further left to clear both the summon button and the centre hint bar. Everything else is untouched'}
     ]}
+  ]},
+  { v:'20261208.28', date:'2026-12-10', groups:[
+    { title:{zh:'按钮语言', en:'Button Language'}, items:[
+      {zh:'驾驶按钮（油门、刹车、开炮）不再中英混排：中文模式只显示中文，英文模式只显示英文，切换语言立刻换字；开炮在英文模式下字号小一档，刚好塞进原来的按钮框，按钮大小位置一点没变；开始界面的语言按钮也一样（原来两边都写着“English / 中文”）；其他按钮这次全查了一遍，本来就是单语的，没动', en:'Driving buttons (GAS, BRAKE, CANNON) no longer mix both languages: Chinese mode shows Chinese only, English mode shows English only, and switching language re-labels them at once; CANNON runs one font step smaller in English mode so it fits the same button box, with button sizes and positions untouched. The start-screen language button got the same fix (it used to read "English / 中文" in both modes). Every other button was audited too and was already single-language'}
+    ]}
   ]}
 ];
 var verModalOpen = false;
@@ -9964,6 +9977,7 @@ function applyLang(){
   document.getElementById('hpLabel').textContent = T('health');
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
+  document.getElementById('startLang').textContent = lang==='zh' ? 'EN' : '中文';   /* .28 — the start-screen toggle was hardcoded "English / 中文" in both modes; it now matches the HUD toggle (a single token: the language it switches to) */
   document.getElementById('musicBtn').textContent = TL({en: musicOn ? '🎵 Music: ON' : '🎵 Music: OFF', zh: musicOn ? '🎵 音乐：开' : '🎵 音乐：关'});
   document.getElementById('voiceBtn').textContent = TL({en: voiceOn ? '🔊 Voice: ON' : '🔊 Voice: OFF', zh: voiceOn ? '🔊 配音：开' : '🔊 配音：关'});
   document.getElementById('pauseBtn').title = TL({en:'Pause', zh:'暂停'});
@@ -9971,7 +9985,13 @@ function applyLang(){
   if (pauseMenuOpen) refreshPauseTexts();
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
   document.getElementById('saveBtn').textContent = lang==='zh' ? '💾 保存' : '💾 SAVE';   /* the one and only save control — labelled, never just an icon */
-  document.getElementById('btnCannon').innerHTML = lang==='zh' ? '开炮<small>CANNON</small>' : 'FIRE<small>CANNON</small>';
+  /* .28 — driving buttons are single-language now: the old labels
+     stacked Chinese + English (油门/GAS, 刹车/BRAKE, 开炮/CANNON)
+     in both modes, and the English cannon wrongly read FIRE. Same
+     boxes, same positions — only the text. */
+  document.getElementById('btnGas').textContent = lang==='zh' ? '油门' : 'GAS';
+  document.getElementById('btnBrake').textContent = lang==='zh' ? '刹车' : 'BRAKE';
+  document.getElementById('btnCannon').textContent = lang==='zh' ? '开炮' : 'CANNON';
   lastEnterTxt = null; refreshEnterBtn();   /* state-aware label: 上车/ENTER on foot, 下车/EXIT in a car */
   document.getElementById('btnAct').textContent = lang==='zh' ? '互动' : 'USE';
   document.getElementById('btnWeap').textContent = lang==='zh' ? '武器' : 'GUN';
