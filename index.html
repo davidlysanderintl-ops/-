@@ -544,11 +544,16 @@
            its live size, so this stays exact */
         #touchUI #stick { width: 104px; height: 104px; }
         #touchUI #stickKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
-        /* On-foot action cluster — compact 2×2 at the right edge */
-        #touchUI #btnFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 13px; }
-        #touchUI #btnAct { right: calc(20px + env(safe-area-inset-right)); bottom: calc(62px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 12px; }
-        #touchUI #btnWeap { right: calc(102px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 12px; }
-        #touchUI #btnEnter { right: calc(102px + env(safe-area-inset-right)); bottom: calc(60px + env(safe-area-inset-bottom)); width: 44px; height: 44px; font-size: 12px; }
+        /* On-foot action cluster — back to the big tight .24 2×2
+           (FIRE 74, USE/GUN/CAR 54, 8px gaps). Restored in .26: the
+           .25 shrink to 44px was too small and too spread out.
+           On ≤410px-tall screens the short-screen tier below shifts
+           the whole cluster 47px left so USE clears the .25 summon
+           button at the right edge. */
+        #touchUI #btnFire { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 74px; height: 74px; font-size: 15px; }
+        #touchUI #btnAct { right: calc(20px + env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
+        #touchUI #btnWeap { right: calc(102px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
+        #touchUI #btnEnter { right: calc(102px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 12.5px; }
         /* Driving — shorter pedals; EXIT above the brake pedal,
            centred over it (brake centre 129px from the right) */
         #touchUI #btnGas { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
@@ -626,12 +631,25 @@
          62px cannon no longer fits even re-hung), keeping it centred
          over the gas pedal (centre 55px from the right). The exit
          button also shrinks to 52px so it clears the row by 7px.
-         Only tank-driving geometry changes; on-foot layout and taller
-         screens (e.g. 932×430, where the cannon already clears by
-         17px) are untouched. */
+         .26 adds the on-foot shift: the restored .24 cluster would
+         climb into the summon button on a 390px screen, so the four
+         on-foot buttons move 47px left here (taller screens keep the
+         exact .24 positions). Nothing else changes in this tier. */
       @media (orientation: landscape) and (max-height: 410px) and (pointer: coarse) {
         #touchUI #btnGas { height: 80px; }
         #touchUI #btnCannon { bottom: calc(100px + env(safe-area-inset-bottom)); height: 54px; right: calc(28px + env(safe-area-inset-right)); }
+        /* .26 — on short screens the restored .24 cluster would climb
+           into the .25 summon button (USE top 242 vs summon bottom
+           260 at 844x390): shift the whole on-foot 2x2 left 47px so
+           USE clears the summon by 3px. Right column 20->67px, left
+           column 102->149px; sizes, bottoms and the 8px gaps unchanged.
+           Only the four on-foot buttons move — the summon, system row
+           and every other element stay put. The driving exit is
+           untouched: body.driving #btnEnter outranks this rule. */
+        #touchUI #btnFire { right: calc(67px + env(safe-area-inset-right)); }
+        #touchUI #btnAct { right: calc(67px + env(safe-area-inset-right)); }
+        #touchUI #btnWeap { right: calc(149px + env(safe-area-inset-right)); }
+        #touchUI #btnEnter { right: calc(149px + env(safe-area-inset-right)); }
       }
 
       /* ARCADEN STUDIOS splash (v20261208.20, gate redesign v20261208.22) —
@@ -9571,7 +9589,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.25';
+var GAME_VERSION = '20261208.26';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -9853,6 +9871,11 @@ var CHANGELOG = [
     { title:{zh:'横屏界面', en:'Landscape HUD'}, items:[
       {zh:'横屏时，暂停、音乐、语言、保存、地图那一排按钮往下挪了，武器弹药显示（比如 冲锋枪 8/64）和它之间留出了一段空隙，不再贴着；位置还是在右手边', en:'In landscape, the system button row (pause, music, language, save, map) moved down, leaving a clear gap under the weapon/ammo pill — it no longer sits right against it. It stays on the right edge'},
       {zh:'召集按钮从左下角挪到了右手边，放在系统按钮下面、开火按钮上面；用法不变，还是点一下召集、再点一下解散；为了给它腾地方，横屏的开火、互动、上车、武器按钮小了一点', en:'The summon button moved from the bottom-left corner to the right edge, below the system row and above the action buttons. It works exactly as before — tap to summon, tap again to dismiss. The fire, interact, enter and weapon buttons are a little smaller in landscape to make room for it'}
+    ]}
+  ]},
+  { v:'20261208.26', date:'2026-12-10', groups:[
+    { title:{zh:'横屏按钮', en:'Landscape Buttons'}, items:[
+      {zh:'横屏的开火、互动、上车、武器四个按钮恢复成原来大号的样子了（开火 74，互动、上车、武器 54），又大又紧，不再是 .25 那种小一圈的样子；其他东西一点没变，系统按钮那排和召集按钮的位置都还是 .25 的样子', en:'The four landscape action buttons — FIRE, USE, CAR and GUN — are back to their big .24 size (FIRE 74, the other three 54), big and tight again instead of the smaller .25 look. Everything else is untouched: the system button row and the summon button stay exactly where .25 put them'}
     ]}
   ]}
 ];
