@@ -38,6 +38,9 @@
       #money { font-size: 24px; font-weight: 800; color: #7dd069; text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.7); letter-spacing: 1px; white-space: nowrap; }
       #stars { font-size: 20px; letter-spacing: 2px; color: #3a3f35; text-shadow: 0 1px 0 #000; min-height: 24px; }
       #stars .on { color: #ffd83d; }
+      #stars.searching span.on { animation: starBlink .55s infinite alternate; }
+      @keyframes starBlink { from { opacity: 1; } to { opacity: .25; } }
+      #stars .srch { font-size: 12px; letter-spacing: 1px; color: #ffd83d; vertical-align: middle; margin-left: 4px; }
       #heroNameBox { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 154px; right: 224px; text-align: center; }
       #heroName { display: block; font-size: clamp(11px, 2vw, 14px); font-weight: 600; letter-spacing: 3px; color: rgba(245,242,223,.92); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       #heroCredit { margin-top: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.5px; color: rgba(207,214,196,.88); text-shadow: 0 1px 2px rgba(0,0,0,.9); line-height: 1.3; }
@@ -161,6 +164,7 @@
          spot), clear of the right-hand driving cluster. */
       #btnCall { left: 10px; top: 50%; transform: translateY(-50%); width: 66px; height: 66px; background: rgba(38,110,46,.88); border-color: rgba(125,208,105,.85); font-size: 14px; line-height: 1.2; display: none; }
       #btnCall.dismiss { background: rgba(146,74,26,.9); border-color: rgba(255,176,90,.9); }
+      #btnMod { left: 10px; top: calc(50% - 84px); transform: translateY(-50%); width: 66px; height: 66px; background: rgba(46,125,140,.88); border-color: rgba(255,176,46,.85); font-size: 14px; line-height: 1.2; display: none; }
       /* Navigation readout pill: target name + distance + bearing
          arrow, pinned under the title block whenever a waypoint is
          set (on foot or driving). Pointer-events none — display only. */
@@ -463,6 +467,7 @@
       <button class="actBtn" id="btnBrake">刹车<small>BRAKE</small></button>
       <button class="actBtn" id="btnCannon">开炮<small>CANNON</small></button>
       <button class="actBtn" id="btnCall">📞 召集</button>
+      <button class="actBtn" id="btnMod">🔧 改装</button>
     </div>
     <button id="interactBtn"></button>
     <button id="chatBtn" aria-label="Chat">💬<span id="chatBadge"></span></button>
@@ -712,6 +717,7 @@ var STR = {
     + '<div class="kbRow"><span class="kbKey">Q</span><span class="kbAct">Weapon wheel</span></div>'
     + '<div class="kbRow"><span class="kbKey">R</span><span class="kbAct">Reload</span></div>'
     + '<div class="kbRow"><span class="kbKey">C</span><span class="kbAct">Rally family crew (standing in your Eastside turf) — with a crew following, dismisses them instead</span></div>'
+    + '<div class="kbRow"><span class="kbKey">B</span><span class="kbAct">Modify your car at the Torque Works mod shop (drive into its lot downtown)</span></div>'
     + '<div class="kbRow"><span class="kbKey">M</span><span class="kbAct">Open / close the full map</span></div>'
     + '<div class="kbRow"><span class="kbKey">T</span><span class="kbAct">Chat (online rooms) — Enter sends, Esc closes</span></div>'
     + '<div class="kbRow"><span class="kbKey">1 / 2</span><span class="kbAct">Pick a dialogue reply</span></div>'
@@ -724,6 +730,7 @@ var STR = {
     + '<div class="kbRow"><span class="kbKey">Q</span><span class="kbAct">武器轮盘</span></div>'
     + '<div class="kbRow"><span class="kbKey">R</span><span class="kbAct">换弹</span></div>'
     + '<div class="kbRow"><span class="kbKey">C</span><span class="kbAct">召集家族成员（站在东区自己地盘里）——有兄弟跟着时按 C 解散他们</span></div>'
+    + '<div class="kbRow"><span class="kbKey">B</span><span class="kbAct">改装你的车（开进市中心扭矩改装店的停车场）</span></div>'
     + '<div class="kbRow"><span class="kbKey">M</span><span class="kbAct">打开 / 关闭全屏地图</span></div>'
     + '<div class="kbRow"><span class="kbKey">T</span><span class="kbAct">聊天（联机房间）—— 回车发送，Esc 关闭</span></div>'
     + '<div class="kbRow"><span class="kbKey">1 / 2</span><span class="kbAct">选择对话回应</span></div>'
@@ -767,6 +774,7 @@ var STR = {
   royalTag:{en:'ROYALS',zh:'市中心帮'},
   callBtn:{en:'📞 CALL',zh:'📞 召集'},
   dismissBtn:{en:'DISMISS',zh:'解散'},
+  modBtn:{en:'🔧 MOD',zh:'🔧 改装'},
   clerkTag:{en:'CLERK',zh:'店员'},
   entrance:{en:'ENTRANCE',zh:'入口'},
   exitSign:{en:'EXIT',zh:'出口'}
@@ -1129,6 +1137,7 @@ B.lvFood   = addBuilding(5560, 820, 230, 150, 'food',  {en:'Golden Hen · West H
 B.lvAmmu   = addBuilding(6980, 1420, 230, 150, 'gun',   {en:'Ironworks · West Hills', zh:'铁匠武器店 · 西山'}, true, '#5a6068');
 B.lvVesto  = addBuilding(5750, 1850, 210, 150, 'clothes',{en:'Vesto · West Hills', zh:'Vesto 服装店 · 西山'}, true, '#7a4a8c');
 B.lvSafe   = addBuilding(6560, 580, 170, 120, 'safehouse', {en:'West Hills Safehouse', zh:'西山安全屋'}, true, '#8a6f4d');
+B.modShop  = addBuilding(6600, 5600, 230, 150, 'mod', {en:'Torque Works · San Vesper', zh:'扭矩改装店 · 圣维斯珀'}, false, '#2e7d8c');
 /* decorative blocks */
 var decoColors = ['#6b5b45','#5d6b52','#746250','#5a5f6e','#6e5548','#66705a'];
 var decoNames = [{en:'Office',zh:'办公楼'},{en:'Apartments',zh:'公寓'},{en:'Warehouse',zh:'仓库'},{en:'Motel',zh:'汽车旅馆'},{en:'Liquor Store',zh:'酒铺'},{en:'Barber',zh:'理发店'},{en:'Gym',zh:'健身房'},{en:'Pawn Shop',zh:'当铺'}];
@@ -1235,6 +1244,10 @@ buildings.forEach(function(b){
 runways.forEach(function(rw){
   POIS.push({icon:'✈️', color:'#7da2ff', cat:{en:'Airstrip · planes wait here', zh:'机场 · 有飞机'}, name:rw.name, ix:rw.x+rw.w/2, iy:rw.y+rw.h/2, nx:rw.x+rw.w/2, ny:rw.y+rw.h/2});
 });
+/* Torque Works mod shop (drive-in, not an interior): its own map
+   marker, since non-enterable buildings get no POI from the loop
+   above. The lot in front of the door is where you park to tune. */
+POIS.push({icon:'🔧', color:'#ffb02e', cat:{en:'Mod shop · tune your car', zh:'改装店 · 改你的车'}, name:B.modShop.name, ix:B.modShop.x+B.modShop.w/2, iy:B.modShop.y+B.modShop.h/2, nx:B.modShop.doorX, ny:B.modShop.doorY+30});
 /* Dynamic map markers (David): the mission ★ and Victoria's ♥
    were drawn on the map as bare glyphs — no badge plate under
    them like the shop icons have, and tapping them did nothing.
@@ -1257,6 +1270,11 @@ function activeDynPois(){
     out.push(missionPoi);
   }
   if (gfPed && !gfPed.dead){ gfPoi.ix = gfPed.x; gfPoi.iy = gfPed.y; gfPoi.nx = gfPed.x; gfPoi.ny = gfPed.y; out.push(gfPoi); }
+  if (sideJob.active){
+    var sjx = sideJob.stage==='pickup' ? sideJob.px : sideJob.dx, sjy = sideJob.stage==='pickup' ? sideJob.py : sideJob.dy;
+    sideJobPoi.ix = sjx; sideJobPoi.iy = sjy; sideJobPoi.nx = sjx; sideJobPoi.ny = sjy;
+    out.push(sideJobPoi);
+  }
   return out;
 }
 
@@ -1326,6 +1344,30 @@ var bustedMeter = 0;
    tick; the first chance comes ~75 s into a session, a helped
    event cools down ~180 s, an ignored one ~120 s. */
 var maraEvt = {active:false, cd:75, t:0, mara:null, thief:null};
+/* Your tuning kit (Torque Works): engine / armour levels and paint
+   are saved with your ID and fitted to whatever car you drive, so
+   money spent on mods is never lost when you switch cars or reload. */
+var playerMods = {eng:0, arm:0, paint:null};
+/* Wanted SEARCHING phase (hide-and-seek): once you break the
+   police line of sight, the chase turns into a search of your
+   LAST KNOWN position — see the decay block in the main loop. */
+var searching = false, searchT = 0, searchDur = 12, searchLast = {x:0, y:0};
+/* Random side jobs (free roam only — never during a main mission):
+   taxi fares, deliveries, helping pedestrians. cd counts down on
+   the 2.5 s ambient beat; a job in progress is ticked every frame
+   by updateSideJob. px/py is the pickup point, dx/dy the drop-off. */
+var sideJob = {active:false, type:null, stage:null, ped:null, car:null, dx:0, dy:0, px:0, py:0, reward:0, t:0, cd:60};
+var sideJobPoi = {icon:'🚕', color:'#ffd83d', dyn:true, name:{en:'Side Job', zh:'支线任务'}, cat:{en:'Real work, real pay', zh:'真活儿，真给钱'}, ix:0, iy:0, nx:0, ny:0};
+/* Torque Works drive-in lot: park here, in a car, to open the shop. */
+var MOD_SHOP = {x:6715, y:5800, r:170};
+var MOD_PAINTS = [
+  {c:'#b03a2e', en:'Crimson', zh:'绯红'},
+  {c:'#2e5fb0', en:'Royal Blue', zh:'宝蓝'},
+  {c:'#c9a227', en:'Gold', zh:'鎏金'},
+  {c:'#2e8c5a', en:'Emerald', zh:'翡翠'},
+  {c:'#7a4a8c', en:'Violet', zh:'紫罗兰'},
+  {c:'#e8e4da', en:'Pearl White', zh:'珍珠白'}
+];
 
 function newPlayer(){
   return {
@@ -1351,6 +1393,9 @@ function resetWorld(){
   shakeT = 0; shakeMag = 0;
   wanted = 0; heat = 0; bustedMeter = 0; inInterior = null; mission = null; missionIdx = 0; sweet = null; missionHot = false;
   maraEvt.active = false; maraEvt.mara = null; maraEvt.thief = null; maraEvt.t = 0; maraEvt.cd = 75;
+  playerMods = {eng:0, arm:0, paint:null};
+  searching = false; searchT = 0; searchDur = 12;
+  sideJob.active = false; sideJob.type = null; sideJob.stage = null; sideJob.ped = null; sideJob.car = null; sideJob.cd = 60;
   timeOfDay = 0.32; dayCount = 1;
   warTimer = 75; copSpawnT = 0; copTankT = 0; copHeliT = 0;
   dating = {met:false, progress:15, cd:0, active:null, rewarded:false};
@@ -1582,6 +1627,154 @@ function chaseOffThief(){
     toast(TL({en:'📰 Mara thanks you · +$25', zh:'📰 Mara 谢谢你 · +$25'}), '#7dd069');
   });
 }
+/* ---------------- Random side jobs (free roam only) ----------------
+   Repeatable ambient work, same family as Mara's newsstand event:
+   taxi fares, deliveries, helping pedestrians. A job is a real
+   drive-and-do task — never just a chat — and it only ever starts
+   between main missions (never during one, never in dialogue, never
+   indoors). A new main mission, death, or the timer running out
+   ends it with no penalty; the next job rolls in after a cooldown.
+   Every job gets a map marker (sideJobPoi, same badge/tap/navigate
+   flow as every shop) and a red navigation line. */
+function sideJobFree(){ return !mission && !dlgOpen && !inInterior && !player.dead && !sideJob.active && !maraEvt.active; }
+function sideJobDest(fromX, fromY){
+  for (var t=0;t<10;t++){
+    var a = Math.random()*6.28, d = 700+Math.random()*900;
+    var x = Math.max(60, Math.min(WORLD-60, fromX+Math.cos(a)*d));
+    var y = Math.max(60, Math.min(WORLD-60, fromY+Math.sin(a)*d));
+    if (Math.abs(x-nearestRoadVal(x)) < Math.abs(y-nearestRoadVal(y))) x = nearestRoadVal(x);
+    else y = nearestRoadVal(y);
+    if (pointInBuilding(x, y)) continue;
+    return {x:x, y:y};
+  }
+  return {x: Math.max(60, Math.min(WORLD-60, fromX+800)), y: fromY};
+}
+function sideJobSetNav(x, y){
+  /* waypoint + red line, without setWaypoint's own toast — the job
+     already announced itself. */
+  sideJobPoi.ix = x; sideJobPoi.iy = y; sideJobPoi.nx = x; sideJobPoi.ny = y;
+  waypoint = {x: Math.max(40, Math.min(WORLD-40, x)), y: Math.max(40, Math.min(WORLD-40, y)), name: sideJobPoi.name, icon: sideJobPoi.icon, poi: sideJobPoi};
+  navRoute = computeRoute(waypoint.x, waypoint.y);
+  updateMapInfo(); if (mapOpen) drawBigMap();
+}
+function tryStartSideJob(){
+  if (sideJob.cd>0 || !sideJobFree()) return;
+  var roll = Math.random();
+  if (roll<0.45) startTaxiJob(); else if (roll<0.75) startDeliveryJob(); else startHelpJob();
+}
+function startTaxiJob(){
+  var p = spawnCivNear(); if (!p) return;
+  p.name = TL({en:'Passenger', zh:'乘客'}); p.shirt = '#e8b91c'; p.style = 'jacket'; p.temper = 'timid';
+  p.tx = p.x; p.ty = p.y; p.waitT = 9999;
+  var dest = sideJobDest(p.x, p.y);
+  sideJob.active = true; sideJob.type = 'taxi'; sideJob.stage = 'pickup'; sideJob.ped = p; sideJob.car = null;
+  sideJob.dx = dest.x; sideJob.dy = dest.y; sideJob.px = p.x; sideJob.py = p.y;
+  sideJob.reward = 25 + Math.round(Math.hypot(dest.x-p.x, dest.y-p.y)/25);
+  sideJob.t = 240;
+  sideJobPoi.icon = '🚕'; sideJobPoi.name = {en:'Taxi Passenger', zh:'出租乘客'};
+  sideJobSetNav(p.x, p.y);
+  toast(TL({en:'🚕 A passenger is waiting for a ride — pick them up!', zh:'🚕 有乘客在等车——去接上他！'}), '#ffd83d');
+  hintOnce('taxi', '🚕 Taxi job: drive up to the passenger and they hop in — then follow the red line to their destination for the fare.', '🚕 出租拉客：开车到乘客身边他就会上车，然后跟着红线送到目的地，收车费。');
+}
+function startDeliveryJob(){
+  var pk = sideJobDest(player.x, player.y);
+  var dest = sideJobDest(pk.x, pk.y);
+  sideJob.active = true; sideJob.type = 'delivery'; sideJob.stage = 'pickup'; sideJob.ped = null; sideJob.car = null;
+  sideJob.dx = dest.x; sideJob.dy = dest.y; sideJob.px = pk.x; sideJob.py = pk.y;
+  sideJob.reward = 45; sideJob.t = 240;
+  sideJobPoi.icon = '📦'; sideJobPoi.name = {en:'Package Pickup', zh:'取货点'};
+  sideJobSetNav(pk.x, pk.y);
+  toast(TL({en:'📦 Delivery job — pick up the package, then drop it off!', zh:'📦 送货的活儿——先去取货，再送到地方！'}), '#ffd83d');
+  hintOnce('delivery', '📦 Delivery job: drive or walk to the pickup point, grab the package, then follow the red line to the drop-off for $45.', '📦 送货：开车或走路到取货点拿上货，再跟着红线送到地方，赚 $45。');
+}
+function startHelpJob(){
+  var p = spawnCivNear(); if (!p) return;
+  p.name = TL({en:'Stranger', zh:'路人'}); p.shirt = '#8a6f4d'; p.style = 'jacket'; p.temper = 'timid';
+  p.tx = p.x; p.ty = p.y; p.waitT = 9999;
+  sideJob.active = true; sideJob.type = 'help'; sideJob.stage = 'go'; sideJob.ped = p; sideJob.car = null;
+  sideJob.dx = p.x; sideJob.dy = p.y; sideJob.px = p.x; sideJob.py = p.y;
+  sideJob.reward = 20; sideJob.t = 240;
+  sideJobPoi.icon = '💬'; sideJobPoi.name = {en:'Someone needs help', zh:'有人需要帮忙'};
+  sideJobSetNav(p.x, p.y);
+  toast(TL({en:'💬 Someone on the street needs a hand — go and see!', zh:'💬 路上有个人需要帮忙——过去看看！'}), '#ffd83d');
+  hintOnce('helpjob', '💬 Helping out: walk up to the person and tap the yellow button — a minute of your time, $20 in your pocket.', '💬 帮路人：走过去点黄色按钮帮个忙——一分钟的事，赚 $20。');
+}
+function endSideJob(done){
+  var p = sideJob.ped;
+  if (p && !p.dead){
+    if (p.riding){ p.riding = false; p.waitT = 2; }
+    else if (p.waitT>100){ p.waitT = 2; }   /* a waiting passenger / stranger goes back to wandering */
+  }
+  if (waypoint && waypoint.poi===sideJobPoi) clearWaypoint(true);
+  sideJob.active = false; sideJob.type = null; sideJob.stage = null; sideJob.ped = null; sideJob.car = null;
+  sideJob.cd = done ? 90 : 60;
+}
+function cancelSideJob(silent){
+  if (!sideJob.active) return;
+  if (!silent) toast(TL({en:'Side job over', zh:'支线结束了'}), '#aeb89c');
+  endSideJob(false);
+}
+function completeTaxiJob(){
+  var rw = sideJob.reward, p = sideJob.ped;
+  if (p && !p.dead){ p.riding = false; p.x = sideJob.dx; p.y = sideJob.dy; p.waitT = 2; p.state = 'idle'; }
+  player.money += rw; sfx('cash');
+  toast(TL({en:'🚕 Fare complete · +$'+rw, zh:'🚕 送到了 · +$'+rw}), '#7dd069');
+  endSideJob(true);
+}
+function completeDeliveryJob(){
+  var rw = sideJob.reward;
+  player.money += rw; sfx('cash');
+  toast(TL({en:'📦 Delivered · +$'+rw, zh:'📦 送到了 · +$'+rw}), '#7dd069');
+  endSideJob(true);
+}
+function completeHelpJob(){
+  var p = sideJob.ped; if (!p || p.dead){ cancelSideJob(true); return; }
+  showDlg([
+    {who:'David Lysander', en:'You look stuck — what happened?', zh:'你看起来遇到麻烦了——怎么了？'},
+    {who:p.name, en:'My car died two blocks back and I\u2019ve been pushing it alone. Thanks for stopping — most people just drive past.', zh:'我的车在两个街区外抛锚了，我一个人推了半天。谢谢你停下来——大多数人直接就开过去了。'},
+    {who:'David Lysander', en:'Eastside looks out for its own. Take care of that car.', zh:'东区的人会互相照应。把你那车修修好。'}
+  ], function(){
+    var rw = sideJob.reward;
+    player.money += rw; sfx('cash');
+    toast(TL({en:'💬 Helped out · +$'+rw, zh:'💬 帮上了忙 · +$'+rw}), '#7dd069');
+    endSideJob(true);
+  });
+}
+function updateSideJob(dt){
+  if (!sideJob.active) return;
+  if (player.dead || inInterior || mission){ cancelSideJob(true); return; }
+  sideJob.t -= dt;
+  if (sideJob.t<=0){ toast(TL({en:'⌛ Side job timed out', zh:'⌛ 支线超时了'}), '#e5484d'); cancelSideJob(true); return; }
+  var p = sideJob.ped;
+  if (sideJob.type==='taxi'){
+    if (sideJob.stage==='pickup'){
+      if (p && p.dead){ cancelSideJob(true); return; }
+      if (player.inCar && p && Math.hypot(player.x-p.x, player.y-p.y)<75){
+        p.riding = true; p.waitT = 9999; sideJob.car = player.inCar; sideJob.stage = 'deliver';
+        sideJobPoi.icon = '🚕'; sideJobPoi.name = {en:'Taxi Destination', zh:'乘客目的地'};
+        sideJobSetNav(sideJob.dx, sideJob.dy);
+        toast(TL({en:'🚕 Passenger aboard — take them to the destination!', zh:'🚕 乘客上车了——送到目的地！'}), '#ffd83d');
+        sfx('door');
+      }
+    } else if (sideJob.stage==='deliver'){
+      if (!player.inCar || player.inCar!==sideJob.car || (sideJob.car && sideJob.car.dead)){ toast(TL({en:'🚕 You left the cab — the passenger got out', zh:'🚕 你中途下车了——乘客走了'}), '#e5484d'); cancelSideJob(true); return; }
+      if (p){ p.x = player.x; p.y = player.y; }
+      if (Math.hypot(player.x-sideJob.dx, player.y-sideJob.dy)<80) completeTaxiJob();
+    }
+  } else if (sideJob.type==='delivery'){
+    if (sideJob.stage==='pickup'){
+      if (Math.hypot(player.x-sideJob.px, player.y-sideJob.py)<60){
+        sideJob.stage = 'deliver';
+        sideJobPoi.icon = '📦'; sideJobPoi.name = {en:'Delivery Drop-off', zh:'送货地点'};
+        sideJobSetNav(sideJob.dx, sideJob.dy);
+        toast(TL({en:'📦 Package picked up — deliver it!', zh:'📦 货取到了——送过去！'}), '#ffd83d'); sfx('buy');
+      }
+    } else if (Math.hypot(player.x-sideJob.dx, player.y-sideJob.dy)<70){ completeDeliveryJob(); }
+  } else if (sideJob.type==='help'){
+    if (p && p.dead){ cancelSideJob(true); return; }
+    /* completion happens through the yellow interact button (completeHelpJob) */
+  }
+}
 /* Civilian colours are dull neutrals ONLY — grey, beige, brown,
    khaki, dark muted blue. The gang colours are reserved so each
    faction reads at a glance: family green and Moretti purple never
@@ -1653,6 +1846,7 @@ window.addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true
     if (dn>=1 && dLine && dLine.ch && dLine.ch[dn-1]){ chooseOption(dLine.ch[dn-1]); return; }
   }
   if (e.key.toLowerCase()==='c') toggleCrew();   /* C toggles the crew (David): nobody following → rally; a crew following → dismiss them all */
+  if (e.key.toLowerCase()==='b') openModShop();   /* B opens the Torque Works mod shop — only while driving in its lot (openModShop re-checks) */
   if (e.key.toLowerCase()==='e') doInteract();
   if (e.key.toLowerCase()==='f') doEnterCar();
   if (e.key.toLowerCase()==='q') openWheel();
@@ -1755,6 +1949,7 @@ bindBtn('btnGas', function(){ pedalHeld = true; var g = document.getElementById(
 bindBtn('btnBrake', function(){ brakeHeld = true; var g = document.getElementById('btnBrake'); if (g) g.classList.add('on'); }, function(){ brakeHeld = false; var g = document.getElementById('btnBrake'); if (g) g.classList.remove('on'); });
 bindBtn('btnCannon', function(){ if (player && player.inCar) fireTankCannon(player.inCar); });   /* the button only exists in a tank; fireTankCannon re-checks the vehicle and the reload */
 bindBtn('btnCall', function(){ toggleCrew(); });   /* 📞 gang-war crew button — a toggle (updateHUD): inside Eastside with no crew it summons; with a crew following it dismisses them, anywhere on foot */
+bindBtn('btnMod', function(){ openModShop(); });   /* 🔧 mod shop button — only shown while driving in the Torque Works lot (updateHUD) */
 
 var moveScratch = {x:0, y:0};
 function moveInput(){
@@ -2409,6 +2604,8 @@ function currentInteract(){
   }
   if (maraEvt.active && maraEvt.mara && !maraEvt.mara.dead && Math.hypot(maraEvt.mara.x-player.x, maraEvt.mara.y-player.y)<76)
     return {label: TL({en:'📰 Chase off the thief', zh:'📰 帮 Mara 赶走小偷'}), fn:chaseOffThief};
+  if (sideJob.active && sideJob.type==='help' && sideJob.stage==='go' && sideJob.ped && !sideJob.ped.dead && Math.hypot(sideJob.ped.x-player.x, sideJob.ped.y-player.y)<76)
+    return {label: TL({en:'💬 Help out', zh:'💬 帮个忙'}), fn:completeHelpJob};
   if (nearDoor) return {label: '🚪 '+T('enter')+' '+TL(nearDoor.name), fn:function(){ enterInterior(nearDoor); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
@@ -2491,6 +2688,19 @@ function doEnterCar(){
   cars.forEach(function(c){ if (!c.dead && !c.copHeli){ var d = Math.hypot(c.x-player.x, c.y-player.y); if (d<bd){ bd = d; best = c; } } });   /* the police helicopter is not a ride — it stays un-enterable */
   if (best){
     player.inCar = best; best.traffic = false; best.copTank = false; best.spd = 0; best._steer = 0; best._thr = 0; buzzTap(); sfx('door');   /* taking a police tank makes it YOURS: its AI never wakes up again */
+    /* Tuning follows your save: a car you already tuned keeps its
+       own mods; any other car you climb into gets your saved tuning
+       fitted (engine / armour / paint), so money spent on mods is
+       never lost when you switch cars or reload. Tanks, planes,
+       the helicopter and police cars can't be modified. */
+    if (moddableCar(best)){
+      if (best.mod){ playerMods.eng = best.mod.eng||0; playerMods.arm = best.mod.arm||0; playerMods.paint = best.mod.paint||null; }
+      else if (playerMods.eng>0 || playerMods.arm>0 || playerMods.paint){
+        best.mod = {eng: playerMods.eng||0, arm: playerMods.arm||0, paint: playerMods.paint||null};
+        if (playerMods.paint) best.color = playerMods.paint;
+        applyModStats(best);
+      }
+    }
     var vtName = TL((VTYPES[best.vtype]||VTYPES.sedan).name);
     if (isPlane(best)) toast('✈ ' + vtName + TL({en:' — hold the GAS pedal on the runway; past takeoff speed she climbs on her own', zh:' —— 在跑道上按住油门加速，速度够了自己就飞起来'}), '#7da2ff');
     else if (best.vtype==='tank') toast('🛡 ' + vtName + TL({en:' — it crushes cars, and the cannon works: tap CANNON (Space on PC)', zh:' —— 能碾压车辆，还能开炮：点「开炮」按钮（电脑按空格）'}), '#ffb02e');
@@ -2629,9 +2839,28 @@ var SHOP_DATA = {
     {name:{en:'Tailored Charcoal Suit',zh:'量身定制炭灰西装'}, desc:{en:"Hand-tailored · San Vesper's finest",zh:'手工量身 · 圣维斯珀顶级剪裁'}, price:480, shirt:'#2b2b33', style:'suit'},
     {name:{en:'Gold-Trim Leather Jacket',zh:'金边皮夹克'}, desc:{en:'Real leather · gold zips',zh:'真皮 · 金色拉链'}, price:320, shirt:'#3a2a1a', style:'jacket'}
   ]},
-  gun: { title: B.ammu.name, items: [] }
+  gun: { title: B.ammu.name, items: [] },
+  mod: { title: {en:'Torque Works — Mod Shop', zh:'扭矩改装店'}, items: [] }   /* items are built live by shopItemsFor('mod') — they depend on the car you are driving */
 };
 function shopItemsFor(type){
+  if (type==='mod'){
+    /* Torque Works: the list depends on the car you drove in —
+       engine and armour show the NEXT level and its price, paint
+       is a flat $150 a coat. */
+    var c = player.inCar; if (!c) return [];
+    var arr = [];
+    var eng = (c.mod&&c.mod.eng)||0, arm = (c.mod&&c.mod.arm)||0;
+    var engPrices = [600, 1200, 2000];
+    if (eng<3) arr.push({name:{en:'Engine Upgrade Lv'+(eng+1), zh:'引擎升级 Lv'+(eng+1)}, desc:{en:'Top speed +10% · acceleration +12% — you feel it the moment you drive off', zh:'极速 +10% · 加速 +12%——开出去马上能感觉到'}, price: engPrices[eng], modKind:'eng'});
+    else arr.push({name:{en:'Engine — MAXED', zh:'引擎——已满级'}, desc:{en:'Top speed +30% · acceleration +36%', zh:'极速 +30% · 加速 +36%'}, price: 0, modKind:'maxed'});
+    var armPrices = [500, 1000, 1600];
+    if (arm<3) arr.push({name:{en:'Armour Plating Lv'+(arm+1), zh:'装甲加固 Lv'+(arm+1)}, desc:{en:'Max durability +120 — takes much more punishment before it blows', zh:'耐久上限 +120——挨打更耐造，晚很多才爆炸'}, price: armPrices[arm], modKind:'arm'});
+    else arr.push({name:{en:'Armour — MAXED', zh:'装甲——已满级'}, desc:{en:'Max durability +360', zh:'耐久上限 +360'}, price: 0, modKind:'maxed'});
+    MOD_PAINTS.forEach(function(pc){
+      arr.push({name:{en:pc.en+' Paint', zh:pc.zh+'车漆'}, desc:{en:'Repaint this car', zh:'给这辆车换个颜色'}, price:150, modKind:'paint', paint:pc.c, shirt:pc.c});
+    });
+    return arr;
+  }
   if (type==='gun'){
     var arr = [];
     WEAPONS.forEach(function(w){
@@ -2656,6 +2885,7 @@ var shopOpenType = null;
 function openShop(type){
   shopOpenType = type; paused = true;
   var data = type==='gun' ? {title: B.ammu.name} : (SHOP_DATA[type]||SHOP_DATA.food);
+  if (type==='mod' && player.inCar){ var mc0 = player.inCar; data.title = {en:'Torque Works — Engine Lv'+((mc0.mod&&mc0.mod.eng)||0)+' · Armour Lv'+((mc0.mod&&mc0.mod.arm)||0), zh:'扭矩改装店——引擎 Lv'+((mc0.mod&&mc0.mod.eng)||0)+' · 装甲 Lv'+((mc0.mod&&mc0.mod.arm)||0)}; }
   document.getElementById('shopTitle').textContent = inInterior ? TL(inInterior.name) : TL(data.title);
   document.getElementById('shopSub').textContent = TL({en:'Your money: $',zh:'你的钱：$'}) + player.money;
   document.getElementById('shopClose').textContent = T('leave');
@@ -2673,6 +2903,7 @@ function closeShop(){ shopOpenType = null; paused = false; document.getElementBy
 document.getElementById('shopClose').onclick = closeShop;
 function buyItem(it){
   if (player.money < it.price){ toast(T('noMoney'), '#e5484d'); sfx('dry'); return; }
+  if (it.modKind){ buyModItem(it); return; }   /* mod shop first: paint items carry a `shirt` swatch field */
   if (it.heal){
     if (player.hp>=player.maxHp){ toast(T('fullHp'), '#e5484d'); return; }
     player.money -= it.price; player.hp = Math.min(player.maxHp, player.hp + it.heal);
@@ -2704,9 +2935,54 @@ function buyItem(it){
     sfx('buy'); toast(T('bought')+': '+TL(it.name), '#ff9ec4');
   }
   document.getElementById('shopSub').textContent = TL({en:'Your money: $',zh:'你的钱：$'}) + player.money;
-  if (shopOpenType==='gun') openShopRefresh();
+  if (shopOpenType==='gun' || shopOpenType==='mod') openShopRefresh();
+}
+/* Torque Works purchases live in their own function, NOT in the
+   buyItem chain above: paint items carry a `shirt` field so the
+   shop can show a colour swatch, and the chain's shirt branch
+   would swallow them as player clothing before the paint branch
+   ever ran. modKind is dispatched first, in buyItem's head. */
+function buyModItem(it){
+  if (it.modKind==='maxed'){ toast(TL({en:'Already maxed out', zh:'已经满级了'}), '#e5484d'); return; }
+  var mc = player.inCar;
+  if (!mc || !moddableCar(mc)){ toast(TL({en:'No car to modify', zh:'没有能改装的车'}), '#e5484d'); return; }
+  if (it.modKind==='eng' || it.modKind==='arm'){
+    if (!mc.mod) mc.mod = {eng:0, arm:0, paint:null};
+    var lvl = it.modKind==='eng' ? mc.mod.eng : mc.mod.arm;
+    if (lvl>=3){ toast(TL({en:'Already maxed out', zh:'已经满级了'}), '#e5484d'); return; }
+    player.money -= it.price;
+    if (it.modKind==='eng'){ mc.mod.eng++; playerMods.eng = mc.mod.eng; sfx('buy'); toast(TL({en:'🔧 Engine Lv'+mc.mod.eng+' installed — take it for a spin!', zh:'🔧 引擎 Lv'+mc.mod.eng+' 装好了——开出去试试！'}), '#8fd06a'); }
+    else { mc.mod.arm++; playerMods.arm = mc.mod.arm; applyModStats(mc); sfx('buy'); toast(TL({en:'🛡 Armour Lv'+mc.mod.arm+' fitted — +120 durability', zh:'🛡 装甲 Lv'+mc.mod.arm+' 装好了——耐久 +120'}), '#8fd06a'); }
+  } else if (it.modKind==='paint'){
+    player.money -= it.price;
+    if (!mc.mod) mc.mod = {eng:0, arm:0, paint:null};
+    mc.mod.paint = it.paint; mc.color = it.paint; playerMods.paint = it.paint;
+    sfx('buy'); toast(TL({en:'🎨 Fresh paint — looking sharp!', zh:'🎨 新车漆——真精神！'}), '#8fd06a');
+  }
+  document.getElementById('shopSub').textContent = TL({en:'Your money: $',zh:'你的钱：$'}) + player.money;
+  openShopRefresh();
 }
 function openShopRefresh(){ var t = shopOpenType; closeShop(); openShop(t); }
+
+/* ---------------- Torque Works mod shop ----------------
+   Drive-in only: park in the lot in front of the shop (Downtown,
+   🔧 on the map) and tap 🔧 MOD — or press B on a computer.
+   Tanks, planes, the helicopter and police cars can't be modified. */
+function moddableCar(c){ return !!c && c.vtype!=='tank' && c.vtype!=='heli' && !isPlane(c) && !c.isCop && !c.copTank && !c.copHeli; }
+function applyModStats(c){
+  if (!c || !c.mod) return;
+  var base = (VTYPES[c.vtype]||VTYPES.sedan).hp;
+  var want = base + 120*(c.mod.arm||0);
+  if (c.maxHp < want){ c.hp += (want - c.maxHp); c.maxHp = want; }
+}
+function nearModShop(){ return !!(gameOn && player && player.inCar && !player.dead && !inInterior && Math.hypot(player.x-MOD_SHOP.x, player.y-MOD_SHOP.y)<MOD_SHOP.r); }
+function openModShop(){
+  if (!nearModShop()) return;
+  var c = player.inCar;
+  if (!moddableCar(c)){ toast(TL({en:'This vehicle can\u2019t be modified', zh:'这辆车不能改装'}), '#e5484d'); return; }
+  hintOnce('modshop', '🔧 Torque Works: paint, engine and armour upgrades for the car you are driving — your tuning is saved with your ID, so it follows you to the next car.', '🔧 扭矩改装店：给你现在开的车喷漆、升级引擎、加装装甲——改装跟着你的存档走，换车也带着。');
+  openShop('mod');
+}
 
 /* ---------------- Weapon wheel ---------------- */
 function openWheel(){
@@ -3009,6 +3285,7 @@ function stepCount(s){ return (typeof s.n==='function') ? s.n() : (s.n||0); }
 function bossName(s){ return (typeof s.boss==='function') ? s.boss() : s.boss; }
 
 function startMission(){
+  cancelSideJob(true);   /* a main mission starts — any side job in progress is dropped (free roam only) */
   if (missionIdx>=TOTAL_CH){ mission = null; missionHot = false; setObjective(T('freeRoam')); warTimer = 45; return; }
   buildMission(STORY[missionIdx]);
   missionEngage();   /* accepted = under way (David): the moment a mission is taken, any turf counterattack in progress is cancelled on the spot and no gang fighting can start until the mission is passed or failed — the trip TO the mission point is already mission time. The crew stays with you: summoning works during missions too */
@@ -4079,10 +4356,12 @@ function updatePed(p, dt){
          only thing that raises your wanted level. */
       if (distP>2300){ p.dead = true; return; }
     } else {
-      var tgt = player;
+      /* SEARCHING: officers converge on your last known position,
+         not on where you actually are — they have to find you. */
+      var tgt = searching ? searchLast : player;
       if (!player.dead){
         if (player.inCar){
-          if (distP>70) movePedToward(p, player.inCar.x, player.inCar.y, dt);
+          if (distP>70) movePedToward(p, searching ? searchLast.x : player.inCar.x, searching ? searchLast.y : player.inCar.y, dt);
         } else {
           /* Same weapon-aware distance as the gangs: a gun cop keeps
              the 110–190 standoff; a cop dealt a melee weapon closes
@@ -4244,15 +4523,19 @@ function updateCopSpawning(dt){
   }
   if (copSpawnT<=0 && tier && !inInterior && (copCount<tier.cops || copCars<tier.cars)){
     copSpawnT = tier.spawnT;
+    /* SEARCHING: reinforcements are sent to the last known
+       position, not to where you actually are — they have to
+       FIND you all over again. */
+    var ax = searching ? searchLast.x : player.x, ay = searching ? searchLast.y : player.y;
     if (copCount<tier.cops){
       var a = Math.random()*6.28, d = 430+Math.random()*120;
-      var x = Math.max(30, Math.min(WORLD-30, player.x+Math.cos(a)*d));
-      var y = Math.max(30, Math.min(WORLD-30, player.y+Math.sin(a)*d));
+      var x = Math.max(30, Math.min(WORLD-30, ax+Math.cos(a)*d));
+      var y = Math.max(30, Math.min(WORLD-30, ay+Math.sin(a)*d));
       if (!pointInBuilding(x,y)){ var c = spawnPed(x, y, 'cop'); c.state='fight'; c.target = player; }
     }
     if (wanted>=2 && copCars<tier.cars && Math.random()<0.6){
       var ca2 = Math.random()*6.28;
-      var cc = spawnCar(player.x+Math.cos(ca2)*520, player.y+Math.sin(ca2)*520, ca2+Math.PI, false, true);
+      var cc = spawnCar(ax+Math.cos(ca2)*520, ay+Math.sin(ca2)*520, ca2+Math.PI, false, true);
       cc.copAI = true;
     }
   }
@@ -4266,8 +4549,8 @@ function updateCopSpawning(dt){
     if (!tankOut && copTankT<=0){
       copTankT = 7;
       var ta = Math.random()*6.28, td = 660+Math.random()*180;
-      var tx2 = Math.max(40, Math.min(WORLD-40, player.x+Math.cos(ta)*td));
-      var ty2 = Math.max(40, Math.min(WORLD-40, player.y+Math.sin(ta)*td));
+      var tx2 = Math.max(40, Math.min(WORLD-40, (searching?searchLast.x:player.x)+Math.cos(ta)*td));
+      var ty2 = Math.max(40, Math.min(WORLD-40, (searching?searchLast.y:player.y)+Math.sin(ta)*td));
       if (!pointInBuilding(tx2, ty2)){
         var tk = spawnCar(tx2, ty2, ta+Math.PI, false, false, 'tank');
         tk.copTank = true; tk.fireT = 1.8;
@@ -4286,8 +4569,8 @@ function updateCopSpawning(dt){
     if (!heliOut && copHeliT<=0){
       copHeliT = 9;
       var ha = Math.random()*6.28;
-      var hx2 = Math.max(40, Math.min(WORLD-40, player.x+Math.cos(ha)*720));
-      var hy2 = Math.max(40, Math.min(WORLD-40, player.y+Math.sin(ha)*720));
+      var hx2 = Math.max(40, Math.min(WORLD-40, (searching?searchLast.x:player.x)+Math.cos(ha)*720));
+      var hy2 = Math.max(40, Math.min(WORLD-40, (searching?searchLast.y:player.y)+Math.sin(ha)*720));
       var hk = spawnCar(hx2, hy2, ha+Math.PI, false, false, 'heli');
       hk.copHeli = true; hk.z = 150; hk.fireT = 2.4; hk.orbitA = Math.random()*6.28;
       toast(TL({en:'🚁 Police helicopter inbound!', zh:'🚁 警方直升机出动了！'}), '#e5484d');
@@ -4311,14 +4594,16 @@ function updateCar(c, dt){
        position, so the player's bullets, shells and rockets CAN
        reach it, and damageCar() blowing it up is the shoot-down.
        Below 5 stars it breaks off, climbs away and despawns. */
-    var hdx = player.x-c.x, hdy = player.y-c.y, hd = Math.hypot(hdx, hdy);
+    /* SEARCHING: the helicopter circles the last known position. */
+    var htx = searching ? searchLast.x : player.x, hty = searching ? searchLast.y : player.y;
+    var hdx = htx-c.x, hdy = hty-c.y, hd = Math.hypot(hdx, hdy);
     if (wanted>=5 && !player.dead){
       c.orbitA = (c.orbitA||0) + dt*0.35;
-      var otx = player.x + Math.cos(c.orbitA)*165, oty = player.y + Math.sin(c.orbitA)*165;
+      var otx = htx + Math.cos(c.orbitA)*165, oty = hty + Math.sin(c.orbitA)*165;
       var mdx = otx-c.x, mdy = oty-c.y, md = Math.hypot(mdx, mdy);
       if (md>4){ var hsp = Math.min(360, md*1.6); c.x += mdx/md*hsp*dt; c.y += mdy/md*hsp*dt; }
       c.a = Math.atan2(hdy, hdx);
-      if (hd>1700){ c.x = player.x - Math.cos(c.orbitA)*700; c.y = player.y - Math.sin(c.orbitA)*700; }   /* left behind (jet / fast car): re-acquire just off-screen */
+      if (hd>1700){ c.x = htx - Math.cos(c.orbitA)*700; c.y = hty - Math.sin(c.orbitA)*700; }   /* left behind (jet / fast car): re-acquire just off-screen */
       c.fireT = (typeof c.fireT==='number' ? c.fireT : 2) - dt;
       if (c.fireT<=0 && hd<470){
         c.fireT = 1.15 + Math.random()*0.5;
@@ -4341,7 +4626,8 @@ function updateCar(c, dt){
        stands down and rolls to a stop: just a parked tank from
        then on, and anyone — the player included — can climb in and
        drive it, cannon and all (doEnterCar clears copTank). */
-    var pdx = player.x-c.x, pdy = player.y-c.y, pd = Math.hypot(pdx, pdy);
+    var tgx = searching ? searchLast.x : player.x, tgy = searching ? searchLast.y : player.y;
+    var pdx = tgx-c.x, pdy = tgy-c.y, pd = Math.hypot(pdx, pdy);
     if (wanted>=5 && !player.dead){
       var wantA2 = Math.atan2(pdy, pdx);
       var dA2 = ((wantA2-c.a+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -4358,8 +4644,8 @@ function updateCar(c, dt){
       c.fireT = (typeof c.fireT==='number' ? c.fireT : 2) - dt;
       if (c.fireT<=0 && pd<640 && Math.abs(dA2)<0.4){
         c.fireT = 2.5 + Math.random()*0.9;
-        var leadT = player.inCar ? 0.22 : 0;
-        launchShell(c, player.x + (player.vx||0)*leadT + (Math.random()*120-60), player.y + (player.vy||0)*leadT + (Math.random()*120-60), false);
+        var leadT = (!searching && player.inCar) ? 0.22 : 0;   /* SEARCHING: shells land on the last known position, no lead */
+        launchShell(c, tgx + (player.vx||0)*leadT + (Math.random()*120-60), tgy + (player.vy||0)*leadT + (Math.random()*120-60), false);
       }
     } else if (c.spd>0){
       c.spd = Math.max(0, c.spd - 260*dt);
@@ -4369,10 +4655,12 @@ function updateCar(c, dt){
     return;
   }
   if (c.copAI){
-    var d = Math.hypot(player.x-c.x, player.y-c.y);
+    /* SEARCHING: patrol cars sweep the last known position. */
+    var ptx = searching ? searchLast.x : player.x, pty = searching ? searchLast.y : player.y;
+    var d = Math.hypot(ptx-c.x, pty-c.y);
     if (wanted===0){ c.copAI = false; c.traffic = true; }
     else if (d>90){
-      var ta = Math.atan2(player.y-c.y, player.x-c.x);
+      var ta = Math.atan2(pty-c.y, ptx-c.x);
       var da = ((ta-c.a+Math.PI*3)%(Math.PI*2))-Math.PI;
       c.a += Math.max(-2.4*dt, Math.min(2.4*dt, da));
       c.spd = Math.min(282 + wanted*14, c.spd + 260*dt);   /* pursuit cars get quicker as the stars climb (296 at 1★ → 352 at 5★) */
@@ -4664,6 +4952,10 @@ function updatePlayer(dt){
   if (player.inCar){
     var c = player.inCar;
     var VT = VTYPES[c.vtype] || VTYPES.sedan;
+    /* Car mods (Torque Works): an engine upgrade raises this car's
+       top speed and acceleration for real — the numbers below are
+       the ones the car actually drives on. */
+    if (c.mod && c.mod.eng>0) VT = {max: VT.max*(1+0.10*c.mod.eng), accel: VT.accel*(1+0.12*c.mod.eng), turn: VT.turn, tkf: VT.tkf, tSpd: VT.tSpd, hp: VT.hp};
     /* --- Direction-direct driving (David, final steering pass) ---
        Pedals unchanged: GAS = throttle, BRAKE = brake / reverse,
        EXIT = the only other driving button. What changed is ONLY
@@ -5631,7 +5923,7 @@ function render(){
      a screenful can ever be visible. Cars already had this cull;
      peds — the most expensive thing drawn — did not. */
   peds.forEach(function(p){
-    if (p.dead || p===interiorPed || (p.kind==='gf' && p.riding)) return;
+    if (p.dead || p===interiorPed || p.riding) return;
     if (p.x<cam.x-60 || p.x>cam.x+W+60 || p.y<cam.y-60 || p.y>cam.y+H+60) return;
     var pSw = swingOffset(p);
     drawPerson(p.x, p.y, p.a, p.shirt, p.skin, 1, p.hitFlash>0, p.walkPh, p.style, p.wpn!=='fist', undefined, pSw);
@@ -5920,6 +6212,7 @@ function drawMinimap(){
 }
 var hudCache = {}, hudFrame = 0;
 var navEl = null, navArrowEl = null, navTxtEl = null;
+var modHintShown = false;
 function updateHUD(){
   /* This runs every frame; writing to the DOM every frame (text,
      innerHTML, styles) forces constant style/layout work on iOS.
@@ -5931,11 +6224,14 @@ function updateHUD(){
   var per = dayPeriod();
   var clockTxt = per.i + ' ' + fmtClock() + (lang==='zh' ? ' · 第 ' + dayCount + ' 天 · ' + per.zh : ' · Day ' + dayCount + ' · ' + per.en);
   if (hudCache.clock !== clockTxt){ hudCache.clock = clockTxt; document.getElementById('clock').textContent = clockTxt; }
-  if (hudCache.wanted !== wanted){
-    hudCache.wanted = wanted;
+  var wantKey = wanted + '|' + (searching ? 'S' : '');
+  if (hudCache.wanted !== wantKey){
+    hudCache.wanted = wantKey;
     var st = '';
     for (var i=0;i<5;i++) st += '<span class="'+(i<wanted?'on':'')+'">★</span>';
+    if (searching) st += '<span class="srch">' + TL({en:'SEARCHING', zh:'搜捕中'}) + '</span>';
     document.getElementById('stars').innerHTML = st;
+    document.getElementById('stars').classList.toggle('searching', searching);
   }
   var hpFrac = Math.max(0, player.hp/player.maxHp);
   var hpKey = Math.round(hpFrac*200) + '|' + player.maxHp;
@@ -6002,6 +6298,22 @@ function updateHUD(){
     }
   }
   if (hudFrame % 4 === 0) drawMinimap();   /* radar at ~15 fps — plenty for a minimap, half the canvas cost */
+  /* 🔧 Torque Works button — only while driving in the shop's lot.
+     On a computer the same button is hidden (touch UI is off) and
+     B does the job instead; driving into the lot toasts the key
+     once so a keyboard player isn't left guessing. */
+  var modEl = document.getElementById('btnMod');
+  if (modEl){
+    var showMod = nearModShop();
+    var modKey = (showMod ? '1' : '0') + '|' + lang;
+    if (hudCache.mod !== modKey){
+      hudCache.mod = modKey;
+      modEl.style.display = showMod ? 'block' : 'none';
+      if (showMod) modEl.textContent = T('modBtn');
+    }
+    if (showMod && isDesktop && !modHintShown){ modHintShown = true; toast(TL({en:'🔧 Torque Works — press B to modify this car', zh:'🔧 到了改装店——按 B 改装这辆车'}), '#ffd83d'); }
+    if (!showMod) modHintShown = false;
+  }
 }
 
 /* ---------------- Full-screen map & navigation ----------------
@@ -6775,6 +7087,7 @@ function loop(ts){
        resolvePeopleCollisions) — after every ped has moved */
     resolvePeopleCollisions();
     updateCopSpawning(dt);
+    updateSideJob(dt);   /* random side jobs: pickup / delivery / help, free roam only */
     /* heat decay & wanted shrink (David): heat now bleeds off
        even while police are nearby — at HALF the per-star rate
        when a cop is within 520, the full rate when nobody is
@@ -6786,7 +7099,36 @@ function loop(ts){
     for (var cni=0; cni<peds.length; cni++){ var cnp = peds[cni];
       if (!cnp.dead && cnp.kind==='cop'){ var cndx = cnp.x-player.x, cndy = cnp.y-player.y;
         if (cndx*cndx+cndy*cndy < 270400){ copNear = true; break; } } }
-    if (wanted>0){ var wTier = WANTED_TIERS[wanted]; var dRate = wTier ? wTier.decay : 0.14; heat = Math.max(0, heat - dt*dRate*(copNear ? 0.5 : 1)); }
+    /* SEARCHING (hide-and-seek): while you are WANTED, the police
+       only know where you were LAST SEEN. Break their line of
+       sight (copSees: no officer on foot within 480, no patrol
+       car within 550) for 3 s and the chase turns into a search:
+       the stars flash, every cop converges on your last known
+       position, and the heat drains 3× as fast. Stay unseen until
+       the search runs out (10 s + 2 s per star) and the wanted
+       level clears outright; get spotted and the pursuit resumes
+       at once. Scripted mission escape chases are untouched — an
+       escape step re-pins heat and stars itself every frame, and
+       searching never engages during one. */
+    var inEscape = !!(mission && mission.st && mission.st.type==='escape');
+    if (wanted>0 && !inEscape && !player.dead && !inInterior){
+      if (copSees(player.x, player.y)){
+        searchLast.x = player.x; searchLast.y = player.y;
+        if (searching){ searching = false; searchT = 0; toast(TL({en:'🚨 SPOTTED — the chase is back on!', zh:'🚨 被发现了——追捕继续！'}), '#e5484d'); }
+        else searchT = 0;
+      } else {
+        searchT += dt;
+        if (!searching && searchT>=3){
+          searching = true; searchDur = 10 + 2*wanted; searchT = 0;
+          hintOnce('searching', '🔍 SEARCHING: the police lost sight of you and are sweeping your last known position — stay out of sight until the search ends and your wanted level clears.', '🔍 搜捕中：警察看不到你了，正在搜查你最后出现的位置——一直别被发现，等搜捕结束，通缉就清了。');
+          toast(TL({en:'🔍 SEARCHING — police are sweeping your last known position', zh:'🔍 搜捕中——警察正在搜查你最后出现的位置'}), '#ffd83d');
+        } else if (searching && searchT>=searchDur){
+          wanted = 0; heat = 0; searching = false; searchT = 0;
+          toast(TL({en:'✅ You shook the police — wanted level cleared!', zh:'✅ 你甩掉了警察——通缉清零了！'}), '#7dd069');
+        }
+      }
+    } else { searching = false; searchT = 0; }
+    if (wanted>0){ var wTier = WANTED_TIERS[wanted]; var dRate = wTier ? wTier.decay : 0.14; heat = Math.max(0, heat - dt*dRate*(copNear ? 0.5 : 1)*(searching ? 3 : 1)); }
     var target = heat>=8.5?5 : heat>=6?4 : heat>=4?3 : heat>=2.2?2 : heat>=0.9?1 : 0;
     if (target<wanted) wanted = target;
     if (wanted===0) heat = Math.max(0, heat - dt*0.3);
@@ -6812,7 +7154,14 @@ function loop(ts){
         var mDist = maraEvt.mara ? Math.hypot(maraEvt.mara.x-player.x, maraEvt.mara.y-player.y) : 9999;
         if (mDead || tDead || maraEvt.t<=0 || mDist>900) endMaraEventQuiet();
       } else if (maraEvt.cd>0){ maraEvt.cd -= 2.5; }
-      else if (!inInterior && !player.inCar && !player.dead && !dlgOpen) tryStartMaraEvent();
+      else if (!inInterior && !player.inCar && !player.dead && !dlgOpen && !sideJob.active) tryStartMaraEvent();
+      /* Random side jobs tick on the same ambient beat: count the
+         cooldown down, then roll a job — free roam only, and never
+         while Mara's event is running. */
+      if (!sideJob.active){
+        if (sideJob.cd>0) sideJob.cd -= 2.5;
+        else if (!inInterior && !player.dead && !dlgOpen && !mission && !maraEvt.active) tryStartSideJob();
+      }
       var civNear = 0, trafNear = 0, civTotalNow = 0;
       peds.forEach(function(p){ if (!p.dead && p.kind==='civ'){ civTotalNow++; if (Math.hypot(p.x-player.x, p.y-player.y)<1350) civNear++; } });
       cars.forEach(function(c){ if (!c.dead && c.traffic && Math.hypot(c.x-player.x, c.y-player.y)<1750) trafNear++; });
@@ -7078,7 +7427,8 @@ function collectSave(){
     dating: dating ? {met: dating.met, progress: dating.progress, rewarded: dating.rewarded} : null,
     rel: rel, flags: flags,
     timeOfDay: timeOfDay, dayCount: dayCount, lang: lang, hints: hintSeen,
-    turfCaptures: turfCaptures
+    turfCaptures: turfCaptures,
+    carMods: {eng: playerMods.eng||0, arm: playerMods.arm||0, paint: playerMods.paint||null}
   };
 }
 function saveGame(manual){
@@ -7111,6 +7461,7 @@ function applySave(d){
   if (d.weapon && player.owned[d.weapon]) player.weapon = d.weapon;
   if (d.shirt) player.shirt = d.shirt;
   if (d.style) player.style = d.style;
+  if (d.carMods){ playerMods.eng = d.carMods.eng||0; playerMods.arm = d.carMods.arm||0; playerMods.paint = d.carMods.paint||null; }   /* tuning survives reloads — fitted to the next car you drive */
   player.gifts = d.gifts || 0; player.giftPts = d.giftPts || 0;
   missionIdx = Math.max(0, Math.min(TOTAL_CH, d.missionIdx || 0));
   wanted = Math.max(0, Math.min(5, d.wanted || 0));
@@ -8192,7 +8543,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.16';
+var GAME_VERSION = '20261208.17';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -8377,6 +8728,19 @@ var CHANGELOG = [
   { v:'20261208.16', date:'2026-12-10', groups:[
     { title:{zh:'新车', en:'New Car'}, items:[
       {zh:'新增可驾驶轿车「君主」（Sovereign）：七十年代末的大型豪华轿车——起步慢，但极速高、车身沉、特别耐撞，要撞坏得费一番功夫；西山（富人区）停着两辆，过去就能开走', en:'New drivable car, the Sovereign: a big late-1970s luxury sedan — slow off the line, but with a high top speed, real heft, and durability that takes a beating before it breaks down. Two are parked in West Hills, ready to drive away'}
+    ]}
+  ]},
+  { v:'20261208.17', date:'2026-12-10', groups:[
+    { title:{zh:'随机支线任务', en:'Random Side Missions'}, items:[
+      {zh:'自由模式下会随机出现支线活儿：开出租拉客、送货、帮路人——都是真要开车过去、动手做的事，做完赚钱；不是主线任务时才能接，主线一开始就自动取消', en:'Random side jobs now appear in free roam: taxi fares, deliveries, and helping pedestrians — each one is a real drive-and-do job that pays, not just a chat. They only show up between main missions, and a new main mission cancels any job in progress'},
+      {zh:'支线有地图标记和导航红线，跟着走就行', en:'Every side job gets a map marker and a red navigation line — just follow it'}
+    ]},
+    { title:{zh:'通缉躲藏阶段', en:'Wanted: Hide-and-Seek'}, items:[
+      {zh:'甩开警察视线几秒后，通缉进入「搜捕中」：星星闪烁，警察会往你最后出现的位置集中搜查；一直不被发现，搜捕结束、通缉直接清零；被看到就重新开始追捕', en:'Break the police line of sight for a few seconds and the wanted level enters SEARCHING: the stars flash while the police converge on your last known position. Stay unseen until the search ends and the wanted level clears completely — get spotted and the chase is back on'},
+      {zh:'主线里的警匪追逐不受影响，照常进行', en:'Scripted mission escape chases are untouched and still work exactly as before'}
+    ]},
+    { title:{zh:'车辆改装', en:'Car Customisation'}, items:[
+      {zh:'市中心新开扭矩改装店（地图上有 🔧 标记）：开车到店门口点「改装」，可以喷漆、升级引擎（更快、起步更猛）、加装装甲（更耐撞），真金白银扣钱，改完马上能感觉到；改装会跟着你的存档走，换车也带着', en:'A new mod shop, Torque Works, has opened downtown (🔧 on the map): drive up and tap MOD to buy paint, engine upgrades (faster, quicker off the line) and armour (takes much more punishment). It costs real money, and you feel the difference immediately — your tuning is saved with your ID, so it follows you to the next car too'}
     ]}
   ]}
 ];
