@@ -251,7 +251,7 @@
       .kbKey { flex: none; font-weight: 900; color: #1c2416; background: linear-gradient(#ffe066, #f5b921); border: 1px solid #7a5200; border-radius: 5px; padding: 0 7px; font-size: 12.5px; white-space: nowrap; }
       .kbAct { flex: 1; min-width: 0; }
       #startBtn { min-height: 58px; padding: 12px 44px; font-size: 21px; font-weight: 900; letter-spacing: 2px; border-radius: 12px; border: 3px solid #7a5200; background: linear-gradient(#ffe066, #f5b921); color: #1c2416; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
-      #startLang { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
+      #startLang, #musicBtn { margin-top: 12px; min-height: 44px; padding: 8px 22px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid #55663f; background: rgba(0,0,0,.4); color: #ffe9a8; cursor: pointer; }
       /* ---------- Version update announcement (start screen only) ----------
          Fixed overlay above #startScr (z 40). Shown once per game version
          on the start screen; the body scrolls because the notes are long. */
@@ -380,7 +380,7 @@
         .idRow { margin-top: 5px; }
         .idRow button { min-height: 40px; }
         #startBtn { min-height: 48px; padding: 7px 44px; }
-        #startLang { margin-top: 6px; min-height: 38px; }
+        #startLang, #musicBtn { margin-top: 6px; min-height: 38px; }
       }
       /* Phone start screen (≤480px only): reorder the card so the ID box,
          the New Game button and the language toggle sit right after the
@@ -394,7 +394,7 @@
         #idBox { order: 1; }
         #mpBox { order: 1; }
         #startBtn { order: 2; align-self: center; }
-        #startLang { order: 3; align-self: center; }
+        #startLang, #musicBtn { order: 3; align-self: center; }
         #stIntro { order: 4; }
         #stControls { order: 5; }
       }
@@ -423,7 +423,7 @@
       body.desktop #startCard > * { flex: 0 0 100%; min-width: 0; }
       body.desktop #startCard > br { display: none; }
       body.desktop #idBox, body.desktop #mpBox { flex: 1 1 400px; }
-      body.desktop #startBtn, body.desktop #startLang { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
+      body.desktop #startBtn, body.desktop #startLang, body.desktop #musicBtn { flex: 0 0 auto; margin-left: auto; margin-right: auto; }
       /* (No phone-landscape layout in the WEB build — landscape is
          Android-app-only; see the portrait gate at #rotatePrompt.) */
     </style>
@@ -448,6 +448,7 @@
         <div id="money">$0</div>
         <div><span id="clock"></span></div>
         <div id="stars"></div>
+        <div><span id="repPill" style="display:inline-block;background:rgba(60,45,5,.6);border-radius:6px;padding:3px 8px;font-size:13px;font-weight:800;color:#ffd83d;margin-top:4px"></span></div>
         <div id="hpWrap"><div id="hpLabel">HEALTH</div><div id="hpBarBg"><div id="hpBar"></div></div></div>
         <div><span id="weapBox"><span id="weapName"></span><span id="weapAmmo"></span></span></div>
         <div><span id="gfBox" style="display:none;background:rgba(60,10,30,.6);border-radius:6px;padding:3px 8px;font-size:13px;font-weight:800;color:#ff9ec4;margin-top:4px"></span></div>
@@ -590,6 +591,7 @@
       </div>
       <button id="startBtn"></button><br />
       <button id="startLang">English / 中文</button>
+      <button id="musicBtn">🎵 音乐：开</button>
     </div></div>
 
     <div id="verModal" role="dialog" aria-modal="true"><div id="verCard">
@@ -785,6 +787,8 @@ function TL(o){ return o ? (o[lang]||o.en) : ''; }
 /* ---------------- Audio (WebAudio synth) ---------------- */
 var AC = null, muted = false, masterGain = null, noiseBuf = null;
 var engOsc=null, engGain=null, sirenOsc=null, sirenGain=null, sirenTimer=0;
+var sfxGainMul = 1;   /* v20261208.18 — spatial-audio multiplier, set by sfxAt() per call */
+var audioVoices = 0;   /* v20261208.18 — live beep/noise nodes, capped so auto-fire can't pile up */
 function initAudio(){
   if (AC) { if (AC.state==='suspended') AC.resume(); return; }
   try {
@@ -802,10 +806,12 @@ function initAudio(){
 }
 function beep(freq, dur, type, vol, slideTo){
   if (!AC || muted) return;
+  if (audioVoices>28) return;   /* v20261208.18 — voice cap: under heavy automatic fire the quietest blips drop instead of piling up */
+  audioVoices++;
   var o = AC.createOscillator(), g = AC.createGain();
   o.type = type||'square'; o.frequency.value = freq;
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), AC.currentTime+dur);
-  g.gain.setValueAtTime(vol||0.2, AC.currentTime);
+  g.gain.setValueAtTime((vol||0.2)*sfxGainMul, AC.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
   o.connect(g); g.connect(masterGain); o.start(); o.stop(AC.currentTime+dur);
   /* Disconnect on end: every shot/beep creates fresh nodes, and on
@@ -813,19 +819,21 @@ function beep(freq, dur, type, vol, slideTo){
      over a long session of automatic fire they pile up in the
      audio graph and pressure the web view. Explicit disconnect
      frees them immediately. Sound is unchanged. */
-  o.onended = function(){ try { o.disconnect(); g.disconnect(); } catch(e){} };
+  o.onended = function(){ audioVoices = Math.max(0, audioVoices-1); try { o.disconnect(); g.disconnect(); } catch(e){} };
 }
 function noiseBurst(dur, vol, freq){
   if (!AC || muted || !noiseBuf) return;
+  if (audioVoices>28) return;   /* v20261208.18 — voice cap */
+  audioVoices++;
   var src = AC.createBufferSource(); src.buffer = noiseBuf;
   src.playbackRate.value = 0.85 + Math.random()*0.3;
   var f = AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq||1200;
   var g = AC.createGain();
-  g.gain.setValueAtTime(vol||0.3, AC.currentTime);
+  g.gain.setValueAtTime((vol||0.3)*sfxGainMul, AC.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
   src.connect(f); f.connect(g); g.connect(masterGain);
   src.start(AC.currentTime, Math.random()*0.4, dur+0.05);
-  src.onended = function(){ try { src.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
+  src.onended = function(){ audioVoices = Math.max(0, audioVoices-1); try { src.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
 }
 /* Footsteps (David): the old 'step' blip was 0.03 s at volume
    0.05 — buried under the ambient bed, effectively silent. A real
@@ -857,7 +865,7 @@ function sfxStep(left){
    noise under automatic fire, and every node disconnects itself
    when the cry ends, like beep(). */
 var lastScreamAt = -9;
-function sfxScream(female, death){
+function sfxScream(female, death, volMul){
   if (!AC || muted || !noiseBuf) return;
   var now = AC.currentTime;
   /* The 0.3s global throttle stops hit-cries stacking into noise,
@@ -871,7 +879,7 @@ function sfxScream(female, death){
   var dur = death ? 0.85+Math.random()*0.45 : 0.4+Math.random()*0.28;
   var f0 = female ? 1020+Math.random()*380 : 640+Math.random()*250;
   var fEnd = f0*(0.42+Math.random()*0.14);
-  var peak = death ? 0.46 : 0.27;
+  var peak = (death ? 0.46 : 0.27) * (volMul||1);   /* v20261208.18 — screams fade with distance too */
   var shaper = AC.createWaveShaper();
   var curve = new Float32Array(128);
   for (var ci=0; ci<128; ci++){ var cx = ci/63.5-1; curve[ci] = Math.tanh(cx*2.2); }
@@ -958,6 +966,16 @@ function sfx(name){
     case 'kiss': beep(900,0.09,'sine',0.16,1300); setTimeout(function(){beep(1200,0.12,'sine',0.16,1600);},100); break;
   }
 }
+/* v20261208.18 — spatial audio: a sound's volume falls with its
+   distance from the player — a gunfight two blocks away is a murmur,
+   one next to you is a bang. sfxGainMul is reset after every call. */
+function sfxAt(name, x, y){
+  if (!player){ sfx(name); return; }
+  var d = Math.hypot(x-player.x, y-player.y);
+  sfxGainMul = d<120 ? 1 : Math.max(0.12, 1 - (d-120)/780);
+  sfx(name);
+  sfxGainMul = 1;
+}
 function startAmbient(){
   var len = AC.sampleRate*2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0), last = 0;
   for (var i=0;i<len;i++){ var w = Math.random()*2-1; last = (last + 0.02*w)/1.02; d[i] = last*3.2; }
@@ -976,6 +994,43 @@ function startSirenNodes(){
   sirenOsc = AC.createOscillator(); sirenOsc.type='triangle'; sirenOsc.frequency.value = 700;
   sirenGain = AC.createGain(); sirenGain.gain.value = 0;
   sirenOsc.connect(sirenGain); sirenGain.connect(masterGain); sirenOsc.start();
+}
+/* ---------------- Adaptive music (v20261208.18) ----------------
+   A light generative score, built from the same WebAudio synths as
+   the sound effects — no audio files. Free roam gets slow, warm
+   major pads (Am–F–C–G); a 3+ star chase or a mission fight
+   switches to a faster, darker minor pulse. It follows the mute
+   button and the start-screen music toggle (musicOn, saved). */
+var musicT = 0, musicStep = 0;
+var MUSIC_CALM = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+var MUSIC_TENSE = [[57,60,63],[56,59,62],[57,60,63],[54,58,61]];
+function midiToFreq(m){ return 440*Math.pow(2, (m-69)/12); }
+function musicNote(freq, dur, vol, type){
+  if (!AC || muted || !musicOn) return;
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type||'triangle'; o.frequency.value = freq;
+  var now = AC.currentTime;
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(vol, now+0.08);
+  g.gain.exponentialRampToValueAtTime(0.001, now+dur);
+  o.connect(g); g.connect(masterGain); o.start(now); o.stop(now+dur+0.05);
+  o.onended = function(){ try { o.disconnect(); g.disconnect(); } catch(e){} };
+}
+function updateMusic(dt){
+  if (!AC || muted || !musicOn || !gameOn) return;
+  musicT -= dt;
+  if (musicT>0) return;
+  var tense = wanted>=3 || (mission && mission.st && (mission.st.type==='fight' || mission.st.type==='wave'));
+  var beat = tense ? 0.34 : 0.55;
+  musicT = beat;
+  var prog = tense ? MUSIC_TENSE : MUSIC_CALM;
+  var chord = prog[musicStep % prog.length]; musicStep++;
+  var vol = tense ? 0.055 : 0.04;
+  chord.forEach(function(m, i){
+    musicNote(midiToFreq(m), beat*2.2, vol, 'triangle');
+    if (i===0) musicNote(midiToFreq(m-12), beat*2.2, vol*1.4, 'sine');   /* root an octave down */
+  });
+  if (tense && musicStep%2===0) musicNote(midiToFreq(45), 0.3, 0.09, 'sine');   /* pulse bass on the off-beat */
 }
 
 /* ---------------- Haptics (vibration feedback) ----------------
@@ -1177,6 +1232,44 @@ hillSpots.forEach(function(hs){ peaks.push({x:hs[0], y:hs[1], r:44+rnd()*26, sno
 /* Eastside houses — the row used to run straight across the 6900
    road band; it now steps across the road in two legal pairs */
 [6230, 6460, 6980, 7210].forEach(function(hx){ addBuilding(hx, 7330, 165, 115, 'deco', {en:'Eastside House',zh:'东区民宅'}, false, '#77683f'); });
+/* ---------------- v20261208.18 — landmarks & the tower ----------------
+   Six named landmarks, one per corner of the city, each with a
+   one-time story line when you first walk up to it (see the loop's
+   landmark check). They are real solid buildings (collision comes
+   free from the buildings list) with custom drawing in render().
+   Placement tries the preferred spot first, then nearby offsets,
+   so a procedural deco block can never swallow one. */
+var LANDMARKS = [];
+function placeRectNear(px, py, pw, ph){
+  var offs = [[0,0],[130,0],[-130,0],[0,130],[0,-130],[260,0],[-260,0],[130,130],[-130,130],[130,-130],[-130,-130],[390,0],[-390,0],[0,260],[0,-260]];
+  for (var i=0;i<offs.length;i++){ var nx = px+offs[i][0], ny = py+offs[i][1];
+    if (nx<40 || ny<40 || nx+pw>WORLD-40 || ny+ph>WORLD-40) continue;
+    var trial = {x:nx, y:ny, w:pw, h:ph};
+    if (buildingOnRoad(trial)) continue;
+    if (!blockFree(nx, ny, pw, ph)) continue;
+    return {x:nx, y:ny};
+  }
+  return {x:px, y:py};
+}
+function addLandmark(px, py, pw, ph, lm, name, icon, color, cat, lore){
+  var spot = placeRectNear(px, py, pw, ph);
+  var b = {x:spot.x, y:spot.y, w:pw, h:ph, type:'deco', name:name, enterable:false, color:color,
+           doorX:spot.x+pw/2, doorY:spot.y+ph, landmark:lm, icon:icon, cat:cat, lore:lore};
+  buildings.push(b); LANDMARKS.push(b); return b;
+}
+addLandmark(3100, 580, 240, 170, 'quarry', {en:'The Quarry', zh:'采石场'}, '⛏️', '#9a8560', {en:'Landmark · old quarry', zh:'地标 · 老采石场'},
+  {en:'⛏️ The Quarry: the Morettis used to dump what they didn\'t want found down here. Some of it is still here.', zh:'⛏️ 采石场：莫雷蒂家族以前把不想让人找到的东西扔在这里。有些东西现在还在。'});
+addLandmark(200, 2600, 200, 160, 'pier', {en:'Old Pier', zh:'老码头'}, '⚓', '#7a5c3e', {en:'Landmark · the docks', zh:'地标 · 码头'},
+  {en:'⚓ Old Pier: in \'82 a freighter full of "imported TVs" vanished from this dock overnight. Nobody asked where it went.', zh:'⚓ 老码头：82 年有一船"进口电视机"一夜之间从这个码头消失了。没人问它去哪了。'});
+addLandmark(5600, 2400, 220, 160, 'church', {en:"St. Mary's Church", zh:'圣玛丽教堂'}, '⛪', '#e8e2d4', {en:'Landmark · church', zh:'地标 · 教堂'},
+  {en:'⛪ St. Mary\'s: Father O\'Connell heard every confession in Eastside for thirty years — and kept every single one.', zh:'⛪ 圣玛丽教堂：奥康奈尔神父听了东区三十年的告解——一个都没说出去。'});
+addLandmark(4980, 5100, 240, 170, 'hotel', {en:'The Palms Hotel', zh:'棕榈酒店'}, '🌴', '#c9a227', {en:'Landmark · hotel', zh:'地标 · 酒店'},
+  {en:'🌴 The Palms: the suite on the top floor has been booked under the same name since 1974. The guest never checks out.', zh:'🌴 棕榈酒店：顶楼套房从 1974 年起就一直被同一个人订着。那位客人从没退过房。'});
+addLandmark(6550, 7480, 280, 80, 'gate', {en:'Vesper Gate', zh:'维斯珀之门'}, '🚪', '#8a7a5a', {en:'Landmark · city gate', zh:'地标 · 城门'},
+  {en:'🚪 Vesper Gate: every king of this city drove through this gate once, thinking he\'d be different. The gate is still standing.', zh:'🚪 维斯珀之门：这座城的每个"王"都曾开车穿过这道门，以为自己会不一样。门还立在这儿。'});
+var towerB = addLandmark(5900, 5800, 240, 170, 'tower', {en:'Vesper Tower', zh:'维斯珀大厦'}, '🏢', '#3a4a5e', {en:'Landmark · penthouse', zh:'地标 · 顶层公寓'},
+  {en:'🏢 Vesper Tower: the penthouse up there costs more than most men make in a lifetime. It has the best view in San Vesper.', zh:'🏢 维斯珀大厦：顶层的公寓比大多数人一辈子挣的还多。它有圣维斯珀最好的风景。'});
+var PENTHOUSE = {x:0, y:0};   /* filled from towerB's door below, after keepBuildingsOffRoads finalises it */
 /* Safety net for EVERY building (named, decorative, farmhouses):
    if a rectangle still overlaps a road band, nudge it to the
    nearest block interior that is free. A shop on a road is a shop
@@ -1217,6 +1310,7 @@ function buildingOnRoad(b){
     b.doorX = b.x + b.w/2; b.doorY = b.y + b.h;
   }
 })();
+PENTHOUSE.x = towerB.doorX; PENTHOUSE.y = towerB.doorY + 30;   /* penthouse front door — the interact point */
 
 /* ---------------- Places (POI) ----------------
    Every place you can actually ENTER gets a map icon: all shops
@@ -1248,6 +1342,11 @@ runways.forEach(function(rw){
    marker, since non-enterable buildings get no POI from the loop
    above. The lot in front of the door is where you park to tune. */
 POIS.push({icon:'🔧', color:'#ffb02e', cat:{en:'Mod shop · tune your car', zh:'改装店 · 改你的车'}, name:B.modShop.name, ix:B.modShop.x+B.modShop.w/2, iy:B.modShop.y+B.modShop.h/2, nx:B.modShop.doorX, ny:B.modShop.doorY+30});
+/* v20261208.18 — landmarks get map icons too, so they are findable
+   and navigable like every shop */
+LANDMARKS.forEach(function(lm){
+  POIS.push({icon:lm.icon, color:lm.color, cat:lm.cat, name:lm.name, ix:lm.x+lm.w/2, iy:lm.y+lm.h/2, nx:lm.x+lm.w/2, ny:lm.y+lm.h+30});
+});
 /* Dynamic map markers (David): the mission ★ and Victoria's ♥
    were drawn on the map as bare glyphs — no badge plate under
    them like the shop icons have, and tapping them did nothing.
@@ -1323,6 +1422,37 @@ var INTERIORS = {
 var player, peds, cars, bullets, parts, decals, drops, corpses, projectiles, fires, gasZones, blasts;
 var gfPed = null, dating = null, gfRespawnT = -1;
 var cam = {x:0, y:0};
+/* ---------------- v20261208.18 — new systems ----------------
+   REP 声望 (0–100, saved): main missions +2, helping a stranger
+   +1, capturing a turf +1. REP 40 unlocks the penthouse, REP 50
+   unlocks the King's Suit at Vesto and a 10% Torque Works discount. */
+var rep = 0;
+var penthouseOwned = false;
+var musicOn = true;
+var hitStopT = 0;
+var STASHES = [
+  {x:5450, y:6650}, {x:7050, y:5200}, {x:900, y:1500}, {x:2400, y:2400},
+  {x:5450, y:950}, {x:3600, y:1900}, {x:1200, y:5600}, {x:4400, y:4200}
+];
+var stashFound = {};
+function addRep(n){
+  var old = rep;
+  rep = Math.max(0, Math.min(100, rep + n));
+  if (old<40 && rep>=40) toast(TL({en:'⭐ REP 40 — Vesper Tower will sell you the penthouse now', zh:'⭐ 声望 40——维斯珀大厦现在愿意把顶层公寓卖给你了'}), '#ffd83d');
+  if (old<50 && rep>=50) toast(TL({en:'⭐ REP 50 — King\'s Suit unlocked at Vesto · 10% off at Torque Works', zh:'⭐ 声望 50——Vesto 上架国王西装 · 扭矩改装店九折'}), '#ffd83d');
+}
+/* v20261208.18 — hidden stashes must sit on open ground, never
+   inside a building or on a road: nudge any that landed badly to
+   the nearest free point (runs here because STASHES is declared
+   just above, after the world gen that it validates against) */
+STASHES.forEach(function(s){
+  if (pointInBuilding(s.x, s.y) || isRoad(s.x, s.y)){
+    var done = false;
+    for (var dx=-240; dx<=240 && !done; dx+=60) for (var dy=-240; dy<=240 && !done; dy+=60){
+      if (!pointInBuilding(s.x+dx, s.y+dy) && !isRoad(s.x+dx, s.y+dy)){ s.x += dx; s.y += dy; done = true; }
+    }
+  }
+});
 /* Screen shake: shakeMag is the peak offset in px, shakeT counts
    down from shakeDur; render() jitters the camera by
    shakeMag × (shakeT/shakeDur), so a blast kicks hard and settles. */
@@ -1445,6 +1575,7 @@ function resetWorld(){
   for (var k4=0;k4<5;k4++) spawnPed(300+Math.random()*7400, 300+Math.random()*7400, 'civ');
   turfOwner = {lysander:'lysander', moretti:'moretti', sharks:'sharks', vipers:'vipers', royals:'royals'};
   turfRaid = null; freeRoamT = 0; nextRaidDay = 4 + (Math.random()<0.5 ? 0 : 1); turfCaptures = 0; hintSeen = {};   /* first counterattack can land on day 4–5 — and only ever as payback for a turf the player took; one-time hints start fresh on a new game */
+  rep = 0; stashFound = {}; penthouseOwned = false;   /* v20261208.18 — musicOn is a setting, not progress: it survives a new game */
   turfContested = {}; playerTarget = null; playerTargetT = 0; playerAttacker = null; playerAttackerT = 0;
   for (var g=0;g<5;g++) spawnPed(GROVE.x+80+Math.random()*950, GROVE.y+60+Math.random()*750, 'grove');
   for (var b2=0;b2<6;b2++) spawnPed(BALLA.x+60+Math.random()*680, BALLA.y+60+Math.random()*680, 'balla');
@@ -1673,7 +1804,7 @@ function startTaxiJob(){
   sideJob.t = 240;
   sideJobPoi.icon = '🚕'; sideJobPoi.name = {en:'Taxi Passenger', zh:'出租乘客'};
   sideJobSetNav(p.x, p.y);
-  toast(TL({en:'🚕 A passenger is waiting for a ride — pick them up!', zh:'🚕 有乘客在等车——去接上他！'}), '#ffd83d');
+  toast(TL({en:'🚕 A passenger is waiting for a ride — pick them up! Fare $'+sideJob.reward, zh:'🚕 有乘客在等车——去接上他！车费 $'+sideJob.reward}), '#ffd83d');
   hintOnce('taxi', '🚕 Taxi job: drive up to the passenger and they hop in — then follow the red line to their destination for the fare.', '🚕 出租拉客：开车到乘客身边他就会上车，然后跟着红线送到目的地，收车费。');
 }
 function startDeliveryJob(){
@@ -1681,11 +1812,12 @@ function startDeliveryJob(){
   var dest = sideJobDest(pk.x, pk.y);
   sideJob.active = true; sideJob.type = 'delivery'; sideJob.stage = 'pickup'; sideJob.ped = null; sideJob.car = null;
   sideJob.dx = dest.x; sideJob.dy = dest.y; sideJob.px = pk.x; sideJob.py = pk.y;
-  sideJob.reward = 45; sideJob.t = 240;
+  sideJob.reward = 45 + Math.round(Math.hypot(dest.x-pk.x, dest.y-pk.y)/30);   /* v20261208.18 — delivery pays by distance now, like the taxi */
+  sideJob.t = 240;
   sideJobPoi.icon = '📦'; sideJobPoi.name = {en:'Package Pickup', zh:'取货点'};
   sideJobSetNav(pk.x, pk.y);
-  toast(TL({en:'📦 Delivery job — pick up the package, then drop it off!', zh:'📦 送货的活儿——先去取货，再送到地方！'}), '#ffd83d');
-  hintOnce('delivery', '📦 Delivery job: drive or walk to the pickup point, grab the package, then follow the red line to the drop-off for $45.', '📦 送货：开车或走路到取货点拿上货，再跟着红线送到地方，赚 $45。');
+  toast(TL({en:'📦 Delivery job — pick up the package, then drop it off! Pays $'+sideJob.reward, zh:'📦 送货的活儿——先去取货，再送到地方！报酬 $'+sideJob.reward}), '#ffd83d');
+  hintOnce('delivery', '📦 Delivery job: drive or walk to the pickup point, grab the package, then follow the red line to the drop-off — the fare grows with the distance.', '📦 送货：开车或走路到取货点拿上货，再跟着红线送到地方——路越远报酬越高。');
 }
 function startHelpJob(){
   var p = spawnCivNear(); if (!p) return;
@@ -1736,6 +1868,7 @@ function completeHelpJob(){
   ], function(){
     var rw = sideJob.reward;
     player.money += rw; sfx('cash');
+    addRep(1);   /* v20261208.18 — helping a stranger raises REP too */
     toast(TL({en:'💬 Helped out · +$'+rw, zh:'💬 帮上了忙 · +$'+rw}), '#7dd069');
     endSideJob(true);
   });
@@ -2118,7 +2251,7 @@ function explodeCar(c){
   blastKillHeat(c.x, c.y, wasDead);
 }
 function explodeAt(x, y, rad, dmg, src, spareCar){
-  sfx('explosion');
+  sfxAt('explosion', x, y);
   detonateFX(x, y, Math.max(0.8, rad/95), 3);
   /* src says whose shell this was. The player's own blasts keep the
      classic attribution (his victims scream, witnesses report him).
@@ -2162,12 +2295,24 @@ function explodeAt(x, y, rad, dmg, src, spareCar){
    channel, and a per-tank cannonCd enforces the reload: ~1.15 s
    for the player (the CANNON button dims while it runs down),
    ~2.5–3.4 s between police shots (set by the AI, not here). */
+/* v20261208.18 — shell CCD: a shell crosses ~16–32 units per frame,
+   so testing only its end point lets it tunnel through a person at
+   low frame rates. Test the midpoint of this frame's flight too. */
+function shellHitsAt(x, y, fc){
+  for (var shi=0; shi<peds.length; shi++){ var shp = peds[shi];
+    if (!shp.dead && Math.hypot(shp.x-x, shp.y-y)<16) return true; }
+  if (!player.inCar && !player.dead && Math.hypot(player.x-x, player.y-y)<16) return true;
+  for (var svi=0; svi<cars.length; svi++){ var svc = cars[svi];
+    if (!svc.dead && svc!==fc && Math.hypot(svc.x-x, svc.y-y) < Math.max(svc.l||48, svc.w||26)/2 + 6) return true; }
+  if (pointInBuilding(x, y)) return true;
+  return false;
+}
 function launchShell(c, tx, ty, byPlayer){
   var mx = c.x + Math.cos(c.a)*(c.l/2+16), my = c.y + Math.sin(c.a)*(c.l/2+16);
   tx = Math.max(20, Math.min(WORLD-20, tx)); ty = Math.max(20, Math.min(WORLD-20, ty));
   var dist = Math.max(60, Math.hypot(tx-mx, ty-my));
   pushProjectile({x:mx, y:my, sx:mx, sy:my, tx:tx, ty:ty, t:0, dur: Math.max(0.2, dist/980), kind:'shell', dmg:135, src: byPlayer ? player : c, fc: c});
-  sfx('rpg');
+  sfxAt('rpg', mx, my);
   beep(58, 0.4, 'sine', 0.55, 26);
   addPart(mx, my, Math.cos(c.a)*60, Math.sin(c.a)*60, 0.09, '#ffdf6b', 7);
   sparks(mx, my, 7, '#ffb02e');
@@ -2294,10 +2439,13 @@ function findTarget(range){
 function playerShoot(dt){
   var w = WById(player.weapon);
   player.fireCd -= dt;
+  /* v20261208.18 — fire input buffer: a tap that lands a hair
+     before the reload finishes is held for 0.12 s instead of being eaten */
+  if (fireHeld) player.fireBuf = 0.12; else if ((player.fireBuf||0)>0) player.fireBuf -= dt;
   if (player.reloadT>0){ player.reloadT -= dt; if (player.reloadT<=0) finishReload(); return; }
-  if (!fireHeld || player.fireCd>0 || player.inCar || inInterior) return;
+  if (!(fireHeld || (player.fireBuf||0)>0) || player.fireCd>0 || player.inCar || inInterior) return;
   if (w.melee){
-    player.fireCd = w.rate; sfx('punch'); buzzShot();
+    player.fireCd = w.rate; player.fireBuf = 0; sfx('punch'); buzzShot();
     startSwing(player, w.id);   /* the arm + weapon actually swing (see startSwing below) */
     var hit = null, hd = w.range+14;
     peds.forEach(function(p){ if (!p.dead){ var d = Math.hypot(p.x-player.x,p.y-player.y); if (d<hd){ hd=d; hit=p; } } });
@@ -2309,7 +2457,7 @@ function playerShoot(dt){
   }
   if (w.thrown){
     if ((player.mag[player.weapon]||0)<=0){ player.fireCd = 0.3; sfx('dry'); return; }
-    player.fireCd = w.rate;
+    player.fireCd = w.rate; player.fireBuf = 0;
     player.mag[player.weapon]--;
     var dist = 250, ang2 = player.a;
     if (mouse.seen && !document.body.classList.contains('touch')){
@@ -2334,7 +2482,7 @@ function playerShoot(dt){
     tgt = findTarget(w.range);
     if (tgt) player.a = Math.atan2(tgt.y-player.y, tgt.x-player.x);
   }
-  player.fireCd = w.rate;
+  player.fireCd = w.rate; player.fireBuf = 0;
   player.mag[player.weapon] = mag-1;
   sfx(w.sfx); buzzShot();
   var mx = player.x+Math.cos(player.a)*20, my = player.y+Math.sin(player.a)*20;
@@ -2418,7 +2566,7 @@ function pedShoot(p, target, dt){
   p.fireCd = w.rate*(0.85+Math.random()*0.5);
   p.a = Math.atan2(ty-p.y, tx-p.x);
   if (w.melee) startSwing(p, w.id);   /* NPC cold-weapon attacks swing too, same animation as the player's */
-  sfx(w.sfx);
+  sfxAt(w.sfx, p.x, p.y);
   var mx = p.x+Math.cos(p.a)*18, my = p.y+Math.sin(p.a)*18;
   addPart(mx, my, 0, 0, 0.06, '#ffdf6b', 4);
   /* accuracy: cops & gangs miss more at range */
@@ -2452,17 +2600,20 @@ function damagePed(p, dmg, ang, attacker){
     p.barT = 4; p.hitFlash = 0.12; p.lastAng = ang;
     bloodBurst(p.x, p.y, dmg>40 ? 34 : 26, dmg>40, ang);
     sfx('hit');
-    if (attacker===player) sfxScream(p.voice==='f', false);
+    if (attacker===player) sfxScream(p.voice==='f', false, Math.max(0.25, 1 - Math.hypot(p.x-player.x, p.y-player.y)/900));
     p.hp = Math.max(1, p.hp - dmg*0.35);
     if (attacker===player){ playerTarget = p; playerTargetT = 5; }
     return;
   }
   p.hp -= dmg; p.barT = 4; p.hitFlash = 0.12; p.lastAng = ang;
+  /* v20261208.18 — hit reaction: a gunshot shoves the body back
+     along the shot — small, decaying, blocked by walls, so hits LOOK like hits */
+  p.kbx = (p.kbx||0) + Math.cos(ang)*95; p.kby = (p.kby||0) + Math.sin(ang)*95;
   bloodBurst(p.x, p.y, dmg>40 ? 34 : 26, dmg>40, ang);
   sfx('hit');
   /* On a lethal hit, no pain cry at all: killPed below plays the
      death cry, and the two must never race for the same moment. */
-  if (p.hp>0 && attacker===player) sfxScream(p.voice==='f', false);   /* EVERY hit by the player cries out (David: 100%, no roll) — but a ped only cries when the PLAYER hurt him: NPC-vs-NPC fights, traffic running someone over, other non-player damage stay silent (blood still sprays). The 0.3 s throttle inside sfxScream still stops auto-fire stacking into noise */
+  if (p.hp>0 && attacker===player) sfxScream(p.voice==='f', false, Math.max(0.25, 1 - Math.hypot(p.x-player.x, p.y-player.y)/900));   /* EVERY hit by the player cries out (David: 100%, no roll) — but a ped only cries when the PLAYER hurt him: NPC-vs-NPC fights, traffic running someone over, other non-player damage stay silent (blood still sprays). The 0.3 s throttle inside sfxScream still stops auto-fire stacking into noise */
   if (p.kind==='civ' && attacker && (attacker===player || typeof attacker.kind==='string')){   /* person attackers only: helicopter gunfire (attacker = the aircraft) sprays blood but starts no fist-fight with a machine */
     /* Pedestrian reaction, by personality (see spawnPed):
        BRAVE + attacker on foot → he fights back (target set; the
@@ -2498,7 +2649,8 @@ function killPed(p, attacker){
   }
   p.dead = true;
   bloodBurst(p.x, p.y, 48, true, p.lastAng);
-  if (attacker===player) sfxScream(p.voice==='f', true);   /* a death cries out only when the PLAYER landed the kill — deaths from NPC fights, traffic or other non-player damage are silent */
+  if (attacker===player) sfxScream(p.voice==='f', true, Math.max(0.25, 1 - Math.hypot(p.x-player.x, p.y-player.y)/900));   /* a death cries out only when the PLAYER landed the kill — deaths from NPC fights, traffic or other non-player damage are silent */
+  if (attacker===player) hitStopT = 0.05;   /* v20261208.18 — hit-stop: the world freezes for one beat on a kill you landed */
   pushCorpse({x:p.x, y:p.y, a:p.a, shirt:p.shirt, skin:p.skin, t:7, name:p.name});
   /* Drops: EVERY NPC drops a medkit; money is random (55%); the
      weapon in the NPC's hand ALWAYS drops — exactly that weapon,
@@ -2606,6 +2758,15 @@ function currentInteract(){
     return {label: TL({en:'📰 Chase off the thief', zh:'📰 帮 Mara 赶走小偷'}), fn:chaseOffThief};
   if (sideJob.active && sideJob.type==='help' && sideJob.stage==='go' && sideJob.ped && !sideJob.ped.dead && Math.hypot(sideJob.ped.x-player.x, sideJob.ped.y-player.y)<76)
     return {label: TL({en:'💬 Help out', zh:'💬 帮个忙'}), fn:completeHelpJob};
+  /* v20261208.18 — hidden stashes and the penthouse door */
+  for (var si=0; si<STASHES.length; si++){ var st = STASHES[si];
+    if (!stashFound[si] && Math.hypot(st.x-player.x, st.y-player.y)<70)
+      return {label: TL({en:'🔍 Search the stash', zh:'🔍 搜查藏匿点'}), fn:(function(ix){ return function(){ lootStash(ix); }; })(si)};
+  }
+  if (nearPenthouse()){
+    if (penthouseOwned) return {label: TL({en:'🛏️ Sleep · penthouse +6h', zh:'🛏️ 睡觉 · 顶层公寓 +6 小时'}), fn:sleepPenthouse};
+    return {label: TL({en:'🏢 Vesper Tower Penthouse', zh:'🏢 维斯珀大厦顶层公寓'}), fn:function(){ openShop('penthouse'); }};
+  }
   if (nearDoor) return {label: '🚪 '+T('enter')+' '+TL(nearDoor.name), fn:function(){ enterInterior(nearDoor); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
@@ -2837,12 +2998,19 @@ var SHOP_DATA = {
     {name:{en:'Flowers',zh:'鲜花'}, desc:{en:'Gift for your girlfriend · +5',zh:'送女朋友的礼物 · 好感 +5'}, price:15, gift:true, giftPts:5},
     {name:{en:'Gift Box',zh:'礼物盒'}, desc:{en:'Gift for your girlfriend · +10',zh:'送女朋友的礼物 · 好感 +10'}, price:45, gift:true, giftPts:10},
     {name:{en:'Tailored Charcoal Suit',zh:'量身定制炭灰西装'}, desc:{en:"Hand-tailored · San Vesper's finest",zh:'手工量身 · 圣维斯珀顶级剪裁'}, price:480, shirt:'#2b2b33', style:'suit'},
-    {name:{en:'Gold-Trim Leather Jacket',zh:'金边皮夹克'}, desc:{en:'Real leather · gold zips',zh:'真皮 · 金色拉链'}, price:320, shirt:'#3a2a1a', style:'jacket'}
+    {name:{en:'Gold-Trim Leather Jacket',zh:'金边皮夹克'}, desc:{en:'Real leather · gold zips',zh:'真皮 · 金色拉链'}, price:320, shirt:'#3a2a1a', style:'jacket'},
+    {name:{en:"King's Suit",zh:'国王西装'}, desc:{en:'Black + gold · the King of San Vesper · REP 50',zh:'黑金配色 · 圣维斯珀之王 · 需要声望 50'}, price:800, shirt:'#1a1a22', style:'suit', repReq:50}
   ]},
   gun: { title: B.ammu.name, items: [] },
-  mod: { title: {en:'Torque Works — Mod Shop', zh:'扭矩改装店'}, items: [] }   /* items are built live by shopItemsFor('mod') — they depend on the car you are driving */
+  mod: { title: {en:'Torque Works — Mod Shop', zh:'扭矩改装店'}, items: [] },   /* items are built live by shopItemsFor('mod') — they depend on the car you are driving */
+  penthouse: { title: {en:'Vesper Tower Penthouse', zh:'维斯珀大厦顶层公寓'}, items: [] }   /* v20261208.18 — items are built live by shopItemsFor('penthouse') */
 };
 function shopItemsFor(type){
+  if (type==='penthouse'){
+    /* v20261208.18 — Vesper Tower penthouse: $25,000, REP 40 to buy, yours forever once bought */
+    if (penthouseOwned) return [{name:{en:'Penthouse — yours', zh:'顶层公寓——已经是你的了'}, desc:{en:'Sleep here anytime from the yellow button at the door', zh:'随时可以在门口点黄色按钮睡觉'}, price:0, owned:true}];
+    return [{name:{en:'Buy the Penthouse — $25,000', zh:'买下顶层公寓 —— $25,000'}, desc:{en:'Your own place in the sky · sleep here anytime · REP 40 required', zh:'属于你的空中住所 · 随时能睡觉 · 需要声望 40'}, price:25000, penthouse:true}];
+  }
   if (type==='mod'){
     /* Torque Works: the list depends on the car you drove in —
        engine and armour show the NEXT level and its price, paint
@@ -2850,14 +3018,15 @@ function shopItemsFor(type){
     var c = player.inCar; if (!c) return [];
     var arr = [];
     var eng = (c.mod&&c.mod.eng)||0, arm = (c.mod&&c.mod.arm)||0;
-    var engPrices = [600, 1200, 2000];
+    var disc = rep>=50 ? 0.9 : 1;   /* v20261208.18 — REP 50: the shop gives a made man 10% off */
+    var engPrices = [600, 1200, 2000].map(function(p){ return Math.round(p*disc); });
     if (eng<3) arr.push({name:{en:'Engine Upgrade Lv'+(eng+1), zh:'引擎升级 Lv'+(eng+1)}, desc:{en:'Top speed +10% · acceleration +12% — you feel it the moment you drive off', zh:'极速 +10% · 加速 +12%——开出去马上能感觉到'}, price: engPrices[eng], modKind:'eng'});
     else arr.push({name:{en:'Engine — MAXED', zh:'引擎——已满级'}, desc:{en:'Top speed +30% · acceleration +36%', zh:'极速 +30% · 加速 +36%'}, price: 0, modKind:'maxed'});
-    var armPrices = [500, 1000, 1600];
+    var armPrices = [500, 1000, 1600].map(function(p){ return Math.round(p*disc); });
     if (arm<3) arr.push({name:{en:'Armour Plating Lv'+(arm+1), zh:'装甲加固 Lv'+(arm+1)}, desc:{en:'Max durability +120 — takes much more punishment before it blows', zh:'耐久上限 +120——挨打更耐造，晚很多才爆炸'}, price: armPrices[arm], modKind:'arm'});
     else arr.push({name:{en:'Armour — MAXED', zh:'装甲——已满级'}, desc:{en:'Max durability +360', zh:'耐久上限 +360'}, price: 0, modKind:'maxed'});
     MOD_PAINTS.forEach(function(pc){
-      arr.push({name:{en:pc.en+' Paint', zh:pc.zh+'车漆'}, desc:{en:'Repaint this car', zh:'给这辆车换个颜色'}, price:150, modKind:'paint', paint:pc.c, shirt:pc.c});
+      arr.push({name:{en:pc.en+' Paint', zh:pc.zh+'车漆'}, desc:{en:'Repaint this car', zh:'给这辆车换个颜色'}, price:Math.round(150*disc), modKind:'paint', paint:pc.c, shirt:pc.c});
     });
     return arr;
   }
@@ -2879,13 +3048,14 @@ function shopItemsFor(type){
     });
     return arr;
   }
+  if (type==='clothes') return SHOP_DATA.clothes.items.filter(function(it){ return !it.repReq || rep>=it.repReq; });   /* v20261208.18 — REP-gated pieces stay off the rack until you earn them */
   return SHOP_DATA[type] ? SHOP_DATA[type].items : SHOP_DATA.food.items;
 }
 var shopOpenType = null;
 function openShop(type){
   shopOpenType = type; paused = true;
   var data = type==='gun' ? {title: B.ammu.name} : (SHOP_DATA[type]||SHOP_DATA.food);
-  if (type==='mod' && player.inCar){ var mc0 = player.inCar; data.title = {en:'Torque Works — Engine Lv'+((mc0.mod&&mc0.mod.eng)||0)+' · Armour Lv'+((mc0.mod&&mc0.mod.arm)||0), zh:'扭矩改装店——引擎 Lv'+((mc0.mod&&mc0.mod.eng)||0)+' · 装甲 Lv'+((mc0.mod&&mc0.mod.arm)||0)}; }
+  if (type==='mod' && player.inCar){ var mc0 = player.inCar; data.title = {en:'Torque Works — Engine Lv'+((mc0.mod&&mc0.mod.eng)||0)+' · Armour Lv'+((mc0.mod&&mc0.mod.arm)||0)+(rep>=50?' · REP 10% OFF':''), zh:'扭矩改装店——引擎 Lv'+((mc0.mod&&mc0.mod.eng)||0)+' · 装甲 Lv'+((mc0.mod&&mc0.mod.arm)||0)+(rep>=50?' · 声望九折':'')}; }
   document.getElementById('shopTitle').textContent = inInterior ? TL(inInterior.name) : TL(data.title);
   document.getElementById('shopSub').textContent = TL({en:'Your money: $',zh:'你的钱：$'}) + player.money;
   document.getElementById('shopClose').textContent = T('leave');
@@ -2903,11 +3073,15 @@ function closeShop(){ shopOpenType = null; paused = false; document.getElementBy
 document.getElementById('shopClose').onclick = closeShop;
 function buyItem(it){
   if (player.money < it.price){ toast(T('noMoney'), '#e5484d'); sfx('dry'); return; }
+  if (it.owned){ toast(TL({en:'Already yours', zh:'已经是你的了'}), '#e5484d'); return; }
+  if (it.penthouse && rep<40){ toast(TL({en:'REP 40 required — the tower only sells to made men', zh:'需要声望 40——大厦只卖给有头有脸的人'}), '#e5484d'); return; }
   if (it.modKind){ buyModItem(it); return; }   /* mod shop first: paint items carry a `shirt` swatch field */
   if (it.heal){
     if (player.hp>=player.maxHp){ toast(T('fullHp'), '#e5484d'); return; }
     player.money -= it.price; player.hp = Math.min(player.maxHp, player.hp + it.heal);
     sfx('eat'); toast(T('healFromFood').replace('%s', it.heal>=999 ? (player.maxHp) : it.heal), '#8fd06a');
+  } else if (it.penthouse){
+    player.money -= it.price; penthouseOwned = true; sfx('buy'); toast(TL({en:'🏢 The penthouse is yours — sleep here anytime!', zh:'🏢 顶层公寓是你的了——随时可以来睡觉！'}), '#8fd06a');
   } else if (it.shirt){
     player.money -= it.price; player.shirt = it.shirt; if (it.style) player.style = it.style; sfx('buy'); toast(T('bought')+': '+TL(it.name), '#8fd06a');
   } else if (it.weapon){
@@ -2935,7 +3109,7 @@ function buyItem(it){
     sfx('buy'); toast(T('bought')+': '+TL(it.name), '#ff9ec4');
   }
   document.getElementById('shopSub').textContent = TL({en:'Your money: $',zh:'你的钱：$'}) + player.money;
-  if (shopOpenType==='gun' || shopOpenType==='mod') openShopRefresh();
+  if (shopOpenType==='gun' || shopOpenType==='mod' || shopOpenType==='penthouse') openShopRefresh();
 }
 /* Torque Works purchases live in their own function, NOT in the
    buyItem chain above: paint items carry a `shirt` field so the
@@ -3221,6 +3395,37 @@ function sleepSixHours(){
     }, 650);
   }, 800);
 }
+/* v20261208.18 — the penthouse is a second bed: same +6 hours and
+   full heal as the safehouse, from its own front door */
+function sleepPenthouse(){
+  if (sleeping || !penthouseOwned) return;
+  sleeping = true; paused = true;
+  var fade = document.getElementById('sleepFade');
+  var txt = document.getElementById('sleepTxt');
+  txt.textContent = TL({en:'💤 Sleeping in the penthouse…', zh:'💤 在顶层公寓睡觉中……'});
+  fade.style.opacity = '1';
+  sfx('door');
+  setTimeout(function(){
+    var old = timeOfDay;
+    timeOfDay = (timeOfDay + 0.25) % 1;
+    if (timeOfDay < old) dayCount++;
+    player.hp = player.maxHp;
+    hudCache.clock = null;
+    setTimeout(function(){
+      fade.style.opacity = '0';
+      paused = false; sleeping = false;
+      toast(TL({en:'You slept 6 hours in the penthouse — it is now ', zh:'在顶层公寓睡了 6 个小时——现在是 '}) + fmtClock(), '#8fd06a');
+    }, 650);
+  }, 800);
+}
+function nearPenthouse(){ return !!(gameOn && player && !player.dead && !inInterior && Math.hypot(player.x-PENTHOUSE.x, player.y-PENTHOUSE.y)<120); }
+function lootStash(i){
+  var s = STASHES[i]; if (!s || stashFound[i]) return;
+  stashFound[i] = true;
+  var amt = 80 + Math.floor(Math.random()*121);
+  player.money += amt; sfx('cash'); buzzTap();
+  toast(TL({en:'💰 Hidden stash found · +$'+amt, zh:'💰 找到隐藏赃物 · +$'+amt}), '#7dd069');
+}
 
 /* ---------------- Death / respawn ---------------- */
 function playerDie(busted){
@@ -3476,6 +3681,7 @@ function finishMission(){
 function missionComplete(reward){
   player.money += reward;
   sfx('mission'); buzzMission();   /* mission complete buzzes too (David) — also covers co-op helpers, who settle through this same function */
+  addRep(2);   /* v20261208.18 — a finished mission raises your standing in the city */
   toast(T('missionPassed')+'  +$'+reward, '#7dd069');
   var wasLast = (missionIdx === TOTAL_CH-1);
   missionIdx++; mission = null; missionHot = false;   /* mission over */
@@ -4290,6 +4496,14 @@ function updatePed(p, dt){
   if (inInterior && p!==interiorPed) return;
   if (!inInterior && p===interiorPed) return;
   if ((p.stumbleT||0)>0){ p.stumbleT -= dt; return; }   /* knocked flying by a car (see carHitPed): stand still and stagger it off, then carry on — a follower falls straight back into formation */
+  /* v20261208.18 — knockback drift: a body shoved by a shot keeps
+     sliding a short way, slowed by friction, stopped by walls */
+  if (p.kbx||p.kby){
+    var kdx = (p.kbx||0)*dt, kdy = (p.kby||0)*dt;
+    var kp = collideBuildings(p.x+kdx, p.y+kdy, p.r); p.x = kp.x; p.y = kp.y;
+    var kd = 1 - Math.min(1, dt*7); p.kbx = (p.kbx||0)*kd; p.kby = (p.kby||0)*kd;
+    if (Math.abs(p.kbx)<4) p.kbx = 0; if (Math.abs(p.kby)<4) p.kby = 0;
+  }
   var distP = Math.hypot(player.x-p.x, player.y-p.y);
   /* flee — run from whoever hurt him (p.threat; the player if that
      is unknown), at a panic run faster than his stroll. He only
@@ -4359,17 +4573,27 @@ function updatePed(p, dt){
       /* SEARCHING: officers converge on your last known position,
          not on where you actually are — they have to find you. */
       var tgt = searching ? searchLast : player;
+      /* v20261208.18 — pursuit prediction (wanted 3+): a chasing
+         officer runs at where you WILL be in ~0.45 s, not where you
+         are — your velocity leads the chase, so jinking and turning
+         genuinely shake a tail */
+      var chaseTgt = tgt;
+      if (!searching && wanted>=3){
+        var pvx = player.vx||0, pvy = player.vy||0;
+        if (player.inCar){ pvx = Math.cos(player.inCar.a)*(player.inCar.spd||0); pvy = Math.sin(player.inCar.a)*(player.inCar.spd||0); }
+        chaseTgt = {x:(player.inCar ? player.inCar.x : player.x) + pvx*0.45, y:(player.inCar ? player.inCar.y : player.y) + pvy*0.45};
+      }
       if (!player.dead){
         if (player.inCar){
-          if (distP>70) movePedToward(p, searching ? searchLast.x : player.inCar.x, searching ? searchLast.y : player.inCar.y, dt);
+          if (distP>70) movePedToward(p, chaseTgt.x, chaseTgt.y, dt);
         } else {
           /* Same weapon-aware distance as the gangs: a gun cop keeps
              the 110–190 standoff; a cop dealt a melee weapon closes
              to striking reach instead of backing off out of range. */
           var cw2 = WById(p.wpn), cClose = cw2.melee ? Math.max(30, cw2.range-16) : 190, cBack = cw2.melee ? 0 : 110;
-          if (distP>cClose) movePedToward(p, tgt.x, tgt.y, dt);
-          else if (distP<cBack) movePedToward(p, p.x+(p.x-tgt.x), p.y+(p.y-tgt.y), dt);
-          else p.a = Math.atan2(tgt.y-p.y, tgt.x-p.x);
+          if (distP>cClose) movePedToward(p, chaseTgt.x, chaseTgt.y, dt);
+          else if (distP<cBack) movePedToward(p, p.x+(p.x-chaseTgt.x), p.y+(p.y-chaseTgt.y), dt);
+          else p.a = Math.atan2(chaseTgt.y-p.y, chaseTgt.x-p.x);
           if (wanted>=2) pedShoot(p, player, dt);
           else if (distP<44){
             bustedMeter += dt;
@@ -4426,8 +4650,15 @@ function updatePed(p, dt){
         p.state = 'fight';
         return;
       }
-      var so = followSlotOffset(p.followSlot||0);
-      var fx2 = player.x+so[0], fy2 = player.y+so[1];
+      /* v20261208.18 — repath throttle: a follower only re-aims at
+         his formation slot 4×/s — between repaths he holds his last
+         heading, so a 50-man crew stops re-steering every frame */
+      p.repathT = (p.repathT||0) - dt;
+      if (p.repathT<=0 || p.fx===undefined){
+        var so = followSlotOffset(p.followSlot||0);
+        p.fx = player.x+so[0]; p.fy = player.y+so[1]; p.repathT = 0.25;
+      }
+      var fx2 = p.fx, fy2 = p.fy;
       var fdd = Math.hypot(fx2-p.x, fy2-p.y);
       if (fdd>820){ var rp = collideBuildings(fx2, fy2, p.r); p.x = rp.x; p.y = rp.y; }
       else if (fdd>30){ var osp = p.speed; p.speed = fdd>260 ? 208 : 154; movePedToward(p, fx2, fy2, dt); p.speed = osp; }
@@ -4609,7 +4840,7 @@ function updateCar(c, dt){
         c.fireT = 1.15 + Math.random()*0.5;
         var hw = WById('smg');
         for (var hb=0; hb<3; hb++) fireHitscan(c, c.x+Math.cos(c.a)*24, c.y+Math.sin(c.a)*24, c.a + (Math.random()-0.5)*0.14, hw);
-        sfx('smg');
+        sfxAt('smg', c.x, c.y);
       }
     } else {
       if (hd>1){ c.x -= hdx/hd*300*dt; c.y -= hdy/hd*300*dt; }
@@ -4852,7 +5083,7 @@ function resolveCarCollisions(dt){
           if (B.vtype!=='tank') damageCar(B, dmg, null);
           if ((A===player.inCar || B===player.inCar) && impact>150) crimeWitness(cpx, cpy, 0.6);
           var nowMs = performance.now();
-          if (nowMs-carCrashSfxT>110 && Math.hypot(cpx-player.x, cpy-player.y)<760){ carCrashSfxT = nowMs; sfx('crash'); }
+          if (nowMs-carCrashSfxT>110 && Math.hypot(cpx-player.x, cpy-player.y)<760){ carCrashSfxT = nowMs; sfxAt('crash', cpx, cpy); }
         }
       }
     }
@@ -5018,6 +5249,15 @@ function updatePlayer(dt){
     c.spd -= c.spd*0.45*dt;
     if (!accel) c.spd -= c.spd*0.55*dt;
     c.spd = Math.max(-VT.max*0.38, Math.min(VT.max, c.spd));
+    /* v20261208.18 — skid marks: a hard turn at speed leaves a dark
+       streak and a short screech — the car feels like it is gripping the road */
+    if (useJoyDir && joyMag>0.85 && Math.abs(c.spd)>220){
+      c.skidT = (c.skidT||0) - dt;
+      if (c.skidT<=0){ c.skidT = 0.12;
+        pushDecal({x:c.x - Math.cos(c.a)*c.l*0.3, y:c.y - Math.sin(c.a)*c.l*0.3, r:7, a:0.5, blood:false});
+        if (AC && !muted) noiseBurst(0.09, 0.10, 1900);
+      }
+    }
     if (!accel && Math.abs(c.spd)<4) c.spd = 0;
     if (useJoyDir){
       /* Point-the-nose: shortest arc straight to the stick's
@@ -5682,10 +5922,66 @@ function drawCarShape(c){
     ctx.fillRect(-3, -4, 6, 3);
   }
   if (c.dead){ ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(-c.l/2, -c.w/2, c.l, c.w, 7); ctx.fill(); }
+  /* v20261208.18 — brake lights: the player's car glows red at the
+     rear while the brake pedal (or S / ↓) is held — you can see yourself stopping */
+  if (!c.dead && c===player.inCar && (brakeHeld || keys['s'] || keys['arrowdown'])){
+    ctx.fillStyle = 'rgba(255,40,40,0.95)';
+    ctx.fillRect(-c.l/2-1, -c.w/2+2, 4, 5); ctx.fillRect(-c.l/2-1, c.w/2-7, 4, 5);
+    ctx.fillStyle = 'rgba(255,40,40,0.25)';
+    ctx.fillRect(-c.l/2-7, -c.w/2-1, 10, 11); ctx.fillRect(-c.l/2-7, c.w/2-10, 10, 11);
+  }
   ctx.restore();
   if (!c.dead && c.hp<c.maxHp) hpBar(c.x, c.y-c.w/2-14, 44, c.hp/c.maxHp, hpColor(c.hp/c.maxHp, '#ffb02e'));
 }
 function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawLandmark(b){
+  /* v20261208.18 — one custom look per landmark, drawn instead of
+     the generic building box (see the buildings loop in render()) */
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x+6, b.y+8, b.w, b.h);
+  if (b.landmark==='quarry'){
+    ctx.fillStyle = '#6e5a40'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = '#2c2118'; ctx.beginPath(); ctx.ellipse(b.x+b.w/2, b.y+b.h/2, b.w*0.36, b.h*0.34, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#8a7a5a'; ctx.fillRect(b.x+14, b.y+12, 10, b.h-24); ctx.fillRect(b.x+14, b.y+12, 60, 8);
+  } else if (b.landmark==='pier'){
+    ctx.fillStyle = '#7a5c3e'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (var pi=0; pi<5; pi++) ctx.fillRect(b.x+8, b.y+14+pi*28, b.w-16, 4);
+    ctx.fillStyle = '#5a4230'; ctx.fillRect(b.x+10, b.y+b.h-8, 8, 8); ctx.fillRect(b.x+b.w-18, b.y+b.h-8, 8, 8);
+  } else if (b.landmark==='church'){
+    ctx.fillStyle = '#e8e2d4'; ctx.fillRect(b.x, b.y+34, b.w, b.h-34);
+    ctx.fillStyle = '#8c2f2f'; ctx.beginPath(); ctx.moveTo(b.x, b.y+40); ctx.lineTo(b.x+b.w/2, b.y); ctx.lineTo(b.x+b.w, b.y+40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd83d'; ctx.fillRect(b.x+b.w/2-2, b.y-14, 4, 16); ctx.fillRect(b.x+b.w/2-7, b.y-9, 14, 4);
+    ctx.fillStyle = '#3a4a5e'; ctx.fillRect(b.x+b.w/2-12, b.y+b.h-52, 24, 52);
+  } else if (b.landmark==='hotel'){
+    ctx.fillStyle = '#c9a227'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    for (var hy=b.y+14; hy<b.y+b.h-12; hy+=24) for (var hx=b.x+12; hx<b.x+b.w-12; hx+=28) ctx.fillRect(hx, hy, 12, 9);
+    ctx.fillStyle = '#4a7038'; ctx.beginPath(); ctx.arc(b.x+16, b.y+b.h-6, 12, 0, 6.29); ctx.fill(); ctx.beginPath(); ctx.arc(b.x+b.w-16, b.y+b.h-6, 12, 0, 6.29); ctx.fill();
+  } else if (b.landmark==='gate'){
+    ctx.fillStyle = '#8a7a5a'; ctx.fillRect(b.x, b.y, 26, b.h); ctx.fillRect(b.x+b.w-26, b.y, 26, b.h);
+    ctx.fillRect(b.x, b.y, b.w, 22);
+    ctx.fillStyle = '#ffd83d'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('★', b.x+b.w/2, b.y+17);
+  } else if (b.landmark==='tower'){
+    ctx.fillStyle = '#2c3a4e'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = 'rgba(255,220,120,0.5)';
+    for (var ty=b.y+12; ty<b.y+b.h-10; ty+=22) for (var tx=b.x+10; tx<b.x+b.w-10; tx+=24) ctx.fillRect(tx, ty, 11, 8);
+    ctx.fillStyle = '#ffd83d'; ctx.fillRect(b.x, b.y-6, b.w, 6);
+  }
+  /* name bar: the gate wears its name underneath (the beam carries
+     the star), the church at the foot of the wall (the roof carries
+     the cross), everything else on top like a normal sign */
+  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  if (b.landmark==='gate'){
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(b.x+6, b.y+b.h+2, b.w-12, 21);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL(b.name), b.x+b.w/2, b.y+b.h+17);
+  } else if (b.landmark==='church'){
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(b.x+6, b.y+b.h-25, b.w-12, 21);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL(b.name), b.x+b.w/2, b.y+b.h-10);
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(b.x+6, b.y+4, b.w-12, 21);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL(b.name), b.x+b.w/2, b.y+19);
+  }
+}
 var perfNow = 0;
 function render(){
   ctx.clearRect(0, 0, W, H);
@@ -5804,6 +6100,7 @@ function render(){
   /* buildings */
   buildings.forEach(function(b){
     if (b.x+b.w<cam.x-40 || b.x>cam.x+W+40 || b.y+b.h<cam.y-40 || b.y>cam.y+H+40) return;
+    if (b.landmark){ drawLandmark(b); return; }   /* v20261208.18: landmarks draw their own look */
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x+6, b.y+8, b.w, b.h);
     ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(b.x+10, b.y+10, b.w-20, b.h-20);
@@ -5823,6 +6120,18 @@ function render(){
       ctx.fillStyle = '#ffe066'; ctx.font = 'bold 11px sans-serif';
       ctx.fillText(T('entrance'), b.doorX, b.doorY+18);
     }
+  });
+  /* v20261208.18 — hidden stashes: an unlooted stash glints gold
+     when you are close — walk up and search it from the yellow button */
+  STASHES.forEach(function(st, si){
+    if (stashFound[si]) return;
+    if (Math.hypot(st.x-player.x, st.y-player.y)>520) return;
+    var pulse = 0.6 + Math.sin(perfNow/240)*0.4;
+    ctx.fillStyle = 'rgba(255,216,61,'+(0.35*pulse)+')';
+    ctx.beginPath(); ctx.arc(st.x, st.y, 26, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,216,61,'+pulse+')';
+    ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('✦', st.x, st.y+6);
   });
   /* ground drops: medkit (always), money (55%), the weapon the NPC held (always, unless bare fists), ammo (always from gun carriers) — walk over to pick up */
   drops.forEach(function(d){
@@ -6154,6 +6463,14 @@ function drawMinimap(){
     mm.fillText(poi.icon, px, py+0.5);
     mm.textBaseline = 'alphabetic';
   });
+  /* v20261208.18 — hidden stashes on the radar: unlooted ones near you get a gold diamond */
+  STASHES.forEach(function(st, si){
+    if (stashFound[si]) return;
+    var sx = MX(st.x), sy = MY(st.y);
+    if (sx<9 || sx>227 || sy<9 || sy>227) return;
+    mm.fillStyle = '#ffd83d';
+    mm.beginPath(); mm.moveTo(sx, sy-4); mm.lineTo(sx+4, sy); mm.lineTo(sx, sy+4); mm.lineTo(sx-4, sy); mm.closePath(); mm.fill();
+  });
   cars.forEach(function(c){ if (c.dead) return; mm.fillStyle = c.isCop ? '#7da2ff' : '#9a9a9a'; mm.fillRect(MX(c.x)-1.5, MY(c.y)-1.5, 3, 3); });
   peds.forEach(function(p){ if (p.dead) return;
     if (p.kind==='cop'){ mm.fillStyle = '#7da2ff'; mm.fillRect(MX(p.x)-2, MY(p.y)-2, 4, 4); }
@@ -6232,6 +6549,12 @@ function updateHUD(){
     if (searching) st += '<span class="srch">' + TL({en:'SEARCHING', zh:'搜捕中'}) + '</span>';
     document.getElementById('stars').innerHTML = st;
     document.getElementById('stars').classList.toggle('searching', searching);
+  }
+  var repTxt = '⭐ REP ' + rep;   /* v20261208.18 — standing in the city, always visible */
+  if (hudCache.rep !== repTxt){
+    hudCache.rep = repTxt;
+    var rpEl = document.getElementById('repPill');
+    if (rpEl) rpEl.textContent = repTxt;
   }
   var hpFrac = Math.max(0, player.hp/player.maxHp);
   var hpKey = Math.round(hpFrac*200) + '|' + player.maxHp;
@@ -6988,6 +7311,7 @@ function gangTick(){
         turfContested[g.id] = false;
         turfOwner[g.id] = 'lysander';
         turfCaptures++;   /* taking a rival turf is what arms their payback counterattacks (David) — saved with the game */
+        addRep(1);   /* v20261208.18 — taking turf raises REP too */
         sfx('mission');
         toast(TL({en:'🏴 Turf captured! The ' + TL(g.name) + ' turf now belongs to the Lysander Family.', zh:'🏴 地盘拿下了！' + TL(g.name) + '的地盘现在归莱桑德家族了。'}), '#7dd069');
         if (mapOpen) drawBigMap();
@@ -7045,6 +7369,9 @@ function loop(ts){
      GPU heat: 20 fps is indistinguishable behind a panel. */
   if (!mapOpen && (!(paused || dlgOpen) || frameNo % 3 === 0)) render();
   if (paused || dlgOpen) return;
+  /* v20261208.18 — hit-stop: a kill by the player freezes the world
+     for 50 ms — one beat of stillness that makes the shot feel like it landed */
+  if (hitStopT>0){ hitStopT = Math.max(0, hitStopT - dt); return; }
   var prevTod = timeOfDay;
   timeOfDay = (timeOfDay + dt/300) % 1;
   if (timeOfDay < prevTod){   /* crossed midnight: the clock resets to 00:00, the day count ticks up — and the player SEES it happen (David) */
@@ -7052,6 +7379,7 @@ function loop(ts){
     toast('🌙 ' + TL({en:'Day ', zh:'第 '}) + dayCount + TL({en:' — a new day begins · 00:00', zh:' 天 · 新的一天开始了 · 00:00'}), '#aebfff');
   }
   updatePlayer(dt);
+  updateMusic(dt);   /* v20261208.18 — adaptive music: calm pads in free roam, tense pulse in a chase or a fight */
   /* one-time hints, checked on the frame they first become true:
      first tank drive, first 5-star wanted, first actual flight */
   if (player.inCar && player.inCar.vtype==='tank') hintOnce('tank', '🛡 First time in a tank: tap CANNON to fire the main gun (Space on PC) — one shell settles almost anything.', '🛡 第一次开坦克：点「开炮」（电脑按空格）发射主炮——一发炮弹能解决几乎任何麻烦。');
@@ -7062,6 +7390,15 @@ function loop(ts){
     var znName = zn2.city ? TL(zn2.city.name) : TL({en:'THE COUNTRYSIDE', zh:'乡村'});
     if (lastZoneName && znName!==lastZoneName) toast('📍 ' + znName, '#ffe9a8');
     lastZoneName = znName;
+  }
+  /* v20261208.18 — landmark stories: the first time you walk up to
+     a landmark, one line of its history — then never again */
+  if (!inInterior){
+    for (var li=0; li<LANDMARKS.length; li++){ var lm = LANDMARKS[li];
+      if (!hintSeen['lm_'+lm.landmark] && Math.hypot(player.x-(lm.x+lm.w/2), player.y-(lm.y+lm.h/2))<280){
+        hintOnce('lm_'+lm.landmark, lm.lore.en, lm.lore.zh, 9000);
+      }
+    }
   }
   if (mission) mission.update && mission.update(dt);
   updateFreeWar(dt);
@@ -7236,6 +7573,7 @@ function loop(ts){
   }
   /* fx updates */
   for (var pi=projectiles.length-1; pi>=0; pi--){ var pr = projectiles[pi];
+    var ox = pr.x, oy = pr.y;
     pr.t += dt; var prog = Math.min(1, pr.t/pr.dur);
     pr.x = pr.sx + (pr.tx-pr.sx)*prog; pr.y = pr.sy + (pr.ty-pr.sy)*prog; pr.h = Math.sin(prog*Math.PI)*36;
     if (pr.kind==='rocket') addPart(pr.x, pr.y-pr.h, 0, 0, 0.3, 'rgba(205,205,205,0.75)', 3.5);
@@ -7248,16 +7586,10 @@ function loop(ts){
        can never go off on its own gun. Detonation at the target /
        range end below is unchanged. */
     if (pr.kind==='shell' && !inInterior){
-      var shellHit = false;
-      for (var shi=0; shi<peds.length && !shellHit; shi++){ var shp = peds[shi];
-        if (!shp.dead && Math.hypot(shp.x-pr.x, shp.y-pr.y)<16) shellHit = true;
-      }
-      if (!shellHit && !player.inCar && !player.dead && Math.hypot(player.x-pr.x, player.y-pr.y)<16) shellHit = true;
-      if (!shellHit) for (var svi=0; svi<cars.length; svi++){ var svc = cars[svi];
-        if (!svc.dead && svc!==pr.fc && Math.hypot(svc.x-pr.x, svc.y-pr.y) < Math.max(svc.l||48, svc.w||26)/2 + 6){ shellHit = true; break; }
-      }
-      if (!shellHit && pointInBuilding(pr.x, pr.y)) shellHit = true;
-      if (shellHit){
+      /* CCD: test the midpoint of this frame's flight as well as
+         the end point, so a fast shell can't tunnel through a body */
+      var midX = (ox+pr.x)/2, midY = (oy+pr.y)/2;
+      if (shellHitsAt(midX, midY, pr.fc) || shellHitsAt(pr.x, pr.y, pr.fc)){
         explodeAt(pr.x, pr.y, 125, pr.dmg, pr.src, pr.fc);
         projectiles.splice(pi, 1);
         continue;
@@ -7428,6 +7760,7 @@ function collectSave(){
     rel: rel, flags: flags,
     timeOfDay: timeOfDay, dayCount: dayCount, lang: lang, hints: hintSeen,
     turfCaptures: turfCaptures,
+    rep: rep, stashes: stashFound, penthouse: penthouseOwned, musicOn: musicOn,   /* v20261208.18 */
     carMods: {eng: playerMods.eng||0, arm: playerMods.arm||0, paint: playerMods.paint||null}
   };
 }
@@ -7473,6 +7806,10 @@ function applySave(d){
   if (typeof d.dayCount === 'number') dayCount = Math.max(1, Math.floor(d.dayCount));
   if (d.hints && typeof d.hints === 'object') hintSeen = d.hints;   /* one-time hints stay seen across saves */
   turfCaptures = Math.max(0, Math.floor(d.turfCaptures || 0));   /* lifetime turf captures arm the payback raids — old saves have none recorded, so they start at 0 */
+  rep = Math.max(0, Math.min(100, d.rep || 0));   /* v20261208.18 — old saves start at REP 0 */
+  if (d.stashes && typeof d.stashes === 'object') stashFound = d.stashes;
+  penthouseOwned = !!d.penthouse;
+  if (typeof d.musicOn === 'boolean') musicOn = d.musicOn;
   startMission();
 }
 function idWarn(msg){
@@ -8024,6 +8361,9 @@ function mpOnPeerJoined(m){
   if (mpActive){
     toast('👋 ' + pw.name + TL({en:' joined the room', zh:' 加入了房间'}), '#8fd06a');
     mpChatSys('👋 ' + pw.name + TL({en:' joined', zh:' 加入了房间'}));
+    /* v20261208.18 — co-op intro, once: the first teammate to join
+       gets the how-to — help on missions, share the reward */
+    hintOnce('coopintro', '🤝 Co-op: you can help a teammate with their mission — walk to their cyan ★ and tap HELP, or start your own mission and they can join you. You share the reward.', '🤝 联机合作：你可以帮队友做任务——走到他那个青色 ★ 旁边点「去帮忙」，或者你自己开任务、他来帮你。奖励一起分。');
   }
 }
 function mpOnPeerLeft(m){
@@ -8543,7 +8883,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.17';
+var GAME_VERSION = '20261208.18';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -8742,6 +9082,32 @@ var CHANGELOG = [
     { title:{zh:'车辆改装', en:'Car Customisation'}, items:[
       {zh:'市中心新开扭矩改装店（地图上有 🔧 标记）：开车到店门口点「改装」，可以喷漆、升级引擎（更快、起步更猛）、加装装甲（更耐撞），真金白银扣钱，改完马上能感觉到；改装会跟着你的存档走，换车也带着', en:'A new mod shop, Torque Works, has opened downtown (🔧 on the map): drive up and tap MOD to buy paint, engine upgrades (faster, quicker off the line) and armour (takes much more punishment). It costs real money, and you feel the difference immediately — your tuning is saved with your ID, so it follows you to the next car too'}
     ]}
+  ]},
+  { v:'20261208.18', date:'2026-12-10', groups:[
+    { title:{zh:'声望与经济', en:'Reputation & Economy'}, items:[
+      {zh:'新增「声望」：做主线任务、帮路人、抢地盘都能涨声望，HUD 上能看到 ⭐ REP；声望 40 可以买维斯珀大厦顶层公寓，声望 50 解锁 Vesto 国王西装、改装店九折', en:'New REP system: main missions, helping strangers and capturing turf all raise your standing — shown as ⭐ REP in the HUD. REP 40 unlocks the Vesper Tower penthouse, REP 50 unlocks the King\'s Suit at Vesto and 10% off at Torque Works'},
+      {zh:'送货报酬改成按路程算（和出租一样，路越远赚越多），接活时直接告诉你车费', en:'Delivery pay is now distance-based like taxi fares — the longer the run, the more it pays — and the job offer tells you the fare up front'},
+      {zh:'顶层公寓 $25,000：买下来随时可以去睡觉，回满血、跳过 6 小时', en:'The Vesper Tower penthouse costs $25,000 — once it is yours you can sleep there any time, healing fully and skipping 6 hours'}
+    ]},
+    { title:{zh:'地标、故事与藏匿点', en:'Landmarks, Stories & Stashes'}, items:[
+      {zh:'圣维斯珀多了 6 个地标：采石场、老码头、圣玛丽教堂、棕榈酒店、维斯珀之门、维斯珀大厦——地图上能找到、能导航，第一次走近会讲一句它的故事', en:'Six new landmarks across San Vesper: the Quarry, Old Pier, St. Mary\'s Church, The Palms Hotel, Vesper Gate and Vesper Tower — on the map, navigable, and each tells you one line of its history the first time you walk up to it'},
+      {zh:'地图上藏了 8 个隐藏赃物点，靠近会闪金光，搜出来能拿 $80–$200', en:'Eight hidden stash spots are tucked around the map — they glint gold when you are near, and searching one pays $80–$200'}
+    ]},
+    { title:{zh:'警察与跟班', en:'Police & Crew'}, items:[
+      {zh:'警察追捕更聪明了：三星以上会预判你的走位往前堵你，甩尾巴要动点脑子了', en:'Police pursuit is smarter: at 3 stars and up, officers run at where you are heading, not where you are — shaking a tail takes real jinking now'},
+      {zh:'跟班小弟改成每 0.25 秒才重新找一次站位，50 个人跟队也不会每帧重新转向', en:'Followers now re-aim at their formation slot only 4 times a second, so a 50-man crew no longer re-steers every frame'}
+    ]},
+    { title:{zh:'打击感与物理', en:'Combat Feel & Physics'}, items:[
+      {zh:'开枪打中人会有后坐力、杀人瞬间顿一下、提前扣扳机也不会丢子弹', en:'Gunfights feel heavier: hits shove bodies back, a kill freezes the world for a beat, and a trigger pull just before the reload ends still fires'},
+      {zh:'炮弹改成逐段检测，再也不会穿人而过；急转弯会留刹车印、刹车灯会亮', en:'Tank shells now check every step of their flight so they can\'t pass through anyone; hard turns leave skid marks, and brake lights glow when you brake'}
+    ]},
+    { title:{zh:'音乐与音效', en:'Music & Sound'}, items:[
+      {zh:'新增自适应音乐：平时是舒缓的和弦，通缉三星以上或任务激战时会变紧张，开始界面可以开关', en:'New adaptive music: calm chords while you cruise, a tenser pulse at 3+ stars or in a mission fight — toggleable from the start screen'},
+      {zh:'远处的枪声、爆炸声现在听起来就是远的，声音会随距离变小', en:'Distant gunfire and explosions now actually sound distant — volume falls with range'}
+    ]},
+    { title:{zh:'联机', en:'Multiplayer'}, items:[
+      {zh:'队友第一次进房间时会弹出联机合作说明：怎么去帮忙、奖励怎么分', en:'The first teammate to join your room now gets a short co-op intro: how to help on missions and how the reward is shared'}
+    ]}
   ]}
 ];
 var verModalOpen = false;
@@ -8815,6 +9181,7 @@ function applyLang(){
   document.getElementById('hpLabel').textContent = T('health');
   if (typeof hudCache!=='undefined') hudCache = {};   /* force HUD fields to rewrite in the new language */
   document.getElementById('langBtn').textContent = lang==='zh' ? 'EN' : '中文';
+  document.getElementById('musicBtn').textContent = TL({en: musicOn ? '🎵 Music: ON' : '🎵 Music: OFF', zh: musicOn ? '🎵 音乐：开' : '🎵 音乐：关'});
   document.getElementById('btnFire').textContent = lang==='zh' ? '开火' : 'FIRE';
   document.getElementById('saveBtn').textContent = lang==='zh' ? '💾 保存' : '💾 SAVE';   /* the one and only save control — labelled, never just an icon */
   document.getElementById('btnCannon').innerHTML = lang==='zh' ? '开炮<small>CANNON</small>' : 'FIRE<small>CANNON</small>';
@@ -8835,6 +9202,7 @@ function applyLang(){
 function toggleLang(){ lang = lang==='zh' ? 'en' : 'zh'; applyLang(); }
 document.getElementById('langBtn').onclick = function(){ initAudio(); toggleLang(); };
 document.getElementById('startLang').onclick = function(){ toggleLang(); };
+document.getElementById('musicBtn').onclick = function(){ musicOn = !musicOn; applyLang(); };   /* v20261208.18 — adaptive music on/off, saved with the game */
 document.getElementById('muteBtn').onclick = function(){
   initAudio(); muted = !muted;
   this.textContent = muted ? '🔇' : '🔊';
