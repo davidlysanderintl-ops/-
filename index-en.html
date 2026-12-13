@@ -1623,6 +1623,7 @@ var CHEN_BOOTH = {x:boothSpot.x, y:boothSpot.y, w:96, h:80, type:'deco',
                   doorX:boothSpot.x+48, doorY:boothSpot.y+80, booth:true};
 buildings.push(CHEN_BOOTH);   /* solid like every building; drawn by drawBooth() */
 var LOOKOUT = {x:6770, y:585};   /* West Hills, just east of the safehouse, south of the 500 road */
+var TIDE_BOARD = {x:CHEN_BOOTH.x-62, y:CHEN_BOOTH.y+40};   /* v20261208.37: Harbor tide board, 110px west of the booth centre on open ground — clear of the booth, its south door, Old Chen's post and the 1300 road to the east; readable any time, no mission, no save field */
 function chenLine(){
   var h = timeOfDay*24;
   if (h>=22 || h<2) return TL({en:'🌙 Old Chen: "Night shift, kid. Harbor\'s quiet after ten — if a truck rolls in with no plates, you didn\'t see it, and neither did I."', zh:'🌙 老陈：「夜班啊，小子。十点以后港区就安静了——要是有辆没牌照的卡车开进来，你没看见，我也没看见。」'});
@@ -3147,6 +3148,10 @@ function currentInteract(){
     return {label: TL({en:'📰 Chase off the thief', zh:'📰 帮 Mara 赶走小偷'}), fn:chaseOffThief};
   if (chenPed && !chenPed.dead && !chenPed.hidden && chenOnDuty() && Math.hypot(chenPed.x-player.x, chenPed.y-player.y)<76)
     return {label: TL({en:'💬 Talk — Old Chen', zh:'💬 跟老陈说话'}), fn:function(){ toast(chenLine(), '#ffe9a8', 9000); }};
+  /* v20261208.37 — tide board checked AFTER Old Chen, so on his shift
+     talking to him wins; step a little west and the board is readable */
+  if (Math.hypot(TIDE_BOARD.x-player.x, TIDE_BOARD.y-player.y)<76)
+    return {label: TL({en:'📌 Read the tide board', zh:'📌 读潮汐公告栏'}), fn:function(){ toast(TL({en:'📌 Harbor notice, 1998: Low tide 05:40, high tide 12:10. Dockhands wanted for the night shift — ask at the watch booth. Lost: one brass key on a red string. If found, leave it with Old Chen. He has been looking for it since October.', zh:'📌 港区告示，1998：退潮 05:40，涨潮 12:10。夜班招码头工——到岗亭问。遗失：一把系着红绳的铜钥匙，拾到请交给老陈，他从十月找到现在。'}), '#ffe9a8', 10000); }};
   if (Math.hypot(LOOKOUT.x-player.x, LOOKOUT.y-player.y)<76)
     return {label: TL({en:'📜 Read the plaque', zh:'📜 读铜牌'}), fn:function(){ toast(TL({en:'📜 West Hills Lookout, 1998: Eastside to the south-east, Downtown due south, the Harbor docks south-west, Red Valley out east — five districts, one city, and every road in San Vesper eventually leads back here.', zh:'📜 西山观景台，1998：东南是东区，正南是市中心，西南是港区码头，往东是红谷——五个区，一座城，圣维斯珀的每条路最后都会绕回这里。'}), '#ffe9a8', 10000); }};
   if (sideJob.active && sideJob.type==='help' && sideJob.stage==='go' && sideJob.ped && !sideJob.ped.dead && Math.hypot(sideJob.ped.x-player.x, sideJob.ped.y-player.y)<76)
@@ -6970,6 +6975,29 @@ function render(){
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(LOOKOUT.x-62, LOOKOUT.y+22, 124, 18);
     ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'WEST HILLS LOOKOUT', zh:'西山观景台'}), LOOKOUT.x, LOOKOUT.y+35);
   }
+  /* v20261208.37 — Harbor tide board: wooden board on two posts,
+     paper notices pinned to it, west of Old Chen's booth */
+  if (TIDE_BOARD.x>cam.x-100 && TIDE_BOARD.x<cam.x+W+100 && TIDE_BOARD.y>cam.y-90 && TIDE_BOARD.y<cam.y+H+90){
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(TIDE_BOARD.x-30, TIDE_BOARD.y+14, 66, 12);   /* ground shadow */
+    ctx.fillStyle = '#5a4230';
+    ctx.fillRect(TIDE_BOARD.x-25, TIDE_BOARD.y+6, 7, 20); ctx.fillRect(TIDE_BOARD.x+18, TIDE_BOARD.y+6, 7, 20);   /* posts */
+    ctx.fillStyle = '#7a5c3e'; ctx.fillRect(TIDE_BOARD.x-34, TIDE_BOARD.y-22, 68, 38);   /* wooden board */
+    ctx.fillStyle = '#6b4f34'; ctx.fillRect(TIDE_BOARD.x-34, TIDE_BOARD.y-22, 68, 5);    /* top plank shade */
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(TIDE_BOARD.x-34, TIDE_BOARD.y-22, 68, 38);
+    /* three pinned paper notices, each a touch crooked */
+    var tbPapers = [[-27,-17,20,27,-0.06],[-4,-15,19,24,0.05],[17,-18,14,20,-0.04]];
+    for (var tbi=0; tbi<tbPapers.length; tbi++){ var tbp = tbPapers[tbi];
+      ctx.save(); ctx.translate(TIDE_BOARD.x+tbp[0]+tbp[2]/2, TIDE_BOARD.y+tbp[1]+tbp[3]/2); ctx.rotate(tbp[4]);
+      ctx.fillStyle = tbi===1 ? '#f2e8d0' : '#e9e2cc'; ctx.fillRect(-tbp[2]/2, -tbp[3]/2, tbp[2], tbp[3]);
+      ctx.fillStyle = 'rgba(90,80,60,0.75)';
+      for (var tbl=0; tbl<4; tbl++) ctx.fillRect(-tbp[2]/2+3, -tbp[3]/2+5+tbl*5, tbp[2]-6-(tbl%2)*4, 1.6);   /* notice lines */
+      ctx.fillStyle = '#c0272d'; ctx.beginPath(); ctx.arc(0, -tbp[3]/2+2.5, 2, 0, 6.29); ctx.fill();   /* pin */
+      ctx.restore();
+    }
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(TIDE_BOARD.x-72, TIDE_BOARD.y+28, 144, 18);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'HARBOR TIDE BOARD', zh:'港区潮汐公告栏'}), TIDE_BOARD.x, TIDE_BOARD.y+41);
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -9803,7 +9831,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.36';
+var GAME_VERSION = '20261208.37';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10142,6 +10170,11 @@ var CHANGELOG = [
       {zh:'新增可驾驶皮卡「开拓者」（Trailblazer）：八十年代初的高底盘大皮卡，起步稳、极速中等、车身重又耐撞，专为红谷的土路而生；红谷停着两辆，过去就能开走', en:'New drivable pickup, the Trailblazer: a high-clearance early-1980s truck with a steady pull, a medium top speed, and a heavy, durable body built for the Red Valley dirt tracks. Two are parked in Red Valley, ready to drive away'},
       {zh:'港区码头多了个夜班守夜人老陈：每晚 22:00 到清晨 6:00 在码头岗亭值班，岗亭的灯亮着就是他在；走过去能跟他聊两句，深夜和清晨交班时说的话还不一样', en:'The Harbor docks have a night watchman now — Old Chen, on duty at the dock booth every night from 22:00 to 06:00; if the booth light is on, he is in. Walk up and talk to him — what he says deep in the night is not what he says at dawn handover'},
       {zh:'西山安全屋旁边立了一块观景台铜牌：走过去按互动就能读，上面写着圣维斯珀五区的方位，可以反复看', en:'A lookout plaque now stands by the West Hills safehouse: walk up and tap interact to read it — it names where all five districts of San Vesper lie, and you can read it as often as you like'}
+    ]}
+  ]},
+  { v:'20261208.37', date:'2026-12-14', groups:[
+    { title:{zh:'港区潮汐公告栏', en:'Harbor Tide Board'}, items:[
+      {zh:'港区码头老陈岗亭西边立了一块潮汐公告栏：走过去按互动就能读上面的潮汐时间、夜班招工和遗失铜钥匙的告示，可以反复看', en:'A tide board now stands west of Old Chen\'s dock booth in the Harbor: walk up and tap interact to read its tide times, night-shift dockhand notice and lost brass key note — as often as you like'}
     ]}
   ]}
 ];
