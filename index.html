@@ -1608,6 +1608,38 @@ function buildingOnRoad(b){
 })();
 PENTHOUSE.x = towerB.doorX; PENTHOUSE.y = towerB.doorY + 30;   /* penthouse front door — the interact point */
 
+/* ---------------- v20261208.36 — daily content ----------------
+   (1) Harbor night watchman Old Chen (老陈): on duty 22:00–06:00 at
+       the dock booth, booth light lit while he is there, bilingual
+       time-of-day lines on the interact button. Position is decided
+       by the clock alone — no mission, no save field.
+   (2) West Hills lookout plaque: a readable bilingual bronze plaque,
+       repeatable, no mission, no save field. */
+var chenPed = null;
+function chenOnDuty(){ var h = timeOfDay*24; return h>=22 || h<6; }   /* night shift crosses midnight */
+var boothSpot = placeRectNear(1120, 1120, 96, 80);
+var CHEN_BOOTH = {x:boothSpot.x, y:boothSpot.y, w:96, h:80, type:'deco',
+                  name:{en:'Dock Watch Booth', zh:'码头岗亭'}, enterable:false, color:'#4a5a68',
+                  doorX:boothSpot.x+48, doorY:boothSpot.y+80, booth:true};
+buildings.push(CHEN_BOOTH);   /* solid like every building; drawn by drawBooth() */
+var LOOKOUT = {x:6770, y:585};   /* West Hills, just east of the safehouse, south of the 500 road */
+function chenLine(){
+  var h = timeOfDay*24;
+  if (h>=22 || h<2) return TL({en:'🌙 Old Chen: "Night shift, kid. Harbor\'s quiet after ten — if a truck rolls in with no plates, you didn\'t see it, and neither did I."', zh:'🌙 老陈：「夜班啊，小子。十点以后港区就安静了——要是有辆没牌照的卡车开进来，你没看见，我也没看见。」'});
+  if (h<5) return TL({en:'🌙 Old Chen: "Deep night now. Coffee\'s cold, the tide\'s out, and the gulls are asleep. Best hours of the day, if you ask me."', zh:'🌙 老陈：「后半夜了。咖啡凉了，潮退了，海鸥也睡了。要我说，这是一天里最好的时辰。」'});
+  return TL({en:'🌅 Old Chen: "Almost six — shift\'s nearly done. Sun\'ll be up over West Hills soon. Go home and sleep, kid, one of us should."', zh:'🌅 老陈：「快六点了，我这班快交了。太阳马上从西山那边升起来。回家睡觉去吧，小子，咱俩总得有一个睡的。」'});
+}
+function updateWatchman(){
+  if (!chenPed) return;
+  var on = chenOnDuty();
+  chenPed.hidden = !on;   /* off duty he is simply not there — clock decides, nothing saved */
+  if (!on) return;
+  var postX = CHEN_BOOTH.doorX, postY = CHEN_BOOTH.doorY + 26;
+  var dP = Math.hypot(player.x-chenPed.x, player.y-chenPed.y);
+  if (chenPed.dead){ if (dP>900){ chenPed.dead = false; chenPed.hp = chenPed.maxHp; chenPed.x = postX; chenPed.y = postY; chenPed.state = 'idle'; } return; }
+  if (dP>900){ chenPed.x = postX; chenPed.y = postY; chenPed.tx = postX; chenPed.ty = postY; }   /* back at his post when nobody is watching */
+}
+
 /* ---------------- Places (POI) ----------------
    Every place you can actually ENTER gets a map icon: all shops
    (gun / clothes / food / the all-night mart), every safehouse —
@@ -1886,6 +1918,11 @@ function resetWorld(){
      big late-1970s luxury sedans waiting outside the big houses */
   spawnCar(5370, 1700, Math.PI/2, false, false, 'sovereign');
   spawnCar(6970, 900, 0, false, false, 'sovereign');
+  /* v20261208.36 — two Trailblazers parked in Red Valley: high-clearance
+     early-80s pickups built for the desert tracks, one by the 3700 road,
+     one by the 4500 road — walk up and drive away, like the Sovereigns */
+  spawnCar(3770, 1700, Math.PI/2, false, false, 'trailblazer');
+  spawnCar(4570, 900, 0, false, false, 'trailblazer');
   /* ambient peds: busy city streets in LS / SF / LV + a few out in the country */
   for (var k=0;k<34;k++) spawnPed(5100+Math.random()*2400, 5100+Math.random()*2400, 'civ');
   for (var k2=0;k2<14;k2++) spawnPed(400+Math.random()*2300, 400+Math.random()*2300, 'civ');
@@ -1902,6 +1939,8 @@ function resetWorld(){
   for (var s3=0;s3<5;s3++) spawnPed(ROYAL_TURF.x+60+Math.random()*(ROYAL_TURF.w-120), ROYAL_TURF.y+50+Math.random()*(ROYAL_TURF.h-100), 'royal');
   sweet = spawnPed(6560, 6980, 'sweet');
   gfPed = spawnPed(6135, 7075, 'gf');
+  chenPed = spawnPed(CHEN_BOOTH.doorX, CHEN_BOOTH.doorY + 26, 'watchman');   /* v20261208.36: at his booth; updateWatchman shows/hides him by the clock */
+  chenPed.a = Math.PI/2; chenPed.hidden = !chenOnDuty();
 }
 var carColors = ['#b03a2e','#2e5fb0','#c9c9c9','#3a3a3a','#c9a227','#2e8c5a','#7a4a8c','#d06a28'];
 /* Full vehicle roster: street cars, service vehicles, specials, aircraft.
@@ -1911,6 +1950,7 @@ var VTYPES = {
   sovereign:{name:{en:'Sovereign',zh:'君主'},   w:30, l:58, hp:300, max:430, accel:210, tSpd:0, turn:2.3},
   taxi:     {name:{en:'Taxi',zh:'出租车'},      w:26, l:48, hp:120, max:330, accel:300, tSpd:150},
   pickup:   {name:{en:'Pickup',zh:'皮卡'},      w:28, l:52, hp:150, max:310, accel:280, tSpd:140},
+  trailblazer:{name:{en:'Trailblazer',zh:'开拓者'}, w:30, l:56, hp:240, max:360, accel:255, tSpd:0, turn:2.6},   /* v20261208.36 high-clearance desert pickup: steady pull, medium top speed, heavy and durable */
   van:      {name:{en:'Van',zh:'厢式货车'},     w:28, l:54, hp:160, max:290, accel:270, tSpd:135},
   sports:   {name:{en:'Sports Car',zh:'跑车'},  w:26, l:46, hp:110, max:520, accel:430, tSpd:195},
   muscle:   {name:{en:'Muscle Car',zh:'肌肉车'},w:27, l:50, hp:140, max:450, accel:390, tSpd:175},
@@ -1951,6 +1991,7 @@ function spawnCar(x,y,a,traffic,isCop,vtype){
   if (vt==='taxi') col = '#e8b91c'; else if (vt==='ambulance') col = '#eef0ee';
   else if (vt==='firetruck') col = '#c0272d'; else if (vt==='tank') col = '#4a5238';
   else if (vt==='sovereign') col = ['#5e2129','#2f3e46','#6b5b2e'][Math.floor(Math.random()*3)];
+  else if (vt==='trailblazer') col = ['#8a6a42','#5d6b52','#7a4a2e'][Math.floor(Math.random()*3)];   /* desert dust tones */
   else if (vt==='plane') col = '#dfe3e6'; else if (vt==='cop') col = '#dfe3e6';
   else if (vt==='prop') col = ['#c0392b','#e8b91c','#2e7d8c'][Math.floor(Math.random()*3)];
   else if (vt==='jet') col = '#9fb4c8'; else if (vt==='heli') col = '#2c3e57';
@@ -2281,6 +2322,7 @@ function spawnPed(x,y,kind){
   if (kind==='cop'){ p.shirt = '#22355e'; p.style = 'cop'; p.wpn = randomNpcWeapon(); p.hp = 120; p.maxHp = 120; p.name = TL({en:'police',zh:'警察'}); p.speed = 142; }
   if (kind==='sweet'){ p.shirt = '#2e7d32'; p.style = 'hoodie'; p.wpn = 'smg'; p.hp = 300; p.maxHp = 300; p.name = 'Michael Romano'; p.speed = 140; }
   if (kind==='keeper'){ p.shirt = '#c9a227'; p.style = 'tee'; p.name = TL({en:'Clerk',zh:'店员'}); }
+  if (kind==='watchman'){ p.shirt = '#2e4a5e'; p.style = 'jacket'; p.name = TL({en:'Old Chen',zh:'老陈'}); p.speed = 0; p.temper = 'timid'; }   /* v20261208.36 Harbor night watchman */
   if (kind==='gf'){ p.shirt = '#d65a8c'; p.style = 'gf'; p.name = 'Victoria'; p.speed = 178; p.hp = 150; p.maxHp = 150; p.voice = 'f'; }
   /* v20261208.20 — every building is solid for NPCs: never spawn inside
      one. A ped dropped on a building footprint is nudged to the nearest
@@ -2927,7 +2969,7 @@ function pedShoot(p, target, dt){
   fireHitscan(p, mx, my, p.a, w);
 }
 function damagePed(p, dmg, ang, attacker){
-  if (p.dead || p.kind==='keeper') return;
+  if (p.dead || p.kind==='keeper' || p.hidden) return;   /* v20261208.36: an off-duty watchman is not there to be hit */
   /* No friendly fire (David): the player's OWN damage never hurts
      his own people — summoned followers, Lysander family members
      on the street, and Michael. Bullets, fists, blasts and being
@@ -3103,6 +3145,10 @@ function currentInteract(){
   }
   if (maraEvt.active && maraEvt.mara && !maraEvt.mara.dead && Math.hypot(maraEvt.mara.x-player.x, maraEvt.mara.y-player.y)<76)
     return {label: TL({en:'📰 Chase off the thief', zh:'📰 帮 Mara 赶走小偷'}), fn:chaseOffThief};
+  if (chenPed && !chenPed.dead && !chenPed.hidden && chenOnDuty() && Math.hypot(chenPed.x-player.x, chenPed.y-player.y)<76)
+    return {label: TL({en:'💬 Talk — Old Chen', zh:'💬 跟老陈说话'}), fn:function(){ toast(chenLine(), '#ffe9a8', 9000); }};
+  if (Math.hypot(LOOKOUT.x-player.x, LOOKOUT.y-player.y)<76)
+    return {label: TL({en:'📜 Read the plaque', zh:'📜 读铜牌'}), fn:function(){ toast(TL({en:'📜 West Hills Lookout, 1998: Eastside to the south-east, Downtown due south, the Harbor docks south-west, Red Valley out east — five districts, one city, and every road in San Vesper eventually leads back here.', zh:'📜 西山观景台，1998：东南是东区，正南是市中心，西南是港区码头，往东是红谷——五个区，一座城，圣维斯珀的每条路最后都会绕回这里。'}), '#ffe9a8', 10000); }};
   if (sideJob.active && sideJob.type==='help' && sideJob.stage==='go' && sideJob.ped && !sideJob.ped.dead && Math.hypot(sideJob.ped.x-player.x, sideJob.ped.y-player.y)<76)
     return {label: TL({en:'💬 Help out', zh:'💬 帮个忙'}), fn:completeHelpJob};
   /* v20261208.18 — hidden stashes and the penthouse door */
@@ -5237,6 +5283,13 @@ function crewThreatFor(p){
 }
 function updatePed(p, dt){
   if (p.dead) return;
+  if (p.kind==='watchman'){   /* v20261208.36: Old Chen keeps his post — no wander, no fight; he turns to face you when you come close */
+    if (p.hidden) return;
+    p.hitFlash = Math.max(0, p.hitFlash-dt); p.barT = Math.max(0, p.barT-dt);
+    if (Math.hypot(player.x-p.x, player.y-p.y)<170) p.a = Math.atan2(player.y-p.y, player.x-p.x);
+    else p.a = Math.PI/2;
+    return;
+  }
   if (p.kind==='gf' && dating && dating.active) return; /* date logic drives her */
   p.hitFlash = Math.max(0, p.hitFlash-dt); p.barT = Math.max(0, p.barT-dt);
   if (p.swT>0) p.swT = Math.max(0, p.swT-dt);   /* melee swing clock */
@@ -5753,6 +5806,7 @@ function carMass(c){
   if (c.vtype==='tank') m *= 8;
   else if (c.vtype==='truck' || c.vtype==='bus' || c.vtype==='firetruck') m *= 1.8;
   else if (c.vtype==='sovereign') m *= 1.5;   /* the heavy sedan shoves lighter cars around */
+  else if (c.vtype==='trailblazer') m *= 1.4;   /* v20261208.36: the desert pickup is no lightweight either */
   return m;
 }
 function segSegClosest(ax, ay, bx, by, cx, cy, dx, dy, out){
@@ -6662,9 +6716,10 @@ function drawCarShape(c){
   } else if (vt==='muscle'){
     ctx.fillStyle = glass; roundRect(-4, -c.w/2+4, 14, c.w-8, 3); ctx.fill(); roundRect(-c.l/2+5, -c.w/2+4, 8, c.w-8, 3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; roundRect(c.l*0.08, -5, 12, 10, 2); ctx.fill();        /* hood scoop */
-  } else if (vt==='pickup'){
+  } else if (vt==='pickup' || vt==='trailblazer'){
     ctx.fillStyle = glass; roundRect(c.l*0.08, -c.w/2+4, 12, c.w-8, 3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(-c.l/2+4, -c.w/2+4, c.l*0.42, c.w-8, 2); ctx.fill(); /* open bed */
+    if (vt==='trailblazer'){ ctx.fillStyle = 'rgba(240,230,200,0.7)'; ctx.fillRect(c.l*0.02, -c.w/2+2, 3, c.w-4); ctx.fillRect(c.l*0.3, -c.w/2+2, 3, c.w-4); }   /* roof-rack bars: the high-clearance desert rig */
   } else if (vt==='van'){
     ctx.fillStyle = glass; roundRect(c.l*0.28, -c.w/2+4, 9, c.w-8, 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(-c.l*0.1, -c.w/2+3, 2.5, c.w-6);
@@ -6695,6 +6750,27 @@ function drawCarShape(c){
   if (!c.dead && c.hp<c.maxHp) hpBar(c.x, c.y-c.w/2-14, 44, c.hp/c.maxHp, hpColor(c.hp/c.maxHp, '#ffb02e'));
 }
 function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawBooth(b){
+  /* v20261208.36 — Harbor dock watch booth: the window and the lamp
+     glow only while Old Chen is on duty (22:00–06:00); by day it is
+     just a dark little hut by the docks */
+  var lit = chenOnDuty();
+  if (lit){
+    ctx.fillStyle = 'rgba(255,205,110,0.16)';
+    ctx.beginPath(); ctx.arc(b.x+b.w/2, b.y+b.h+18, 86, 0, 6.29); ctx.fill();   /* pool of lamplight in front of the booth */
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x+5, b.y+7, b.w, b.h);
+  ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = '#33424f'; ctx.fillRect(b.x-4, b.y-6, b.w+8, 14);   /* roof lip */
+  ctx.fillStyle = lit ? '#ffd98a' : 'rgba(20,26,32,0.85)';
+  ctx.fillRect(b.x+14, b.y+24, b.w-28, 26);   /* window: warm when he is in, dark when he is not */
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(b.x+b.w/2-1, b.y+24, 2, 26);
+  ctx.fillStyle = '#26313b'; ctx.fillRect(b.doorX-11, b.y+b.h-22, 22, 22);   /* door */
+  if (lit){ ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(b.doorX+20, b.y+b.h-16, 4, 0, 6.29); ctx.fill(); }   /* lamp by the door */
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(b.x+4, b.y+2, b.w-8, 19);
+  ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(TL(b.name), b.x+b.w/2, b.y+16);
+}
 function drawLandmark(b){
   /* v20261208.18 — one custom look per landmark, drawn instead of
      the generic building box (see the buildings loop in render()) */
@@ -6862,6 +6938,7 @@ function render(){
   buildings.forEach(function(b){
     if (b.x+b.w<cam.x-40 || b.x>cam.x+W+40 || b.y+b.h<cam.y-40 || b.y>cam.y+H+40) return;
     if (b.landmark){ drawLandmark(b); return; }   /* v20261208.18: landmarks draw their own look */
+    if (b.booth){ drawBooth(b); return; }   /* v20261208.36: the dock watch booth, lit on the night shift */
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x+6, b.y+8, b.w, b.h);
     ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(b.x+10, b.y+10, b.w-20, b.h-20);
@@ -6882,6 +6959,17 @@ function render(){
       ctx.fillText(T('entrance'), b.doorX, b.doorY+18);
     }
   });
+  /* v20261208.36 — West Hills lookout plaque: stone base, bronze plate */
+  if (LOOKOUT.x>cam.x-90 && LOOKOUT.x<cam.x+W+90 && LOOKOUT.y>cam.y-90 && LOOKOUT.y<cam.y+H+90){
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(LOOKOUT.x-24, LOOKOUT.y-8, 52, 30);
+    ctx.fillStyle = '#8a8578'; ctx.fillRect(LOOKOUT.x-26, LOOKOUT.y-12, 52, 30);   /* stone base */
+    ctx.fillStyle = '#a87c3a'; ctx.fillRect(LOOKOUT.x-20, LOOKOUT.y-8, 40, 22);    /* bronze plate */
+    ctx.fillStyle = 'rgba(255,240,200,0.85)';
+    for (var pli=0; pli<3; pli++) ctx.fillRect(LOOKOUT.x-15, LOOKOUT.y-4+pli*6, 30-pli*6, 2);   /* engraved lines */
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(LOOKOUT.x-62, LOOKOUT.y+22, 124, 18);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'WEST HILLS LOOKOUT', zh:'西山观景台'}), LOOKOUT.x, LOOKOUT.y+35);
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -6993,7 +7081,7 @@ function render(){
      a screenful can ever be visible. Cars already had this cull;
      peds — the most expensive thing drawn — did not. */
   peds.forEach(function(p){
-    if (p.dead || p===interiorPed || p.riding) return;
+    if (p.dead || p.hidden || p===interiorPed || p.riding) return;
     if (p.x<cam.x-60 || p.x>cam.x+W+60 || p.y<cam.y-60 || p.y>cam.y+H+60) return;
     var pSw = swingOffset(p);
     drawPerson(p.x, p.y, p.a, p.shirt, p.skin, 1, p.hitFlash>0, p.walkPh, p.style, p.wpn!=='fist', undefined, pSw);
@@ -7021,6 +7109,8 @@ function render(){
         labelTxt = T('royalTag'); labelCol = '#ffd9a8';
       } else if (p.kind==='grove'){
         labelTxt = T('groveTag') + (p.follow ? ' 📞' : ''); labelCol = '#a8e6a1';
+      } else if (p.kind==='watchman'){
+        labelTxt = TL({en:'OLD CHEN', zh:'老陈'}); labelCol = '#ffe9a8';
       }
       if (labelTxt !== null){
         /* clamp the label centre so the whole name stays on screen:
@@ -8154,6 +8244,7 @@ function loop(ts){
       }
     }
   }
+  updateWatchman();   /* v20261208.36: Old Chen appears at 22:00, leaves at 06:00 — clock only */
   if (mission) mission.update && mission.update(dt);
   updateFreeWar(dt);
   if (dating && dating.cd>0) dating.cd -= dt;
@@ -9712,7 +9803,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.35';
+var GAME_VERSION = '20261208.36';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10044,6 +10135,13 @@ var CHANGELOG = [
   { v:'20261208.35', date:'2026-12-11', groups:[
     { title:{zh:'主屏幕图标', en:'Home-Screen Icon'}, items:[
       {zh:'添加到 iPhone 主屏幕时现在有正式封面图标了：金发 David、账本和圣维斯珀夜色；已经添加过的话，删掉旧快捷方式再重新添加一次就能看到', en:'Adding the game to the iPhone home screen now shows a proper cover icon — blonde David, the ledger and San Vesper at night; if you already added it, delete the old shortcut and add it again to see the icon'}
+    ]}
+  ]},
+  { v:'20261208.36', date:'2026-12-13', groups:[
+    { title:{zh:'新车、守夜人与观景台', en:'New Truck, Night Watchman & Lookout'}, items:[
+      {zh:'新增可驾驶皮卡「开拓者」（Trailblazer）：八十年代初的高底盘大皮卡，起步稳、极速中等、车身重又耐撞，专为红谷的土路而生；红谷停着两辆，过去就能开走', en:'New drivable pickup, the Trailblazer: a high-clearance early-1980s truck with a steady pull, a medium top speed, and a heavy, durable body built for the Red Valley dirt tracks. Two are parked in Red Valley, ready to drive away'},
+      {zh:'港区码头多了个夜班守夜人老陈：每晚 22:00 到清晨 6:00 在码头岗亭值班，岗亭的灯亮着就是他在；走过去能跟他聊两句，深夜和清晨交班时说的话还不一样', en:'The Harbor docks have a night watchman now — Old Chen, on duty at the dock booth every night from 22:00 to 06:00; if the booth light is on, he is in. Walk up and talk to him — what he says deep in the night is not what he says at dawn handover'},
+      {zh:'西山安全屋旁边立了一块观景台铜牌：走过去按互动就能读，上面写着圣维斯珀五区的方位，可以反复看', en:'A lookout plaque now stands by the West Hills safehouse: walk up and tap interact to read it — it names where all five districts of San Vesper lie, and you can read it as often as you like'}
     ]}
   ]}
 ];
