@@ -1625,6 +1625,7 @@ buildings.push(CHEN_BOOTH);   /* solid like every building; drawn by drawBooth()
 var LOOKOUT = {x:6770, y:585};   /* West Hills, just east of the safehouse, south of the 500 road */
 var TIDE_BOARD = {x:CHEN_BOOTH.x-62, y:CHEN_BOOTH.y+40};   /* v20261208.37: Harbor tide board, 110px west of the booth centre on open ground — clear of the booth, its south door, Old Chen's post and the 1300 road to the east; readable any time, no mission, no save field */
 var HEADLINE_BOARD = {x:5825, y:6235};   /* v20261208.38: Downtown headline board on the open sidewalk strip north of Vesto Clothing (5720,6320) — 85px clear of the shop, 70px south of the 6100 road band, 235px from the shop door; readable any time, no mission, no save field */
+var LEASE_NOTICE = {x:7180, y:7040};   /* v20261208.39: Eastside Lease Notice （东区招租告示） on the open sidewalk strip south of the 6900 road in Eastside — 75px south of the road band, 215px east of the vertical 6900 band, 290px north of the Eastside houses row (y7330), ~420px from either house door, 294px from the nearest mission point (6900,6950), 506px from the apartment door, 1046px from Victoria's spawn; no procedural building reaches east of the 6900 road here, so the lot is open ground; readable any time, no mission, no save field */
 /* v20261208.38 — three original 1998 San Vesper headlines, rotated
    daily by (dayCount-1)%3 in currentInteract(); pure flavour text */
 var HEADLINES = [
@@ -3182,6 +3183,11 @@ function currentInteract(){
      the headline rotates daily with (dayCount-1)%3 */
   if (Math.hypot(HEADLINE_BOARD.x-player.x, HEADLINE_BOARD.y-player.y)<76)
     return {label: TL({en:'📰 Read the headline board', zh:'📰 读今日头条'}), fn:function(){ toast(TL(HEADLINES[(dayCount-1)%3]), '#ffe9a8', 10000); }};
+  /* v20261208.39 — Eastside Lease Notice checked after the headline
+     board, below every mission, shop and NPC prompt above, so it can
+     never steal their interact button; reading it changes nothing */
+  if (Math.hypot(LEASE_NOTICE.x-player.x, LEASE_NOTICE.y-player.y)<76)
+    return {label: TL({en:'📋 Read the lease notice', zh:'📋 读招租告示'}), fn:function(){ toast(TL({en:'📋 Eastside Lease Notice, 1998: This little shop cleared its shelves last month and shut its doors. Now for lease — rent by agreement, water and power connected, and a back door onto the alley for deliveries. Pencilled in the corner: “The key is at the tea stall next door. Ask the old lady — and do not knock on the shutter.”', zh:'📋 东区招租告示，1998：这间小店上月清仓后就关了门，现招租。月租面议，水电齐全，后门通巷子，搬货方便。纸角一行手写小字：「钥匙在隔壁茶摊，问阿婆，别敲卷帘门。」'}), '#ffe9a8', 10000); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
      flips to 下车 once you're in). Other prompts (talk / sleep /
@@ -7036,6 +7042,28 @@ function render(){
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(HEADLINE_BOARD.x-88, HEADLINE_BOARD.y+28, 176, 18);
     ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'DOWNTOWN HEADLINE BOARD', zh:'市中心头条牌'}), HEADLINE_BOARD.x, HEADLINE_BOARD.y+41);
   }
+  /* v20261208.39 — Eastside Lease Notice: a paper notice taped to a
+     small wooden board on two posts, south of the 6900 road */
+  if (LEASE_NOTICE.x>cam.x-110 && LEASE_NOTICE.x<cam.x+W+110 && LEASE_NOTICE.y>cam.y-90 && LEASE_NOTICE.y<cam.y+H+90){
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(LEASE_NOTICE.x-28, LEASE_NOTICE.y+16, 62, 12);   /* ground shadow */
+    ctx.fillStyle = '#5a4230';
+    ctx.fillRect(LEASE_NOTICE.x-22, LEASE_NOTICE.y+6, 7, 20); ctx.fillRect(LEASE_NOTICE.x+15, LEASE_NOTICE.y+6, 7, 20);   /* posts */
+    ctx.fillStyle = '#7a5c3e'; ctx.fillRect(LEASE_NOTICE.x-30, LEASE_NOTICE.y-24, 60, 40);   /* wooden board */
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(LEASE_NOTICE.x-30, LEASE_NOTICE.y-24, 60, 40);
+    /* one big paper sheet, a touch crooked, taped at the corners */
+    ctx.save(); ctx.translate(LEASE_NOTICE.x, LEASE_NOTICE.y-4); ctx.rotate(-0.03);
+    ctx.fillStyle = '#f2e8d0'; ctx.fillRect(-23, -17, 46, 34);
+    ctx.fillStyle = '#b03a2e'; ctx.fillRect(-23, -17, 46, 8);   /* red header band */
+    ctx.fillStyle = 'rgba(90,80,60,0.8)';
+    for (var lnl=0; lnl<3; lnl++) ctx.fillRect(-18, -5+lnl*6, 36-(lnl%2)*9, 1.8);   /* notice lines */
+    ctx.fillStyle = 'rgba(70,70,90,0.85)'; ctx.fillRect(-18, 13, 24, 1.6);   /* pencilled corner note */
+    ctx.fillStyle = 'rgba(230,220,170,0.8)';
+    ctx.fillRect(-25, -19, 9, 4); ctx.fillRect(16, -19, 9, 4);   /* tape */
+    ctx.restore();
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(LEASE_NOTICE.x-88, LEASE_NOTICE.y+28, 176, 18);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'Eastside Lease Notice', zh:'东区招租告示'}), LEASE_NOTICE.x, LEASE_NOTICE.y+41);
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -9869,7 +9897,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.38';
+var GAME_VERSION = '20261208.39';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10218,6 +10246,11 @@ var CHANGELOG = [
   { v:'20261208.38', date:'2026-12-15', groups:[
     { title:{zh:'市中心头条牌', en:'Downtown Headline Board'}, items:[
       {zh:'市中心 Vesto 服装店北边的人行道上立了一块头条牌：走过去按互动就能读当天的圣维斯珀头条，头条每天轮换，可以反复看', en:'A headline board now stands on the sidewalk north of Vesto Clothing downtown: walk up and tap interact to read the day\'s San Vesper headline — it rotates daily, and you can read it as often as you like'}
+    ]}
+  ]},
+  { v:'20261208.39', date:'2026-12-16', groups:[
+    { title:{zh:'东区招租告示', en:'Eastside Lease Notice'}, items:[
+      {zh:'东区大路南边的人行道上立了一块东区招租告示牌：一间上月清仓关门的小店招租，月租面议、水电齐全、后门通巷子，纸角还有一行手写小字；走过去按互动就能读，可以反复看', en:'An Eastside Lease Notice now stands on the sidewalk south of the main Eastside road: a little shop that cleared its shelves and shut last month is up for lease — rent by agreement, water and power connected, a back door onto the alley, and a pencilled note in the corner. Walk up and tap interact to read it, as often as you like'}
     ]}
   ]}
 ];
