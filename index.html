@@ -1624,6 +1624,17 @@ var CHEN_BOOTH = {x:boothSpot.x, y:boothSpot.y, w:96, h:80, type:'deco',
 buildings.push(CHEN_BOOTH);   /* solid like every building; drawn by drawBooth() */
 var LOOKOUT = {x:6770, y:585};   /* West Hills, just east of the safehouse, south of the 500 road */
 var TIDE_BOARD = {x:CHEN_BOOTH.x-62, y:CHEN_BOOTH.y+40};   /* v20261208.37: Harbor tide board, 110px west of the booth centre on open ground — clear of the booth, its south door, Old Chen's post and the 1300 road to the east; readable any time, no mission, no save field */
+var HEADLINE_BOARD = {x:5825, y:6235};   /* v20261208.38: Downtown headline board on the open sidewalk strip north of Vesto Clothing (5720,6320) — 85px clear of the shop, 70px south of the 6100 road band, 235px from the shop door; readable any time, no mission, no save field */
+/* v20261208.38 — three original 1998 San Vesper headlines, rotated
+   daily by (dayCount-1)%3 in currentInteract(); pure flavour text */
+var HEADLINES = [
+  {en:'📰 San Vesper Gazette, 1998 — Harbor docks hiring night-shift hands: low tide 05:40, high tide 12:10. Ask for Old Chen at the watch booth — and he still wants his brass key back.',
+   zh:'📰 圣维斯珀日报，1998——港区码头招夜班工：退潮 05:40、涨潮 12:10。到岗亭找老陈问——他那把铜钥匙还没找回来。'},
+  {en:'📰 San Vesper Gazette, 1998 — The little record store on the Eastside corner is clearing its shelves this week: cassettes half price, and the owner swears the good tapes are hidden in the back room.',
+   zh:'📰 圣维斯珀日报，1998——东区街口那家小音像店本周清仓：磁带半价，老板发誓好带子都藏在后屋里。'},
+  {en:'📰 San Vesper Gazette, 1998 — Clear skies over the West Hills lookout this weekend. From the plaque you can pick out Eastside, Downtown, the Harbor, Red Valley and the hills themselves — all five districts in one look.',
+   zh:'📰 圣维斯珀日报，1998——本周末西山观景台晴空万里。站在铜牌边能一眼望见东区、市中心、港区、红谷和西山本身——五个区尽收眼底。'}
+];
 function chenLine(){
   var h = timeOfDay*24;
   if (h>=22 || h<2) return TL({en:'🌙 Old Chen: "Night shift, kid. Harbor\'s quiet after ten — if a truck rolls in with no plates, you didn\'t see it, and neither did I."', zh:'🌙 老陈：「夜班啊，小子。十点以后港区就安静了——要是有辆没牌照的卡车开进来，你没看见，我也没看见。」'});
@@ -3166,6 +3177,11 @@ function currentInteract(){
     return {label: TL({en:'🏢 Vesper Tower Penthouse', zh:'🏢 维斯珀大厦顶层公寓'}), fn:function(){ openShop('penthouse'); }};
   }
   if (nearDoor) return {label: '🚪 '+T('enter')+' '+TL(nearDoor.name), fn:function(){ enterInterior(nearDoor); }};
+  /* v20261208.38 — headline board checked LAST, below every mission
+     and shop prompt, so it can never steal their interact button;
+     the headline rotates daily with (dayCount-1)%3 */
+  if (Math.hypot(HEADLINE_BOARD.x-player.x, HEADLINE_BOARD.y-player.y)<76)
+    return {label: TL({en:'📰 Read the headline board', zh:'📰 读今日头条'}), fn:function(){ toast(TL(HEADLINES[(dayCount-1)%3]), '#ffe9a8', 10000); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
      flips to 下车 once you're in). Other prompts (talk / sleep /
@@ -6998,6 +7014,28 @@ function render(){
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(TIDE_BOARD.x-72, TIDE_BOARD.y+28, 144, 18);
     ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'HARBOR TIDE BOARD', zh:'港区潮汐公告栏'}), TIDE_BOARD.x, TIDE_BOARD.y+41);
   }
+  /* v20261208.38 — Downtown headline board: newspaper rack on two
+     posts under a little slanted roof plank, north of Vesto Clothing */
+  if (HEADLINE_BOARD.x>cam.x-110 && HEADLINE_BOARD.x<cam.x+W+110 && HEADLINE_BOARD.y>cam.y-90 && HEADLINE_BOARD.y<cam.y+H+90){
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(HEADLINE_BOARD.x-32, HEADLINE_BOARD.y+16, 70, 12);   /* ground shadow */
+    ctx.fillStyle = '#4a3a2c';
+    ctx.fillRect(HEADLINE_BOARD.x-27, HEADLINE_BOARD.y+8, 7, 18); ctx.fillRect(HEADLINE_BOARD.x+20, HEADLINE_BOARD.y+8, 7, 18);   /* posts */
+    ctx.fillStyle = '#5d4a36'; ctx.fillRect(HEADLINE_BOARD.x-36, HEADLINE_BOARD.y-20, 72, 36);   /* rack back board */
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(HEADLINE_BOARD.x-36, HEADLINE_BOARD.y-20, 72, 36);
+    /* three newspaper front pages side by side, bold headline bar on top */
+    for (var hbi=0; hbi<3; hbi++){ var hbx = HEADLINE_BOARD.x-32+hbi*22;
+      ctx.fillStyle = hbi===1 ? '#f4ecd8' : '#e9e0c8'; ctx.fillRect(hbx, HEADLINE_BOARD.y-16, 20, 28);
+      ctx.fillStyle = '#2b2b2b'; ctx.fillRect(hbx+2, HEADLINE_BOARD.y-14, 16, 4);   /* headline bar */
+      ctx.fillStyle = 'rgba(60,55,45,0.8)';
+      for (var hbl=0; hbl<4; hbl++) ctx.fillRect(hbx+2, HEADLINE_BOARD.y-7+hbl*5, 16-(hbl%2)*5, 1.6);   /* column lines */
+    }
+    ctx.fillStyle = '#6b4f34';   /* slanted roof plank over the papers */
+    ctx.beginPath(); ctx.moveTo(HEADLINE_BOARD.x-40, HEADLINE_BOARD.y-20); ctx.lineTo(HEADLINE_BOARD.x+40, HEADLINE_BOARD.y-20);
+    ctx.lineTo(HEADLINE_BOARD.x+34, HEADLINE_BOARD.y-27); ctx.lineTo(HEADLINE_BOARD.x-34, HEADLINE_BOARD.y-27); ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(HEADLINE_BOARD.x-88, HEADLINE_BOARD.y+28, 176, 18);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'DOWNTOWN HEADLINE BOARD', zh:'市中心头条牌'}), HEADLINE_BOARD.x, HEADLINE_BOARD.y+41);
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -9831,7 +9869,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.37';
+var GAME_VERSION = '20261208.38';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10175,6 +10213,11 @@ var CHANGELOG = [
   { v:'20261208.37', date:'2026-12-14', groups:[
     { title:{zh:'港区潮汐公告栏', en:'Harbor Tide Board'}, items:[
       {zh:'港区码头老陈岗亭西边立了一块潮汐公告栏：走过去按互动就能读上面的潮汐时间、夜班招工和遗失铜钥匙的告示，可以反复看', en:'A tide board now stands west of Old Chen\'s dock booth in the Harbor: walk up and tap interact to read its tide times, night-shift dockhand notice and lost brass key note — as often as you like'}
+    ]}
+  ]},
+  { v:'20261208.38', date:'2026-12-15', groups:[
+    { title:{zh:'市中心头条牌', en:'Downtown Headline Board'}, items:[
+      {zh:'市中心 Vesto 服装店北边的人行道上立了一块头条牌：走过去按互动就能读当天的圣维斯珀头条，头条每天轮换，可以反复看', en:'A headline board now stands on the sidewalk north of Vesto Clothing downtown: walk up and tap interact to read the day\'s San Vesper headline — it rotates daily, and you can read it as often as you like'}
     ]}
   ]}
 ];
