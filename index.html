@@ -1627,6 +1627,7 @@ var TIDE_BOARD = {x:CHEN_BOOTH.x-62, y:CHEN_BOOTH.y+40};   /* v20261208.37: Harb
 var HEADLINE_BOARD = {x:5825, y:6235};   /* v20261208.38: Downtown headline board on the open sidewalk strip north of Vesto Clothing (5720,6320) — 85px clear of the shop, 70px south of the 6100 road band, 235px from the shop door; readable any time, no mission, no save field */
 var LEASE_NOTICE = {x:7180, y:7040};   /* v20261208.39: Eastside Lease Notice （东区招租告示） on the open sidewalk strip south of the 6900 road in Eastside — 75px south of the road band, 215px east of the vertical 6900 band, 290px north of the Eastside houses row (y7330), ~420px from either house door, 294px from the nearest mission point (6900,6950), 506px from the apartment door, 1046px from Victoria's spawn; no procedural building reaches east of the 6900 road here, so the lot is open ground; readable any time, no mission, no save field */
 var BUS_STOP = {x:5855, y:1765};   /* v20261208.40: West Hills Bus Stop （西山公交站牌） on the open sidewalk strip north of Vesto West Hills (5750,1850) — 85px clear of the shop, 175px south of the procedural block above (ends y1590), 180px west of the 6100 road band, 235px from the shop door (5855,2000), clear of the 2100 road to the south; readable any time, no mission, no save field */
+var RED_MILEPOST = {x:3250, y:2580};   /* v20261208.41: Red Valley Milepost （红谷里程碑） on open ground south of the west end of the Red Valley Airstrip (runway x3050-4750, y2320-2430) — 150px south of the runway's south edge, 200px east of its west end, 285px east of the vertical 2900 road band and 255px north of the horizontal 2900 road band, so no traffic passes through it; 206px from the west-end plane (3200,2380), 326px from the west-end tank (3350,2270), 291px from the nearest parked car (2970,2500), 714px from the nearest mission point (3760,2080), 1022px from the nearest Trailblazer (3770,1700), 765px from the nearest stash (3600,1900), 129px from the nearest tree and 572px from the nearest building edge — no building, shop door or fixed NPC spawn nearby; readable any time, no mission, no save field */
 /* v20261208.38 — three original 1998 San Vesper headlines, rotated
    daily by (dayCount-1)%3 in currentInteract(); pure flavour text */
 var HEADLINES = [
@@ -3194,6 +3195,12 @@ function currentInteract(){
      can never steal their interact button; reading it changes nothing */
   if (Math.hypot(BUS_STOP.x-player.x, BUS_STOP.y-player.y)<76)
     return {label: TL({en:'🚌 Read the timetable', zh:'🚌 看时刻表'}), fn:function(){ toast(TL({en:"🚌 San Vesper Loop · West Hills stop (1998). First bus 05:40, last bus 23:10, every 20 minutes. Loop stops: West Hills → Downtown → Eastside → Harbor → Red Valley → West Hills. Miss the last bus and the Harbor night shift walks home — unless Old Chen gives them a lift after his shift. Handwritten note: don't park under the sign, traffic cops ticket here on Wednesdays.", zh:'🚌 圣维斯珀环线 · 西山站（1998）首班 05:40，末班 23:10，每 20 分钟一班。环线停靠：西山 → 市中心 → 东区 → 港区 → 红谷 → 西山。末班车过后，港区夜班的工人只能走路回家——或者等老陈交班时顺路捎一段。手写小字：站牌下别停车，交警周三来贴条。'}), '#ffe9a8', 10000); }};
+  /* v20261208.41 — Red Valley Milepost checked after the bus stop,
+     below every mission, shop and NPC prompt above (getting into a
+     car lives on its own round button), so it can never steal their
+     interact button; reading it changes nothing */
+  if (Math.hypot(RED_MILEPOST.x-player.x, RED_MILEPOST.y-player.y)<76)
+    return {label: TL({en:'🧭 Read the milepost', zh:'🧭 看里程碑'}), fn:function(){ toast(TL({en:"🧭 Red Valley Milepost, 1998 — Harbor docks to the west, West Hills to the east, Downtown south-east, Eastside beyond it. Lost in the desert, don't watch the sun, watch this stone: when its shadow is shortest, Old Chen has just come off the night shift. Handwritten note: there's a fuel can buried under the stone — use it, then replace it.", zh:'🧭 红谷里程碑，1998——往西是港区码头，往东上西山，往东南进市中心，再往东是东区。沙漠里迷路别看太阳，看这块碑：碑影最短的时候，老陈的夜班刚交。手写小字：碑下埋着一罐汽油，谁用谁补。'}), '#ffe9a8', 10000); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
      flips to 下车 once you're in). Other prompts (talk / sleep /
@@ -7096,6 +7103,48 @@ function render(){
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(BUS_STOP.x-88, BUS_STOP.y+34, 176, 18);
     ctx.fillStyle = '#ffe9a8'; ctx.fillText(TL({en:'West Hills Bus Stop', zh:'西山公交站牌'}), BUS_STOP.x, BUS_STOP.y+47);
   }
+  /* v20261208.41 — Red Valley Milepost: a red-rock stone with a pale
+     carved compass face and two wooden direction arms, south of the
+     airstrip's west end — deep red against the pale desert ground */
+  if (RED_MILEPOST.x>cam.x-130 && RED_MILEPOST.x<cam.x+W+130 && RED_MILEPOST.y>cam.y-90 && RED_MILEPOST.y<cam.y+H+90){
+    ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(RED_MILEPOST.x-34, RED_MILEPOST.y+24, 76, 12);   /* ground shadow */
+    /* wooden direction arms behind the stone, pointing west and east */
+    ctx.fillStyle = '#6b4f34';
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x-16, RED_MILEPOST.y-26); ctx.lineTo(RED_MILEPOST.x-52, RED_MILEPOST.y-26);
+    ctx.lineTo(RED_MILEPOST.x-60, RED_MILEPOST.y-20); ctx.lineTo(RED_MILEPOST.x-52, RED_MILEPOST.y-14); ctx.lineTo(RED_MILEPOST.x-16, RED_MILEPOST.y-14); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x+16, RED_MILEPOST.y-8); ctx.lineTo(RED_MILEPOST.x+52, RED_MILEPOST.y-8);
+    ctx.lineTo(RED_MILEPOST.x+60, RED_MILEPOST.y-2); ctx.lineTo(RED_MILEPOST.x+52, RED_MILEPOST.y+4); ctx.lineTo(RED_MILEPOST.x+16, RED_MILEPOST.y+4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x-48, RED_MILEPOST.y-20); ctx.lineTo(RED_MILEPOST.x-22, RED_MILEPOST.y-20); ctx.stroke();   /* arm grain */
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x+22, RED_MILEPOST.y-2); ctx.lineTo(RED_MILEPOST.x+48, RED_MILEPOST.y-2); ctx.stroke();
+    /* red-rock stone: tapered slab with a rounded top */
+    ctx.fillStyle = '#9c3a26';
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x-24, RED_MILEPOST.y+28); ctx.lineTo(RED_MILEPOST.x-19, RED_MILEPOST.y-24);
+    ctx.quadraticCurveTo(RED_MILEPOST.x, RED_MILEPOST.y-40, RED_MILEPOST.x+19, RED_MILEPOST.y-24);
+    ctx.lineTo(RED_MILEPOST.x+24, RED_MILEPOST.y+28); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,10,5,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,190,150,0.35)'; ctx.fillRect(RED_MILEPOST.x-19, RED_MILEPOST.y+12, 38, 4);   /* rock strata */
+    ctx.fillStyle = 'rgba(60,15,8,0.35)'; ctx.fillRect(RED_MILEPOST.x-21, RED_MILEPOST.y+20, 42, 4);
+    /* pale carved face with a compass rose */
+    ctx.fillStyle = '#f2e2c4'; ctx.fillRect(RED_MILEPOST.x-14, RED_MILEPOST.y-26, 28, 34);
+    ctx.strokeStyle = 'rgba(90,40,20,0.6)'; ctx.lineWidth = 1.5; ctx.strokeRect(RED_MILEPOST.x-14, RED_MILEPOST.y-26, 28, 34);
+    ctx.strokeStyle = '#8a3a20'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x, RED_MILEPOST.y-23); ctx.lineTo(RED_MILEPOST.x, RED_MILEPOST.y+5); ctx.stroke();   /* north-south needle */
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x-11, RED_MILEPOST.y-9); ctx.lineTo(RED_MILEPOST.x+11, RED_MILEPOST.y-9); ctx.stroke();   /* west-east needle */
+    ctx.fillStyle = '#c0272d';
+    ctx.beginPath(); ctx.moveTo(RED_MILEPOST.x, RED_MILEPOST.y-24); ctx.lineTo(RED_MILEPOST.x-4, RED_MILEPOST.y-12); ctx.lineTo(RED_MILEPOST.x+4, RED_MILEPOST.y-12); ctx.closePath(); ctx.fill();   /* north point */
+    ctx.beginPath(); ctx.arc(RED_MILEPOST.x, RED_MILEPOST.y-9, 2.5, 0, 6.29); ctx.fill();   /* compass hub */
+    /* small stones piled at the foot of the milepost */
+    ctx.fillStyle = '#7d2f1e';
+    ctx.beginPath(); ctx.arc(RED_MILEPOST.x-28, RED_MILEPOST.y+27, 7, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(RED_MILEPOST.x+29, RED_MILEPOST.y+28, 6, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#b04a30';
+    ctx.beginPath(); ctx.arc(RED_MILEPOST.x-30, RED_MILEPOST.y+24, 4, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(RED_MILEPOST.x+27, RED_MILEPOST.y+25, 3.5, 0, 6.29); ctx.fill();
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(RED_MILEPOST.x-110, RED_MILEPOST.y+38, 220, 18);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText('红谷里程碑 / Red Valley Milepost', RED_MILEPOST.x, RED_MILEPOST.y+51);
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -9929,7 +9978,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.40';
+var GAME_VERSION = '20261208.41';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10288,6 +10337,11 @@ var CHANGELOG = [
   { v:'20261208.40', date:'2026-12-17', groups:[
     { title:{zh:'西山公交站牌', en:'West Hills Bus Stop'}, items:[
       {zh:'西山 Vesto 服装店北边的人行道上立了一块西山公交站牌：走过去按互动就能读圣维斯珀环线的时刻表——首末班时间、环线停靠的五个区，还有一行手写小字，可以反复看', en:'A West Hills Bus Stop sign now stands on the sidewalk north of the Vesto clothing store in West Hills: walk up and tap interact to read the San Vesper Loop timetable — first and last bus, the five districts the loop stops at, and a handwritten note. Read it as often as you like'}
+    ]}
+  ]},
+  { v:'20261208.41', date:'2026-12-18', groups:[
+    { title:{zh:'红谷里程碑', en:'Red Valley Milepost'}, items:[
+      {zh:'红谷机场跑道西端南边的空地上立了一座红谷里程碑：红岩碑身、木质方向牌，走过去按互动就能读上面写的方位——往西港区、往东西山、往东南市中心和东区，还有一行关于碑下汽油罐的手写小字，可以反复看', en:'A Red Valley Milepost now stands on the open ground south of the west end of the Red Valley Airstrip runway: a red-rock stone with wooden direction arms. Walk up and tap interact to read its directions — Harbor to the west, West Hills to the east, Downtown and Eastside to the south-east — and a handwritten note about a fuel can buried under the stone. Read it as often as you like'}
     ]}
   ]}
 ];
