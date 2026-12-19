@@ -1628,6 +1628,46 @@ var HEADLINE_BOARD = {x:5825, y:6235};   /* v20261208.38: Downtown headline boar
 var LEASE_NOTICE = {x:7180, y:7040};   /* v20261208.39: Eastside Lease Notice （东区招租告示） on the open sidewalk strip south of the 6900 road in Eastside — 75px south of the road band, 215px east of the vertical 6900 band, 290px north of the Eastside houses row (y7330), ~420px from either house door, 294px from the nearest mission point (6900,6950), 506px from the apartment door, 1046px from Victoria's spawn; no procedural building reaches east of the 6900 road here, so the lot is open ground; readable any time, no mission, no save field */
 var BUS_STOP = {x:5855, y:1765};   /* v20261208.40: West Hills Bus Stop （西山公交站牌） on the open sidewalk strip north of Vesto West Hills (5750,1850) — 85px clear of the shop, 175px south of the procedural block above (ends y1590), 180px west of the 6100 road band, 235px from the shop door (5855,2000), clear of the 2100 road to the south; readable any time, no mission, no save field */
 var RED_MILEPOST = {x:3250, y:2580};   /* v20261208.41: Red Valley Milepost （红谷里程碑） on open ground south of the west end of the Red Valley Airstrip (runway x3050-4750, y2320-2430) — 150px south of the runway's south edge, 200px east of its west end, 285px east of the vertical 2900 road band and 255px north of the horizontal 2900 road band, so no traffic passes through it; 206px from the west-end plane (3200,2380), 326px from the west-end tank (3350,2270), 291px from the nearest parked car (2970,2500), 714px from the nearest mission point (3760,2080), 1022px from the nearest Trailblazer (3770,1700), 765px from the nearest stash (3600,1900), 129px from the nearest tree and 572px from the nearest building edge — no building, shop door or fixed NPC spawn nearby; readable any time, no mission, no save field */
+/* v20261208.42 — five district boundary signs, one design with a
+   colour band per district, each on the open north sidewalk strip of
+   that district's main road (135px north of the road centreline, so
+   70px clear of the road band and clear of the buildings behind):
+   Eastside (6450,6765) north of the 6900 road, 68px from the nearest
+   building edge, 272px from the nearest mission point; Downtown
+   (6400,5165) north of the 5300 road, 232px from the nearest
+   building, 457px from the nearest mission point; Harbor (2700,1165)
+   north of the 1300 road at the district's east entrance, 232px from
+   the nearest building, 637px from the nearest mission point; West
+   Hills (5425,1165) north of the 1300 road just east of the 5300
+   road at the west entrance, 225px from the nearest building, 688px
+   from the nearest mission point; Red Valley (4350,1165) north of
+   the 1300 road at the desert's east entrance, 973px from the
+   nearest building, 664px from the nearest mission point, well clear
+   of the airstrip to the south. None overlaps a shop door, fixed NPC
+   spawn, stash, parked car or earlier readable prop; readable any
+   time, no mission, no save field */
+var DISTRICT_SIGNS = [
+  {x:6450, y:6765, color:'#3f9e4d', name:'东区区界牌 / Eastside Boundary Sign',
+   act:{en:'🪧 Read the Eastside sign', zh:'🪧 读东区区界牌'},
+   text:{en:'🪧 Eastside, 1998 — rent is cheap, the neighbours are nosy, and nobody here eats dinner alone unless they want to. Downtown is north-west; cross the whole city north-west again and you reach the Harbor. Handwritten underneath: “Granny says the shade under this sign is free — sit, but do not block her tea stall.”',
+         zh:'🪧 东区，1998——房租便宜，邻居爱管闲事，在这儿没人会一个人吃晚饭，除非他自己想。往西北是市中心，再穿过整座城往西北走，就到港区了。牌子下边一行手写小字：「阿婆说这牌子底下的阴凉不要钱——坐可以，别挡她茶摊。」'}},
+  {x:6400, y:5165, color:'#e07b24', name:'市中心区界牌 / Downtown Boundary Sign',
+   act:{en:'🪧 Read the Downtown sign', zh:'🪧 读市中心区界牌'},
+   text:{en:'🪧 Downtown, 1998 — suits by day, neon by night, and every promise in this city gets signed somewhere on these blocks. Eastside is due south, West Hills due north. Handwritten underneath: “The headline board south-west of here changes daily — yesterday’s news is already wrapping fish.”',
+         zh:'🪧 市中心，1998——白天是西装，晚上是霓虹，这座城里所有的承诺，最后都在这几条街上签字。正南是东区，正北是西山。牌子下边一行手写小字：「西南边那块头条牌天天换——昨天的新闻已经拿去包鱼了。」'}},
+  {x:2700, y:1165, color:'#2e6fd6', name:'港区区界牌 / Harbor Boundary Sign',
+   act:{en:'🪧 Read the Harbor sign', zh:'🪧 读港区区界牌'},
+   text:{en:'🪧 Harbor District, 1998 — everything in San Vesper arrives here first and leaves here last, usually at night. Red Valley lies east, West Hills beyond it; Downtown and Eastside are far to the south-east. Handwritten underneath: “Mind the tide times on the board by the booth — and if Old Chen is on shift, knock twice.”',
+         zh:'🪧 港区，1998——圣维斯珀所有的东西都先到这儿、最后从这儿走，多半是在夜里。往东是红谷，再往东是西山；市中心和东区在远远的东南边。牌子下边一行手写小字：「岗亭边公告栏上的潮汐时间看仔细——老陈值夜班时，敲两下。」'}},
+  {x:5425, y:1165, color:'#c9a227', name:'西山区界牌 / West Hills Boundary Sign',
+   act:{en:'🪧 Read the West Hills sign', zh:'🪧 读西山区界牌'},
+   text:{en:'🪧 West Hills, 1998 — big houses, quiet streets, and money that prefers not to introduce itself. Red Valley is west, Downtown south-east, Eastside further south-east still. Handwritten underneath: “On a clear evening the lookout plaque east of here shows all five districts — bring somebody worth the view.”',
+         zh:'🪧 西山，1998——大房子，安静的街道，还有不爱自我介绍的钱。往西是红谷，往东南是市中心，再往东南是东区。牌子下边一行手写小字：「晴天的傍晚，东边观景台那块铜牌能望见五个区——带个值得看这风景的人来。」'}},
+  {x:4350, y:1165, color:'#c0272d', name:'红谷区界牌 / Red Valley Boundary Sign',
+   act:{en:'🪧 Read the Red Valley sign', zh:'🪧 读红谷区界牌'},
+   text:{en:'🪧 Red Valley, 1998 — red rock, long shadows, and roads that only look empty. West Hills is east, the Harbor far west; the airstrip lies south, and Downtown and Eastside south-east beyond the mountain. Handwritten underneath: “Fill your tank before the valley, not in it — the milepost by the runway knows why.”',
+         zh:'🪧 红谷，1998——红岩，长影子，还有只是看起来没人的路。往东是西山，往西远远的是港区；机场在南边，翻过山往东南是市中心和东区。牌子下边一行手写小字：「进谷前把油加满，别进了谷再想——跑道边那座里程碑知道为什么。」'}}
+];
 /* v20261208.38 — three original 1998 San Vesper headlines, rotated
    daily by (dayCount-1)%3 in currentInteract(); pure flavour text */
 var HEADLINES = [
@@ -3201,6 +3241,14 @@ function currentInteract(){
      interact button; reading it changes nothing */
   if (Math.hypot(RED_MILEPOST.x-player.x, RED_MILEPOST.y-player.y)<76)
     return {label: TL({en:'🧭 Read the milepost', zh:'🧭 看里程碑'}), fn:function(){ toast(TL({en:"🧭 Red Valley Milepost, 1998 — Harbor docks to the west, West Hills to the east, Downtown south-east, Eastside beyond it. Lost in the desert, don't watch the sun, watch this stone: when its shadow is shortest, Old Chen has just come off the night shift. Handwritten note: there's a fuel can buried under the stone — use it, then replace it.", zh:'🧭 红谷里程碑，1998——往西是港区码头，往东上西山，往东南进市中心，再往东是东区。沙漠里迷路别看太阳，看这块碑：碑影最短的时候，老陈的夜班刚交。手写小字：碑下埋着一罐汽油，谁用谁补。'}), '#ffe9a8', 10000); }};
+  /* v20261208.42 — district boundary signs checked last of all,
+     below every mission, shop, NPC and earlier readable prop above,
+     so they can never steal an interact button; reading changes
+     nothing and can be repeated any time */
+  for (var dsi=0; dsi<DISTRICT_SIGNS.length; dsi++){ var dsg = DISTRICT_SIGNS[dsi];
+    if (Math.hypot(dsg.x-player.x, dsg.y-player.y)<76)
+      return {label: TL(dsg.act), fn:(function(sg){ return function(){ toast(TL(sg.text), '#ffe9a8', 10000); }; })(dsg)};
+  }
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
      flips to 下车 once you're in). Other prompts (talk / sleep /
@@ -7145,6 +7193,31 @@ function render(){
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(RED_MILEPOST.x-110, RED_MILEPOST.y+38, 220, 18);
     ctx.fillStyle = '#ffe9a8'; ctx.fillText('红谷里程碑 / Red Valley Milepost', RED_MILEPOST.x, RED_MILEPOST.y+51);
   }
+  /* v20261208.42 — district boundary signs: one design for all five
+     districts — a cream panel on two posts with the district's own
+     colour band across the top and a small arrow under the text
+     lines; the name label below is always bilingual */
+  for (var dsj=0; dsj<DISTRICT_SIGNS.length; dsj++){ var dsn = DISTRICT_SIGNS[dsj];
+    if (dsn.x<cam.x-150 || dsn.x>cam.x+W+150 || dsn.y<cam.y-90 || dsn.y>cam.y+H+90) continue;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(dsn.x-30, dsn.y+22, 66, 11);   /* ground shadow */
+    ctx.fillStyle = '#4a5058';
+    ctx.fillRect(dsn.x-24, dsn.y+8, 6, 18); ctx.fillRect(dsn.x+18, dsn.y+8, 6, 18);   /* posts */
+    ctx.fillStyle = '#394048';
+    ctx.fillRect(dsn.x-28, dsn.y+24, 14, 4); ctx.fillRect(dsn.x+14, dsn.y+24, 14, 4);   /* post feet */
+    ctx.fillStyle = '#f2e8d0'; ctx.fillRect(dsn.x-34, dsn.y-26, 68, 40);   /* cream panel */
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.5; ctx.strokeRect(dsn.x-34, dsn.y-26, 68, 40);
+    ctx.fillStyle = dsn.color; ctx.fillRect(dsn.x-34, dsn.y-26, 68, 11);   /* district colour band */
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.moveTo(dsn.x-6, dsn.y-23); ctx.lineTo(dsn.x+6, dsn.y-23); ctx.lineTo(dsn.x, dsn.y-17); ctx.closePath(); ctx.fill();   /* band marker */
+    ctx.fillStyle = 'rgba(90,80,60,0.85)';
+    for (var dsl=0; dsl<3; dsl++) ctx.fillRect(dsn.x-26, dsn.y-9+dsl*7, 52-(dsl%2)*14, 2);   /* sign text lines */
+    ctx.fillStyle = dsn.color;   /* small direction arrow under the lines */
+    ctx.beginPath(); ctx.moveTo(dsn.x-12, dsn.y+10); ctx.lineTo(dsn.x+7, dsn.y+10); ctx.lineTo(dsn.x+7, dsn.y+6);
+    ctx.lineTo(dsn.x+16, dsn.y+11.5); ctx.lineTo(dsn.x+7, dsn.y+17); ctx.lineTo(dsn.x+7, dsn.y+13); ctx.lineTo(dsn.x-12, dsn.y+13); ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(dsn.x-130, dsn.y+30, 260, 18);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(dsn.name, dsn.x, dsn.y+43);
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -9978,7 +10051,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.41';
+var GAME_VERSION = '20261208.42';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10342,6 +10415,12 @@ var CHANGELOG = [
   { v:'20261208.41', date:'2026-12-18', groups:[
     { title:{zh:'红谷里程碑', en:'Red Valley Milepost'}, items:[
       {zh:'红谷机场跑道西端南边的空地上立了一座红谷里程碑：红岩碑身、木质方向牌，走过去按互动就能读上面写的方位——往西港区、往东西山、往东南市中心和东区，还有一行关于碑下汽油罐的手写小字，可以反复看', en:'A Red Valley Milepost now stands on the open ground south of the west end of the Red Valley Airstrip runway: a red-rock stone with wooden direction arms. Walk up and tap interact to read its directions — Harbor to the west, West Hills to the east, Downtown and Eastside to the south-east — and a handwritten note about a fuel can buried under the stone. Read it as often as you like'}
+    ]}
+  ]},
+  { v:'20261208.42', date:'2026-12-19', groups:[
+    { title:{zh:'五区区界牌', en:'District Boundary Signs'}, items:[
+      {zh:'圣维斯珀五区各立了一块区界牌，统一设计、每区一条自己的代表色色带：东区牌在东区大路北边的人行道上，市中心牌在市中心大路北边，港区牌在港区大路北边的东口，西山牌在西山大路北边的西口，红谷牌在红谷大路北边的东口', en:'Each of San Vesper’s five districts now has a boundary sign — one design, with a colour band in each district’s own colour: the Eastside sign on the sidewalk north of the main Eastside road, the Downtown sign north of the main Downtown road, the Harbor sign at the east entrance north of the Harbor road, the West Hills sign at the west entrance north of the West Hills road, and the Red Valley sign at the east entrance north of the Red Valley road'},
+      {zh:'走过去按互动就能读每块牌：上面写着本区的气质、相邻区域的方位，还有一行手写小字，五块各不相同，可以反复看', en:'Walk up and tap interact to read each sign: it tells you the district’s character, which way the neighbouring districts lie, and a handwritten note underneath — all five are different, and you can read them as often as you like'}
     ]}
   ]}
 ];
