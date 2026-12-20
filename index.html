@@ -3480,6 +3480,7 @@ var SHOP_DATA = {
     {name:{en:'Gift Box',zh:'礼物盒'}, desc:{en:'Gift for your girlfriend · +10',zh:'送女朋友的礼物 · 好感 +10'}, price:45, gift:true, giftPts:10},
     {name:{en:'Tailored Charcoal Suit',zh:'量身定制炭灰西装'}, desc:{en:"Hand-tailored · San Vesper's finest",zh:'手工量身 · 圣维斯珀顶级剪裁'}, price:480, shirt:'#2b2b33', style:'suit'},
     {name:{en:'Gold-Trim Leather Jacket',zh:'金边皮夹克'}, desc:{en:'Real leather · gold zips',zh:'真皮 · 金色拉链'}, price:320, shirt:'#3a2a1a', style:'jacket'},
+    {name:{en:'San Vesper Five-District Jacket',zh:'圣维斯珀五区纪念夹克'}, desc:{en:'For the man who has walked all five districts · khaki keepsake',zh:'五区走遍的人才懂 · 卡其色纪念款'}, price:260, shirt:'#b8a67a', style:'jacket'},   /* v20261208.43 — khaki keepsake jacket; reuses the jacket style, no new save field (buying only sets player.shirt/player.style) */
     {name:{en:"King's Suit",zh:'国王西装'}, desc:{en:'Black + gold · the King of San Vesper · REP 50',zh:'黑金配色 · 圣维斯珀之王 · 需要声望 50'}, price:800, shirt:'#1a1a22', style:'suit', repReq:50}
   ]},
   gun: { title: B.ammu.name, items: [] },
@@ -10051,7 +10052,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.42';
+var GAME_VERSION = '20261208.43';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10421,6 +10422,11 @@ var CHANGELOG = [
     { title:{zh:'五区区界牌', en:'District Boundary Signs'}, items:[
       {zh:'圣维斯珀五区各立了一块区界牌，统一设计、每区一条自己的代表色色带：东区牌在东区大路北边的人行道上，市中心牌在市中心大路北边，港区牌在港区大路北边的东口，西山牌在西山大路北边的西口，红谷牌在红谷大路北边的东口', en:'Each of San Vesper’s five districts now has a boundary sign — one design, with a colour band in each district’s own colour: the Eastside sign on the sidewalk north of the main Eastside road, the Downtown sign north of the main Downtown road, the Harbor sign at the east entrance north of the Harbor road, the West Hills sign at the west entrance north of the West Hills road, and the Red Valley sign at the east entrance north of the Red Valley road'},
       {zh:'走过去按互动就能读每块牌：上面写着本区的气质、相邻区域的方位，还有一行手写小字，五块各不相同，可以反复看', en:'Walk up and tap interact to read each sign: it tells you the district’s character, which way the neighbouring districts lie, and a handwritten note underneath — all five are different, and you can read them as often as you like'}
+    ]}
+  ]},
+  { v:'20261208.43', date:'2026-12-20', groups:[
+    { title:{zh:'五区纪念夹克', en:'Five-District Jacket'}, items:[
+      {zh:'Vesto 服装店新增一件「圣维斯珀五区纪念夹克」（$260）：卡其色纪念款，排在量身定制炭灰西装和金边皮夹克之后。东区、市中心、港区、西山、红谷——五区都逛过的人，值得把这件夹克收藏上身', en:'Vesto clothing stores have a new piece, the San Vesper Five-District Jacket ($260): a khaki keepsake, listed after the Tailored Charcoal Suit and the Gold-Trim Leather Jacket. Eastside, Downtown, the Harbor, West Hills and Red Valley — if you have walked all five districts, this jacket is worth collecting and wearing'}
     ]}
   ]}
 ];
