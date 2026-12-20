@@ -1694,6 +1694,39 @@ function updateWatchman(){
   if (chenPed.dead){ if (dP>900){ chenPed.dead = false; chenPed.hp = chenPed.maxHp; chenPed.x = postX; chenPed.y = postY; chenPed.state = 'idle'; } return; }
   if (dP>900){ chenPed.x = postX; chenPed.y = postY; chenPed.tx = postX; chenPed.ty = postY; }   /* back at his post when nobody is watching */
 }
+/* v20261208.44 — Fen, the Eastside flower seller （东区花贩阿芬）: an
+   original ambient NPC with her flower buckets, fixed at (7250,6765)
+   on the open north sidewalk of the main Eastside road (the 6900
+   road), east of the 6900 cross-street. Placement checked against
+   the generated world: 70px north of the horizontal road band (edge
+   y6835) and 285px east of the vertical 6900 band (edge x6965), so
+   no traffic passes through her and she blocks no lane; no building
+   stands east of the 6900 road on this strip — the nearest building
+   edge is David's Apartment 430px west (ends x6820), its door 516px
+   away, and the Eastside houses row (y7330) is far south; 800px east
+   of the Eastside boundary sign (6450,6765), 284px from the lease
+   notice across the road (7180,7040), 375px from the nearest mission
+   point (6900,6900), 723px from Michael's spawn (6560,6980), 1157px
+   from Victoria's (6135,7075), 407px from the nearest parked car
+   (6970,7060), and no stash, shop door or other fixed NPC nearby —
+   so her 76px talk prompt can never overlap another prompt, and it
+   is checked last of all in currentInteract() anyway. Outdoors only,
+   never in an interior or safehouse; she gives no mission and no
+   money, and talking to her changes no save field. */
+var FEN_POST = {x:7250, y:6765};
+var fenPed = null;
+function fenLine(){
+  var h = timeOfDay*24;
+  if (h>=6 && h<10) return TL({en:'🌸 Fen: "Morning! Just carted these back from the Harbor flower market — the dew is not even dry yet. That is Eastside at dawn for you: the tea stall lights its stove, the newsstand cuts its bundles open, I line my buckets up, and the whole street smells sweet before you hear a single car. Take a bunch — the gardenias are the best of it today."', zh:'🌸 阿芬：「早啊！刚从港区花市拉回来的，露水还没干呢。东区清晨就这样——茶摊生炉子、报摊拆捆、我这儿一桶桶花排开，整条街先闻见香味，才听见车声。挑一束吧，今天的栀子最好。」'});
+  if (h>=10 && h<19) return TL({en:'🌸 Fen: "I can tell all five districts apart by what they buy. Eastside wants gardenias, big bunches for small money. The Downtown suits only take white roses, and half of them are off to apologise to somebody. Harbor night-shift hands buy little daisies and tuck them beside the lunch tin. West Hills ladies order lilies and make me pick every speck of pollen off. And Red Valley folk are the oddest — they only ask if I have dried flowers that can stand the sun."', zh:'🌸 阿芬：「五个区的客人，买什么花我就认得出。东区的要栀子，大束又实惠；市中心的西装客只拿白玫瑰，一半是赶着去跟人道歉的；港区夜班的工人买小雏菊，塞在饭盒边上；西山的太太们订百合，还要我把花粉一粒粒摘干净；红谷来的最怪——只问我有没有耐晒的干花。」'});
+  return TL({en:'🌙 Fen: "Packing up now. What is left goes home with me in a bucket of water — by morning it will stand up straight again. You head home early too. I know these Eastside streets at night better than anyone, and even a street you know walks long after midnight. If somebody is keeping a light on for you, do not let it burn all night for nothing."', zh:'🌙 阿芬：「收摊啦。剩下的花我带回家插水桶里，明早又能站得笔直。你也早点回去吧——东区的夜路没人比我熟，可再熟的路，半夜走也长。家里要是有人给你留着灯，别让那盏灯白亮一夜。」'});
+}
+function updateFlowerSeller(){
+  if (!fenPed) return;
+  var dP = Math.hypot(player.x-FEN_POST.x, player.y-FEN_POST.y);
+  if (fenPed.dead){ if (dP>900){ fenPed = spawnPed(FEN_POST.x, FEN_POST.y, 'flowerseller'); fenPed.a = Math.PI/2; } return; }   /* the dead-ped sweep removes the old body, so a fresh Fen takes the pitch once nobody is watching */
+  if (dP>900){ fenPed.x = FEN_POST.x; fenPed.y = FEN_POST.y; fenPed.tx = FEN_POST.x; fenPed.ty = FEN_POST.y; }   /* back behind her buckets when nobody is watching */
+}
 
 /* ---------------- Places (POI) ----------------
    Every place you can actually ENTER gets a map icon: all shops
@@ -1996,6 +2029,8 @@ function resetWorld(){
   gfPed = spawnPed(6135, 7075, 'gf');
   chenPed = spawnPed(CHEN_BOOTH.doorX, CHEN_BOOTH.doorY + 26, 'watchman');   /* v20261208.36: at his booth; updateWatchman shows/hides him by the clock */
   chenPed.a = Math.PI/2; chenPed.hidden = !chenOnDuty();
+  fenPed = spawnPed(FEN_POST.x, FEN_POST.y, 'flowerseller');   /* v20261208.44: Fen at her Eastside flower pitch, facing the road */
+  fenPed.a = Math.PI/2;
 }
 var carColors = ['#b03a2e','#2e5fb0','#c9c9c9','#3a3a3a','#c9a227','#2e8c5a','#7a4a8c','#d06a28'];
 /* Full vehicle roster: street cars, service vehicles, specials, aircraft.
@@ -2378,6 +2413,7 @@ function spawnPed(x,y,kind){
   if (kind==='sweet'){ p.shirt = '#2e7d32'; p.style = 'hoodie'; p.wpn = 'smg'; p.hp = 300; p.maxHp = 300; p.name = 'Michael Romano'; p.speed = 140; }
   if (kind==='keeper'){ p.shirt = '#c9a227'; p.style = 'tee'; p.name = TL({en:'Clerk',zh:'店员'}); }
   if (kind==='watchman'){ p.shirt = '#2e4a5e'; p.style = 'jacket'; p.name = TL({en:'Old Chen',zh:'老陈'}); p.speed = 0; p.temper = 'timid'; }   /* v20261208.36 Harbor night watchman */
+  if (kind==='flowerseller'){ p.shirt = '#2e7d6b'; p.style = 'gf'; p.name = TL({en:'Fen',zh:'阿芬'}); p.speed = 0; p.temper = 'timid'; p.voice = 'f'; }   /* v20261208.44 Eastside flower seller — teal apron green, long hair, drawn by the ordinary drawPerson */
   if (kind==='gf'){ p.shirt = '#d65a8c'; p.style = 'gf'; p.name = 'Victoria'; p.speed = 178; p.hp = 150; p.maxHp = 150; p.voice = 'f'; }
   /* v20261208.20 — every building is solid for NPCs: never spawn inside
      one. A ped dropped on a building footprint is nudged to the nearest
@@ -3249,6 +3285,14 @@ function currentInteract(){
     if (Math.hypot(dsg.x-player.x, dsg.y-player.y)<76)
       return {label: TL(dsg.act), fn:(function(sg){ return function(){ toast(TL(sg.text), '#ffe9a8', 10000); }; })(dsg)};
   }
+  /* v20261208.44 — Fen the flower seller checked last of all, below
+     every mission, shop, NPC, readable prop and boundary sign above
+     (getting into a car lives on its own round button), so she can
+     never steal an interact button; her line follows the clock —
+     morning market, daytime customers, packing up at night — and
+     talking to her changes nothing and can be repeated any time */
+  if (fenPed && !fenPed.dead && Math.hypot(fenPed.x-player.x, fenPed.y-player.y)<76)
+    return {label: TL({en:'🌸 Talk to Fen', zh:'🌸 和阿芬聊聊'}), fn:function(){ toast(fenLine(), '#ffd7e6', 10000); }};
   /* Near a car: NO yellow bar either — the round button bottom-right
      is the one and only get-in control (its label reads 上车, and
      flips to 下车 once you're in). Other prompts (talk / sleep /
@@ -5372,7 +5416,7 @@ function crewThreatFor(p){
 }
 function updatePed(p, dt){
   if (p.dead) return;
-  if (p.kind==='watchman'){   /* v20261208.36: Old Chen keeps his post — no wander, no fight; he turns to face you when you come close */
+  if (p.kind==='watchman' || p.kind==='flowerseller'){   /* v20261208.36: Old Chen keeps his post — no wander, no fight; he turns to face you when you come close. v20261208.44: Fen the flower seller keeps her pitch the same way */
     if (p.hidden) return;
     p.hitFlash = Math.max(0, p.hitFlash-dt); p.barT = Math.max(0, p.barT-dt);
     if (Math.hypot(player.x-p.x, player.y-p.y)<170) p.a = Math.atan2(player.y-p.y, player.x-p.x);
@@ -7219,6 +7263,33 @@ function render(){
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(dsn.x-130, dsn.y+30, 260, 18);
     ctx.fillStyle = '#ffe9a8'; ctx.fillText(dsn.name, dsn.x, dsn.y+43);
   }
+  /* v20261208.44 — Fen's flower pitch: three tin buckets of blooms
+     on a low wooden crate either side of her, non-solid street
+     dressing on the north sidewalk of the main Eastside road */
+  if (FEN_POST.x>cam.x-130 && FEN_POST.x<cam.x+W+130 && FEN_POST.y>cam.y-90 && FEN_POST.y<cam.y+H+90){
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(FEN_POST.x-62, FEN_POST.y+14, 128, 11);   /* ground shadow */
+    ctx.fillStyle = '#7a5c3e'; ctx.fillRect(FEN_POST.x-60, FEN_POST.y+4, 44, 13); ctx.fillRect(FEN_POST.x+16, FEN_POST.y+4, 44, 13);   /* crates */
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(FEN_POST.x-60, FEN_POST.y+4, 44, 13); ctx.strokeRect(FEN_POST.x+16, FEN_POST.y+4, 44, 13);
+    ctx.beginPath(); ctx.moveTo(FEN_POST.x-60, FEN_POST.y+10.5); ctx.lineTo(FEN_POST.x-16, FEN_POST.y+10.5);
+    ctx.moveTo(FEN_POST.x+16, FEN_POST.y+10.5); ctx.lineTo(FEN_POST.x+60, FEN_POST.y+10.5); ctx.stroke();   /* crate slats */
+    var fenBuckets = [[-49,'#f2f2e8'],[-27,'#e87a9a'],[27,'#f5b921'],[49,'#c65d7b']];
+    for (var fbi=0; fbi<fenBuckets.length; fbi++){ var fbx = FEN_POST.x+fenBuckets[fbi][0], fby = FEN_POST.y+4;
+      ctx.fillStyle = '#8a929c';   /* tin bucket */
+      ctx.beginPath(); ctx.moveTo(fbx-8, fby-8); ctx.lineTo(fbx+8, fby-8); ctx.lineTo(fbx+6, fby+4); ctx.lineTo(fbx-6, fby+4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.stroke();
+      ctx.strokeStyle = '#2e6b3a'; ctx.lineWidth = 1.6;   /* stems */
+      ctx.beginPath();
+      for (var fsi=-2; fsi<=2; fsi++){ ctx.moveTo(fbx, fby-8); ctx.lineTo(fbx+fsi*5, fby-19-Math.abs(2-Math.abs(fsi))*3); }
+      ctx.stroke();
+      ctx.fillStyle = '#3f8a4d';   /* leaves */
+      ctx.beginPath(); ctx.arc(fbx-8, fby-14, 4, 0, 6.29); ctx.arc(fbx+8, fby-15, 4, 0, 6.29); ctx.fill();
+      ctx.fillStyle = fenBuckets[fbi][1];   /* blooms */
+      for (var fhi=-2; fhi<=2; fhi++){ ctx.beginPath(); ctx.arc(fbx+fhi*5, fby-20-Math.abs(2-Math.abs(fhi))*3, 4.2, 0, 6.29); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (var fci=-2; fci<=2; fci++){ ctx.beginPath(); ctx.arc(fbx+fci*5, fby-20-Math.abs(2-Math.abs(fci))*3, 1.5, 0, 6.29); ctx.fill(); }   /* bloom hearts */
+    }
+  }
   /* v20261208.18 — hidden stashes: an unlooted stash glints gold
      when you are close — walk up and search it from the yellow button */
   STASHES.forEach(function(st, si){
@@ -7360,6 +7431,8 @@ function render(){
         labelTxt = T('groveTag') + (p.follow ? ' 📞' : ''); labelCol = '#a8e6a1';
       } else if (p.kind==='watchman'){
         labelTxt = TL({en:'OLD CHEN', zh:'老陈'}); labelCol = '#ffe9a8';
+      } else if (p.kind==='flowerseller'){
+        labelTxt = TL({en:'FEN', zh:'阿芬'}); labelCol = '#ffd7e6';
       }
       if (labelTxt !== null){
         /* clamp the label centre so the whole name stays on screen:
@@ -8494,6 +8567,7 @@ function loop(ts){
     }
   }
   updateWatchman();   /* v20261208.36: Old Chen appears at 22:00, leaves at 06:00 — clock only */
+  updateFlowerSeller();   /* v20261208.44: Fen stays at her Eastside pitch — no mission, no save field */
   if (mission) mission.update && mission.update(dt);
   updateFreeWar(dt);
   if (dating && dating.cd>0) dating.cd -= dt;
@@ -10052,7 +10126,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.43';
+var GAME_VERSION = '20261208.44';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10427,6 +10501,11 @@ var CHANGELOG = [
   { v:'20261208.43', date:'2026-12-20', groups:[
     { title:{zh:'五区纪念夹克', en:'Five-District Jacket'}, items:[
       {zh:'Vesto 服装店新增一件「圣维斯珀五区纪念夹克」（$260）：卡其色纪念款，排在量身定制炭灰西装和金边皮夹克之后。东区、市中心、港区、西山、红谷——五区都逛过的人，值得把这件夹克收藏上身', en:'Vesto clothing stores have a new piece, the San Vesper Five-District Jacket ($260): a khaki keepsake, listed after the Tailored Charcoal Suit and the Gold-Trim Leather Jacket. Eastside, Downtown, the Harbor, West Hills and Red Valley — if you have walked all five districts, this jacket is worth collecting and wearing'}
+    ]}
+  ]},
+  { v:'20261208.44', date:'2026-12-21', groups:[
+    { title:{zh:'东区花贩阿芬', en:'Eastside Flower Seller'}, items:[
+      {zh:'东区大路北边的人行道上多了个卖花的阿芬，几桶花排在木箱上，就在区界牌往东、过了十字路口的那段开阔人行道。走过去按互动就能和她聊两句，可以反复聊：清晨六点到十点她招呼你挑刚从港区花市拉回来的花，说东区清晨的市集气息；白天十点到晚上七点她聊五个区的客人各买什么花——东区的栀子、市中心道歉用的白玫瑰、港区夜班的小雏菊、西山的百合、红谷耐晒的干花；夜里七点到次日清晨六点她收摊，劝你早点回家。她不派任务、不收钱，就是东区街边的一个熟人', en:'Fen the flower seller now keeps a pitch on the sidewalk north of the main Eastside road — buckets of blooms on wooden crates, on the open stretch east of the boundary sign, just past the cross-street. Walk up and tap interact to talk to her, as often as you like: from six to ten in the morning she is selling flowers just carted back from the Harbor market and talking about Eastside at dawn; from ten until seven in the evening she tells you what all five districts buy — Eastside gardenias, Downtown apology roses, Harbor night-shift daisies, West Hills lilies, Red Valley dried flowers; and from seven at night until six the next morning she is packing up, and she will tell you to head home early. No missions, no money — just a familiar face on an Eastside street'}
     ]}
   ]}
 ];
