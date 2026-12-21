@@ -3508,6 +3508,7 @@ function updateDate(dt){
 /* ---------------- Shops ---------------- */
 var SHOP_DATA = {
   food: { title: B.cluckin.name, items: [
+    {name:{en:'San Vesper Soda',zh:'圣维斯珀汽水'}, desc:{en:'Ice-cold soda · +5 HP',zh:'冰镇汽水 · 回 5 血'}, price:4, heal:15}, /* v20261208.45 — heal 为真实值 15；描述按现有显示刻度约 +5（与小吃 heal:25 显示 +9 同一刻度） */
     {name:{en:'Snack',zh:'小吃'}, desc:{en:'+9 HP',zh:'回 9 血'}, price:6, heal:25}, /* .34 — desc in display scale (25 real = 9 display) */
     {name:{en:'Burger Meal',zh:'汉堡套餐'}, desc:{en:'+19 HP',zh:'回 19 血'}, price:12, heal:55}, /* .34 — desc in display scale (55 real = 19 display) */
     {name:{en:'Chicken Bucket',zh:'全家桶'}, desc:{en:'Full HP',zh:'回满血'}, price:25, heal:999}
@@ -10126,7 +10127,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.44';
+var GAME_VERSION = '20261208.45';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10506,6 +10507,11 @@ var CHANGELOG = [
   { v:'20261208.44', date:'2026-12-21', groups:[
     { title:{zh:'东区花贩阿芬', en:'Eastside Flower Seller'}, items:[
       {zh:'东区大路北边的人行道上多了个卖花的阿芬，几桶花排在木箱上，就在区界牌往东、过了十字路口的那段开阔人行道。走过去按互动就能和她聊两句，可以反复聊：清晨六点到十点她招呼你挑刚从港区花市拉回来的花，说东区清晨的市集气息；白天十点到晚上七点她聊五个区的客人各买什么花——东区的栀子、市中心道歉用的白玫瑰、港区夜班的小雏菊、西山的百合、红谷耐晒的干花；夜里七点到次日清晨六点她收摊，劝你早点回家。她不派任务、不收钱，就是东区街边的一个熟人', en:'Fen the flower seller now keeps a pitch on the sidewalk north of the main Eastside road — buckets of blooms on wooden crates, on the open stretch east of the boundary sign, just past the cross-street. Walk up and tap interact to talk to her, as often as you like: from six to ten in the morning she is selling flowers just carted back from the Harbor market and talking about Eastside at dawn; from ten until seven in the evening she tells you what all five districts buy — Eastside gardenias, Downtown apology roses, Harbor night-shift daisies, West Hills lilies, Red Valley dried flowers; and from seven at night until six the next morning she is packing up, and she will tell you to head home early. No missions, no money — just a familiar face on an Eastside street'}
+    ]}
+  ]},
+  { v:'20261208.45', date:'2026-12-22', groups:[
+    { title:{zh:'圣维斯珀汽水', en:'San Vesper Soda'}, items:[
+      {zh:'食物店新增一瓶「圣维斯珀汽水」（$4）：冰镇汽水，回少量血，排在菜单最前面。它是城里最便宜的日常补给——手头紧、只擦破点皮的时候，先来一瓶汽水缓一缓，不用一上来就点小吃和汉堡套餐', en:'Food shops now sell a San Vesper Soda ($4): an ice-cold soda that restores a little health, listed at the top of the menu. It is the cheapest everyday pick-me-up in the city — when money is tight and you are only scratched up, grab a soda first instead of going straight for a snack or a burger meal'}
     ]}
   ]}
 ];
