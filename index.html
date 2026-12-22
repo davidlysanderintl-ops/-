@@ -3514,6 +3514,7 @@ var SHOP_DATA = {
     {name:{en:'Chicken Bucket',zh:'全家桶'}, desc:{en:'Full HP',zh:'回满血'}, price:25, heal:999}
   ]},
   clothes: { title: B.binco.name, items: [
+    {name:{en:'Eastside Khaki Tee',zh:'东区街头卡其T恤'}, desc:{en:'Plain tee · khaki, Eastside street style',zh:'普通T恤 · 卡其色，东区街头款'}, price:8, shirt:'#c3b091', style:'tee'},   /* v20261208.46 — cheapest piece on the rack; reuses the tee style, no new save field (buying only sets player.shirt/player.style) */
     {name:{en:'Family Green Hoodie',zh:'家族绿卫衣'}, desc:{en:'Hooded · Eastside colors',zh:'连帽款 · 家族绿'}, price:30, shirt:'#3f9e4d', style:'hoodie'},
     {name:{en:'White Tank',zh:'白色背心'}, desc:{en:'Bare arms · David classic',zh:'露手臂 · David 经典款'}, price:20, shirt:'#e8e4da', style:'tank'},
     {name:{en:'Black Jacket',zh:'黑色夹克'}, desc:{en:'Open jacket, dark tee',zh:'敞开夹克配黑T恤'}, price:60, shirt:'#26262a', style:'jacket'},
@@ -10127,7 +10128,7 @@ document.getElementById('chatInput').addEventListener('keyup', function(e){ e.st
    the standing rule applies with NO exceptions: future entries
    must NOT carry fullHistory — each new release announces only
    its own changes, one release at a time. */
-var GAME_VERSION = '20261208.45';
+var GAME_VERSION = '20261208.46';
 var CHANGELOG = [
   { v:'20261208.1', date:'2026-12-08', groups:[
     { title:{zh:'战斗与表现', en:'Combat & Feel'}, items:[
@@ -10512,6 +10513,11 @@ var CHANGELOG = [
   { v:'20261208.45', date:'2026-12-22', groups:[
     { title:{zh:'圣维斯珀汽水', en:'San Vesper Soda'}, items:[
       {zh:'食物店新增一瓶「圣维斯珀汽水」（$4）：冰镇汽水，回少量血，排在菜单最前面。它是城里最便宜的日常补给——手头紧、只擦破点皮的时候，先来一瓶汽水缓一缓，不用一上来就点小吃和汉堡套餐', en:'Food shops now sell a San Vesper Soda ($4): an ice-cold soda that restores a little health, listed at the top of the menu. It is the cheapest everyday pick-me-up in the city — when money is tight and you are only scratched up, grab a soda first instead of going straight for a snack or a burger meal'}
+    ]}
+  ]},
+  { v:'20261208.46', date:'2026-12-23', groups:[
+    { title:{zh:'东区街头卡其T恤', en:'Eastside Khaki Tee'}, items:[
+      {zh:'Vesto 服装店新增一件「东区街头卡其T恤」（$8）：普通T恤，卡其色，东区街头款，排在衣架最前面。它是服装店最便宜的一件——刚到圣维斯珀、手头紧的时候，也能先花小钱换身行头', en:'Vesto clothing stores have a new piece, the Eastside Khaki Tee ($8): a plain khaki tee in Eastside street style, listed at the front of the rack. It is the cheapest piece in the clothing store — just arrived in San Vesper and short on cash, you can still change your look for very little'}
     ]}
   ]}
 ];
