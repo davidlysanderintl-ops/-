@@ -571,22 +571,23 @@
          (already inset-inclusive); the extra padding goes on the
          left/right offsets, which is what the notch threatens. The
          floating joystick is clamped inward in showStickAt(). */
-      @media (orientation: landscape) and (max-height: 540px) { /* no pointer:coarse gate: TapTap H5 containers/headless can report a fine pointer at phone-landscape size, which used to drop the system row under the minimap and clip EN */
+      @media (orientation: landscape) and (max-height: 540px) {
+        :root { --safeL: max(env(safe-area-inset-left, 0px), 44px); --safeR: max(env(safe-area-inset-right, 0px), 44px); } /* inset floor, synced from h5 source 2026-12-24 */ /* no pointer:coarse gate: TapTap H5 containers/headless can report a fine pointer at phone-landscape size, which used to drop the system row under the minimap and clip EN */
         /* HUD — bigger, tighter, inset from the edges */
-        #hud #minimapWrap { width: 118px; left: calc(14px + env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); }
+        #hud #minimapWrap { width: 118px; left: calc(14px + var(--safeL)); top: max(14px, env(safe-area-inset-top)); }
         #hud #minimap { width: 102px; height: 102px; }
         /* System row — moved to the right edge, below the status
            cluster, above the action cluster. position:fixed takes it
            out of the minimap column (portrait keeps it there). */
-        #hud #sysBtns { position: fixed; z-index: 7; right: calc(14px + env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 128px); width: 183px; height: 34px; margin-top: 0; gap: 5px; } /* directly under weapon box, cluster hugs the top (2026-12-23: no 48px capsule sink) */
+        #hud #sysBtns { position: fixed; z-index: 7; right: calc(14px + var(--safeR)); top: calc(max(8px, env(safe-area-inset-top)) + 128px); width: 183px; height: 34px; margin-top: 0; gap: 5px; } /* directly under weapon box, cluster hugs the top (2026-12-23: no 48px capsule sink) */
         #hud .sysBtn { flex: 0 0 42px; width: 42px; height: 34px; min-height: 34px; font-size: 13px; padding: 0; }
         #hud #saveBtn { flex: 0 0 42px; font-size: 13px; letter-spacing: 0; text-align: center; padding: 0; } /* five equal small buttons; save is icon-only */
         /* ⏸ pause button, landscape: leftmost in the system row, so
            while driving (other four hidden) it is the only one
            showing — clear of the cannon (x ≥ 714) and the exit. */
-        #hud #pauseBtn { left: auto; right: calc(202px + env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 128px); width: 42px; height: 34px; font-size: 19px; } /* contiguous left end of the system row */
+        #hud #pauseBtn { left: auto; right: calc(202px + var(--safeR)); top: calc(max(8px, env(safe-area-inset-top)) + 128px); width: 42px; height: 34px; font-size: 19px; } /* contiguous left end of the system row */
         /* Status cluster — portrait-base sizes, two-column flex */
-        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: 2px; width: 260px; right: calc(14px + env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); } /* cluster hugs the top; ONLY money dodges the TapTap capsule (padding below), nothing sinks 48px */
+        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: 2px; width: 260px; right: calc(14px + var(--safeR)); top: max(8px, env(safe-area-inset-top)); } /* cluster hugs the top; ONLY money dodges the TapTap capsule (padding below), nothing sinks 48px */
         #hud #money { flex: 0 0 148px; margin-left: auto; margin-right: 136px; font-size: 21px; line-height: 1.15; } /* money box itself ends left of the 104px host capsule, same top row */
         #hud #stats > div:nth-child(2) { flex: 0 0 148px; margin-left: auto; margin-right: 136px; } /* clock pill also ends left of the capsule; real-device capsule is wider/further left than the 104px sim, so money+clock right edge = 694 @844, >=12px clear of a 120px capsule */
         #hud #stars { flex: 0 0 auto; margin-left: 8px; font-size: 17px; min-height: 20px; line-height: 1.15; }
@@ -603,13 +604,13 @@
         #hud #weapBox { display: block; width: 180px; margin-top: 0; padding: 2px 7px; line-height: 1.25; text-align: center; }
         #hud #repPill { font-size: 12.5px; padding: 2px 7px; margin-top: 0 !important; line-height: 1.25; }  /* the span carries an inline margin-top:4px; kill it here so the row stays tight */
         #hud #gfBox { margin-top: 0 !important; }  /* same inline margin-top:4px on the dating span */
-        #hud #heroNameBox { left: calc(140px + env(safe-area-inset-left)); right: calc(280px + env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); }
+        #hud #heroNameBox { left: calc(140px + var(--safeL)); right: calc(280px + var(--safeR)); top: max(14px, env(safe-area-inset-top)); }
         #hud #heroName { font-size: 12px; letter-spacing: 2px; }
         #hud #heroCredit { font-size: 10px; letter-spacing: 1px; margin-top: 1px; }
         #hud #heroSub { font-size: 10.5px; margin-top: 2px; }
-        #hud #objBox { top: calc(max(14px, env(safe-area-inset-top)) + 104px); left: calc(14px + env(safe-area-inset-left)); max-width: min(30vw, 250px); }
+        #hud #objBox { top: calc(max(14px, env(safe-area-inset-top)) + 104px); left: calc(14px + var(--safeL)); max-width: min(30vw, 250px); }
         #hud #objText { font-size: 14px; padding: 6px 10px; }
-        #hud #toast { top: calc(max(14px, env(safe-area-inset-top)) + 165px); left: calc(14px + env(safe-area-inset-left)); max-width: min(30vw, 250px); font-size: 13px; padding: 4px 8px; }
+        #hud #toast { top: calc(max(14px, env(safe-area-inset-top)) + 165px); left: calc(14px + var(--safeL)); max-width: min(30vw, 250px); font-size: 13px; padding: 4px 8px; }
         #hud #navHud { top: max(14px, env(safe-area-inset-top)); font-size: 14px; padding: 4px 10px; }
         /* Joystick — a touch smaller; showStickAt() centres it from
            its live size, so this stays exact */
@@ -623,19 +624,19 @@
            the centre, 8px gaps kept. On ≤410px-tall screens the
            short-screen tier below shifts the cluster further left so
            USE clears the .25 summon button at the right edge. */
-        #touchUI #btnFire { right: calc(44px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 76px; height: 76px; font-size: 15px; }
-        #touchUI #btnAct { right: calc(44px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
-        #touchUI #btnWeap { right: calc(128px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
-        #touchUI #btnEnter { right: calc(128px + env(safe-area-inset-right)); bottom: calc(80px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
+        #touchUI #btnFire { right: calc(44px + var(--safeR)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 76px; height: 76px; font-size: 15px; }
+        #touchUI #btnAct { right: calc(44px + var(--safeR)); bottom: calc(100px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
+        #touchUI #btnWeap { right: calc(128px + var(--safeR)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
+        #touchUI #btnEnter { right: calc(128px + var(--safeR)); bottom: calc(80px + env(safe-area-inset-bottom)); width: 56px; height: 56px; font-size: 12.5px; }
         /* Driving — shorter pedals; EXIT above the brake pedal,
            centred over it (brake centre 129px from the right) */
-        #touchUI #btnGas { right: calc(20px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
-        #touchUI #btnBrake { right: calc(98px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 62px; height: 84px; font-size: 15px; }
-        #touchUI #btnRadio { right: calc(168px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 23px; }
-        body.driving #touchUI #btnEnter { right: calc(101px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); width: 56px; height: 52px; font-size: 12.5px; }
+        #touchUI #btnGas { right: calc(20px + var(--safeR)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 70px; height: 100px; font-size: 17px; }
+        #touchUI #btnBrake { right: calc(98px + var(--safeR)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 62px; height: 84px; font-size: 15px; }
+        #touchUI #btnRadio { right: calc(168px + var(--safeR)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 23px; }
+        body.driving #touchUI #btnEnter { right: calc(101px + var(--safeR)); bottom: calc(100px + env(safe-area-inset-bottom)); width: 56px; height: 52px; font-size: 12.5px; }
         /* Tank cannon — above the gas pedal, centred over it
            (gas centre 55px from the right), clear of the stats */
-        #touchUI #btnCannon { right: calc(24px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
+        #touchUI #btnCannon { right: calc(24px + var(--safeR)); bottom: calc(120px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 15px; }
         /* .28 — in English mode CANNON needs 12px to fit the same
            62px box (15px would spill ~8px); box unchanged. */
         html[lang="en"] #touchUI #btnCannon { font-size: 12px; }
@@ -646,12 +647,12 @@
            home-indicator screen. Behaviour unchanged — same green
            召集 n/m / amber 解散 toggle, same Eastside-only-on-foot
            visibility, same tap / C-key handling. */
-        #touchUI #btnCall { left: auto; right: calc(14px + env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 176px); bottom: auto; transform: none; width: 44px; height: 44px; font-size: 12px; }
-        #chatBtn { left: calc(84px + env(safe-area-inset-left)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 0px)); width: 46px; height: 46px; font-size: 19px; }
+        #touchUI #btnCall { left: auto; right: calc(14px + var(--safeR)); top: calc(max(8px, env(safe-area-inset-top)) + 176px); bottom: auto; transform: none; width: 44px; height: 44px; font-size: 12px; }
+        #chatBtn { left: calc(84px + var(--safeL)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 0px)); width: 46px; height: 46px; font-size: 19px; }
         /* Mod-shop button (.22-only, not in the store build): off
            mid-screen — it would sit on the objective column —
            to above CALL, clear of the toast below it */
-        #touchUI #btnMod { left: calc(18px + env(safe-area-inset-left)); top: auto; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); }
+        #touchUI #btnMod { left: calc(18px + var(--safeL)); top: auto; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); }
         /* Interact bar — bottom-centre, capped clear of both sides */
         #interactBtn { bottom: calc(18px + env(safe-area-inset-bottom)); min-height: 46px; max-width: 44vw; padding: 8px 16px; font-size: 15px; }
         /* Dialogue — wide and short, 86vw so it clears the notch */
@@ -664,7 +665,7 @@
         #dlgHint { margin-top: 2px; }
         /* Full-screen map — tighter chrome, canvas flexes as before,
            side padding clears the notch on either side */
-        #mapPanel { padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
+        #mapPanel { padding: calc(14px + env(safe-area-inset-top)) calc(18px + var(--safeR)) calc(16px + env(safe-area-inset-bottom)) calc(18px + var(--safeL)); }
         #mapHead { margin-bottom: 5px; }
         #mapTitle { font-size: 16px; }
         #mapClose { width: 38px; height: 38px; }
@@ -682,14 +683,14 @@
         .shopItem { min-height: 44px; padding: 7px 10px; margin-bottom: 6px; }
         #chatPanel { bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), 0px)); width: min(94vw, 560px); }
         #chatLog { max-height: 92px; }
-        #mpOfferBar, #mpHelpBar { top: calc(max(14px, env(safe-area-inset-top)) + 88px); bottom: auto; width: min(26vw, 220px); left: calc(50% - 40px + env(safe-area-inset-left)); }  /* shifted 40px left, plus the left inset: with a LEFT notch the objective column moves right 44px (ends 308) and a centred bar would sit on it — the +inset-left term slides the bar right with it (x 316..536, clear of the pause button at 542). The English buttons need the width, so the bar cannot shrink further */
+        #mpOfferBar, #mpHelpBar { top: calc(max(14px, env(safe-area-inset-top)) + 88px); bottom: auto; width: min(26vw, 220px); left: calc(50% - 40px + var(--safeL)); }  /* shifted 40px left, plus the left inset: with a LEFT notch the objective column moves right 44px (ends 308) and a centred bar would sit on it — the +inset-left term slides the bar right with it (x 316..536, clear of the pause button at 542). The English buttons need the width, so the bar cannot shrink further */
         #mpOfferTxt, #mpHelpTxt { font-size: 13.5px; }  /* the English invite is long — smaller type keeps it to 2 lines so the bar stays short and clear of the dialogue below */
         #mpOfferBar .mpBarBtns button, #mpHelpBar .mpBarBtns button { font-size: 13px; min-height: 40px; padding: 6px 4px; }
         /* Start + version modal — the start card still scrolls, just
            with a smaller title so more of it fits per screen; the
            .22 voice/music/home buttons tighten with the rest, and
            both the changelog and home-screen cards fit the height */
-        #startScr { padding: calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); }
+        #startScr { padding: calc(14px + env(safe-area-inset-top)) calc(24px + var(--safeR)) calc(18px + env(safe-area-inset-bottom)) calc(24px + var(--safeL)); }
         #startCard h1 { font-size: clamp(30px, 6vw, 40px); }
         #startCard h1 .en { font-size: clamp(13px, 2.6vw, 17px); }
         #startLang, #musicBtn, #voiceBtn { margin-top: 6px; min-height: 38px; }
@@ -715,7 +716,7 @@
          base .27 positions). Nothing else changes in this tier. */
       @media (orientation: landscape) and (max-height: 410px) {
         #touchUI #btnGas { height: 80px; }
-        #touchUI #btnCannon { bottom: calc(100px + env(safe-area-inset-bottom)); height: 54px; right: calc(28px + env(safe-area-inset-right)); }
+        #touchUI #btnCannon { bottom: calc(100px + env(safe-area-inset-bottom)); height: 54px; right: calc(28px + var(--safeR)); }
         /* .27 — on short screens the cluster also shifts left: the
            .27 sizes (FIRE 76, others 56) and the +4px lift put USE's
            top at 213 against the system row ending at 210 with the
@@ -728,10 +729,10 @@
            four on-foot buttons move — the summon, system row and
            every other element stay put. The driving exit is
            untouched: body.driving #btnEnter outranks this rule. */
-        #touchUI #btnFire { right: calc(76px + env(safe-area-inset-right)); }
-        #touchUI #btnAct { right: calc(76px + env(safe-area-inset-right)); }
-        #touchUI #btnWeap { right: calc(160px + env(safe-area-inset-right)); }
-        #touchUI #btnEnter { right: calc(160px + env(safe-area-inset-right)); }
+        #touchUI #btnFire { right: calc(76px + var(--safeR)); }
+        #touchUI #btnAct { right: calc(76px + var(--safeR)); }
+        #touchUI #btnWeap { right: calc(160px + var(--safeR)); }
+        #touchUI #btnEnter { right: calc(160px + var(--safeR)); }
       }
 
       /* VARELON STUDIOS splash (v20261208.20, gate redesign v20261208.22) —
@@ -793,16 +794,16 @@
          Phone layouts (<=540px tall / portrait) are untouched. */
       @media (orientation: landscape) and (min-width: 1000px) and (min-height: 541px) {
         
-        #hud #minimapWrap { width: calc(118px * var(--uiS)); left: calc(calc(14px * var(--uiS)) + env(safe-area-inset-left)); top: max(calc(14px * var(--uiS)), env(safe-area-inset-top)); }
+        #hud #minimapWrap { width: calc(118px * var(--uiS)); left: calc(calc(14px * var(--uiS)) + var(--safeL)); top: max(calc(14px * var(--uiS)), env(safe-area-inset-top)); }
         #hud #minimap { width: calc(102px * var(--uiS)); height: calc(102px * var(--uiS)); }
         
-        #hud #sysBtns { position: fixed; z-index: 7; right: calc(calc(14px * var(--uiS)) + env(safe-area-inset-right)); top: calc(max(calc(8px * var(--uiS)), env(safe-area-inset-top)) + calc(144px * var(--uiS))); width: calc(183px * var(--uiS)); height: calc(34px * var(--uiS)); margin-top: 0; gap: calc(5px * var(--uiS)); }
+        #hud #sysBtns { position: fixed; z-index: 7; right: calc(calc(14px * var(--uiS)) + var(--safeR)); top: calc(max(calc(8px * var(--uiS)), env(safe-area-inset-top)) + calc(144px * var(--uiS))); width: calc(183px * var(--uiS)); height: calc(34px * var(--uiS)); margin-top: 0; gap: calc(5px * var(--uiS)); }
         #hud .sysBtn { flex: 0 0 calc(42px * var(--uiS)); width: calc(42px * var(--uiS)); height: calc(34px * var(--uiS)); min-height: calc(34px * var(--uiS)); font-size: calc(13px * var(--uiS)); padding: 0; }
         #hud #saveBtn { flex: 0 0 calc(42px * var(--uiS)); font-size: calc(13px * var(--uiS)); letter-spacing: 0; text-align: center; padding: 0; }
         
-        #hud #pauseBtn { left: auto; right: calc(calc(202px * var(--uiS)) + env(safe-area-inset-right)); top: calc(max(calc(8px * var(--uiS)), env(safe-area-inset-top)) + calc(144px * var(--uiS))); width: calc(42px * var(--uiS)); height: calc(34px * var(--uiS)); font-size: calc(19px * var(--uiS)); }
+        #hud #pauseBtn { left: auto; right: calc(calc(202px * var(--uiS)) + var(--safeR)); top: calc(max(calc(8px * var(--uiS)), env(safe-area-inset-top)) + calc(144px * var(--uiS))); width: calc(42px * var(--uiS)); height: calc(34px * var(--uiS)); font-size: calc(19px * var(--uiS)); }
         
-        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: calc(2px * var(--uiS)); width: calc(260px * var(--uiS)); right: calc(calc(14px * var(--uiS)) + env(safe-area-inset-right)); top: max(calc(8px * var(--uiS)), env(safe-area-inset-top)); }
+        #hud #stats { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; row-gap: calc(2px * var(--uiS)); width: calc(260px * var(--uiS)); right: calc(calc(14px * var(--uiS)) + var(--safeR)); top: max(calc(8px * var(--uiS)), env(safe-area-inset-top)); }
         #hud #money { flex: 0 0 100%; font-size: calc(24px * var(--uiS)); }
         #hud #stats > div:nth-child(2) { flex: 0 0 auto; }
         #hud #stars { flex: 0 0 auto; margin-left: calc(8px * var(--uiS)); font-size: calc(20px * var(--uiS)); min-height: calc(24px * var(--uiS)); }
@@ -819,36 +820,36 @@
         #hud #clock { margin-top: 0; font-size: calc(14px * var(--uiS)); padding: calc(3px * var(--uiS)) calc(8px * var(--uiS)); }
         #hud #repPill { font-size: calc(13px * var(--uiS)); padding: calc(3px * var(--uiS)) calc(8px * var(--uiS)); margin-top: 0 !important; }  
         #hud #gfBox { margin-top: 0 !important; }  
-        #hud #heroNameBox { left: calc(calc(140px * var(--uiS)) + env(safe-area-inset-left)); right: calc(calc(280px * var(--uiS)) + env(safe-area-inset-right)); top: max(calc(14px * var(--uiS)), env(safe-area-inset-top)); }
+        #hud #heroNameBox { left: calc(calc(140px * var(--uiS)) + var(--safeL)); right: calc(calc(280px * var(--uiS)) + var(--safeR)); top: max(calc(14px * var(--uiS)), env(safe-area-inset-top)); }
         #hud #heroName { font-size: calc(12px * var(--uiS)); letter-spacing: calc(2px * var(--uiS)); }
         #hud #heroCredit { font-size: calc(10px * var(--uiS)); letter-spacing: calc(1px * var(--uiS)); margin-top: calc(1px * var(--uiS)); }
         #hud #heroSub { font-size: calc(10.5px * var(--uiS)); margin-top: calc(2px * var(--uiS)); }
-        #hud #objBox { top: calc(max(calc(14px * var(--uiS)), env(safe-area-inset-top)) + calc(104px * var(--uiS))); left: calc(calc(14px * var(--uiS)) + env(safe-area-inset-left)); max-width: min(30vw, calc(250px * var(--uiS))); }
+        #hud #objBox { top: calc(max(calc(14px * var(--uiS)), env(safe-area-inset-top)) + calc(104px * var(--uiS))); left: calc(calc(14px * var(--uiS)) + var(--safeL)); max-width: min(30vw, calc(250px * var(--uiS))); }
         #hud #objText { font-size: calc(14px * var(--uiS)); padding: calc(6px * var(--uiS)) calc(10px * var(--uiS)); }
-        #hud #toast { top: calc(max(calc(14px * var(--uiS)), env(safe-area-inset-top)) + calc(165px * var(--uiS))); left: calc(calc(14px * var(--uiS)) + env(safe-area-inset-left)); max-width: min(30vw, calc(250px * var(--uiS))); font-size: calc(13px * var(--uiS)); padding: calc(4px * var(--uiS)) calc(8px * var(--uiS)); }
+        #hud #toast { top: calc(max(calc(14px * var(--uiS)), env(safe-area-inset-top)) + calc(165px * var(--uiS))); left: calc(calc(14px * var(--uiS)) + var(--safeL)); max-width: min(30vw, calc(250px * var(--uiS))); font-size: calc(13px * var(--uiS)); padding: calc(4px * var(--uiS)) calc(8px * var(--uiS)); }
         #hud #navHud { top: max(calc(14px * var(--uiS)), env(safe-area-inset-top)); font-size: calc(14px * var(--uiS)); padding: calc(4px * var(--uiS)) calc(10px * var(--uiS)); }
         
         #touchUI #stick { width: calc(104px * var(--uiS)); height: calc(104px * var(--uiS)); }
         #touchUI #stickKnob { width: calc(46px * var(--uiS)); height: calc(46px * var(--uiS)); margin: calc(-23px * var(--uiS)) 0 0 calc(-23px * var(--uiS)); }
         
-        #touchUI #btnFire { right: calc(calc(44px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(16px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(76px * var(--uiS)); height: calc(76px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
-        #touchUI #btnAct { right: calc(calc(44px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(100px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(56px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
-        #touchUI #btnWeap { right: calc(calc(128px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(16px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(56px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
-        #touchUI #btnEnter { right: calc(calc(128px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(80px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(56px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
+        #touchUI #btnFire { right: calc(calc(44px * var(--uiS)) + var(--safeR)); bottom: calc(calc(16px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(76px * var(--uiS)); height: calc(76px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
+        #touchUI #btnAct { right: calc(calc(44px * var(--uiS)) + var(--safeR)); bottom: calc(calc(100px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(56px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
+        #touchUI #btnWeap { right: calc(calc(128px * var(--uiS)) + var(--safeR)); bottom: calc(calc(16px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(56px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
+        #touchUI #btnEnter { right: calc(calc(128px * var(--uiS)) + var(--safeR)); bottom: calc(calc(80px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(56px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
         
-        #touchUI #btnGas { right: calc(calc(20px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(12px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(70px * var(--uiS)); height: calc(100px * var(--uiS)); font-size: calc(17px * var(--uiS)); }
-        #touchUI #btnBrake { right: calc(calc(98px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(12px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(62px * var(--uiS)); height: calc(84px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
-        #touchUI #btnRadio { right: calc(calc(168px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(12px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(52px * var(--uiS)); height: calc(52px * var(--uiS)); font-size: calc(23px * var(--uiS)); }
-        body.driving #touchUI #btnEnter { right: calc(calc(101px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(100px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(52px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
+        #touchUI #btnGas { right: calc(calc(20px * var(--uiS)) + var(--safeR)); bottom: calc(calc(12px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(70px * var(--uiS)); height: calc(100px * var(--uiS)); font-size: calc(17px * var(--uiS)); }
+        #touchUI #btnBrake { right: calc(calc(98px * var(--uiS)) + var(--safeR)); bottom: calc(calc(12px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(62px * var(--uiS)); height: calc(84px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
+        #touchUI #btnRadio { right: calc(calc(168px * var(--uiS)) + var(--safeR)); bottom: calc(calc(12px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(52px * var(--uiS)); height: calc(52px * var(--uiS)); font-size: calc(23px * var(--uiS)); }
+        body.driving #touchUI #btnEnter { right: calc(calc(101px * var(--uiS)) + var(--safeR)); bottom: calc(calc(100px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(56px * var(--uiS)); height: calc(52px * var(--uiS)); font-size: calc(12.5px * var(--uiS)); }
         
-        #touchUI #btnCannon { right: calc(calc(24px * var(--uiS)) + env(safe-area-inset-right)); bottom: calc(calc(120px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(62px * var(--uiS)); height: calc(62px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
+        #touchUI #btnCannon { right: calc(calc(24px * var(--uiS)) + var(--safeR)); bottom: calc(calc(120px * var(--uiS)) + env(safe-area-inset-bottom)); width: calc(62px * var(--uiS)); height: calc(62px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
         
         html[lang="en"] #touchUI #btnCannon { font-size: calc(12px * var(--uiS)); }
         
-        #touchUI #btnCall { left: auto; right: calc(calc(14px * var(--uiS)) + env(safe-area-inset-right)); top: calc(max(calc(8px * var(--uiS)), env(safe-area-inset-top)) + calc(192px * var(--uiS))); bottom: auto; transform: none; width: calc(44px * var(--uiS)); height: calc(44px * var(--uiS)); font-size: calc(12px * var(--uiS)); }
-        #chatBtn { left: calc(calc(84px * var(--uiS)) + env(safe-area-inset-left)); bottom: calc(calc(16px * var(--uiS)) + max(env(safe-area-inset-bottom, calc(0px * var(--uiS))), calc(0px * var(--uiS)))); width: calc(46px * var(--uiS)); height: calc(46px * var(--uiS)); font-size: calc(19px * var(--uiS)); }
+        #touchUI #btnCall { left: auto; right: calc(calc(14px * var(--uiS)) + var(--safeR)); top: calc(max(calc(8px * var(--uiS)), env(safe-area-inset-top)) + calc(192px * var(--uiS))); bottom: auto; transform: none; width: calc(44px * var(--uiS)); height: calc(44px * var(--uiS)); font-size: calc(12px * var(--uiS)); }
+        #chatBtn { left: calc(calc(84px * var(--uiS)) + var(--safeL)); bottom: calc(calc(16px * var(--uiS)) + max(env(safe-area-inset-bottom, calc(0px * var(--uiS))), calc(0px * var(--uiS)))); width: calc(46px * var(--uiS)); height: calc(46px * var(--uiS)); font-size: calc(19px * var(--uiS)); }
         
-        #touchUI #btnMod { left: calc(calc(18px * var(--uiS)) + env(safe-area-inset-left)); top: auto; transform: none; bottom: calc(calc(76px * var(--uiS)) + env(safe-area-inset-bottom)); }
+        #touchUI #btnMod { left: calc(calc(18px * var(--uiS)) + var(--safeL)); top: auto; transform: none; bottom: calc(calc(76px * var(--uiS)) + env(safe-area-inset-bottom)); }
         
         #interactBtn { bottom: calc(calc(18px * var(--uiS)) + env(safe-area-inset-bottom)); min-height: calc(46px * var(--uiS)); max-width: 44vw; padding: calc(8px * var(--uiS)) calc(16px * var(--uiS)); font-size: calc(15px * var(--uiS)); }
         
@@ -860,7 +861,7 @@
         .dlgChoice { min-height: calc(44px * var(--uiS)); padding: calc(8px * var(--uiS)) calc(12px * var(--uiS)); font-size: calc(14.5px * var(--uiS)); }
         #dlgHint { margin-top: calc(2px * var(--uiS)); }
         
-        #mapPanel { padding: calc(calc(14px * var(--uiS)) + env(safe-area-inset-top)) calc(calc(18px * var(--uiS)) + env(safe-area-inset-right)) calc(calc(16px * var(--uiS)) + env(safe-area-inset-bottom)) calc(calc(18px * var(--uiS)) + env(safe-area-inset-left)); }
+        #mapPanel { padding: calc(calc(14px * var(--uiS)) + env(safe-area-inset-top)) calc(calc(18px * var(--uiS)) + var(--safeR)) calc(calc(16px * var(--uiS)) + env(safe-area-inset-bottom)) calc(calc(18px * var(--uiS)) + var(--safeL)); }
         #mapHead { margin-bottom: calc(5px * var(--uiS)); }
         #mapTitle { font-size: calc(16px * var(--uiS)); }
         #mapClose { width: calc(38px * var(--uiS)); height: calc(38px * var(--uiS)); }
@@ -873,11 +874,11 @@
         .shopItem { min-height: calc(44px * var(--uiS)); padding: calc(7px * var(--uiS)) calc(10px * var(--uiS)); margin-bottom: calc(6px * var(--uiS)); }
         #chatPanel { bottom: calc(calc(16px * var(--uiS)) + max(env(safe-area-inset-bottom, calc(0px * var(--uiS))), calc(0px * var(--uiS)))); width: min(94vw, calc(560px * var(--uiS))); }
         #chatLog { max-height: calc(92px * var(--uiS)); }
-        #mpOfferBar, #mpHelpBar { top: calc(max(calc(14px * var(--uiS)), env(safe-area-inset-top)) + calc(88px * var(--uiS))); bottom: auto; width: min(26vw, calc(220px * var(--uiS))); left: calc(50% - calc(40px * var(--uiS)) + env(safe-area-inset-left)); }  
+        #mpOfferBar, #mpHelpBar { top: calc(max(calc(14px * var(--uiS)), env(safe-area-inset-top)) + calc(88px * var(--uiS))); bottom: auto; width: min(26vw, calc(220px * var(--uiS))); left: calc(50% - calc(40px * var(--uiS)) + var(--safeL)); }  
         #mpOfferTxt, #mpHelpTxt { font-size: calc(13.5px * var(--uiS)); }  
         #mpOfferBar .mpBarBtns button, #mpHelpBar .mpBarBtns button { font-size: calc(13px * var(--uiS)); min-height: calc(40px * var(--uiS)); padding: calc(6px * var(--uiS)) calc(4px * var(--uiS)); }
         
-        #startScr { padding: calc(calc(14px * var(--uiS)) + env(safe-area-inset-top)) calc(calc(24px * var(--uiS)) + env(safe-area-inset-right)) calc(calc(18px * var(--uiS)) + env(safe-area-inset-bottom)) calc(calc(24px * var(--uiS)) + env(safe-area-inset-left)); }
+        #startScr { padding: calc(calc(14px * var(--uiS)) + env(safe-area-inset-top)) calc(calc(24px * var(--uiS)) + var(--safeR)) calc(calc(18px * var(--uiS)) + env(safe-area-inset-bottom)) calc(calc(24px * var(--uiS)) + var(--safeL)); }
         #startCard h1 { font-size: clamp(calc(30px * var(--uiS)), 6vw, calc(40px * var(--uiS))); }
         #startCard h1 .en { font-size: clamp(calc(13px * var(--uiS)), 2.6vw, calc(17px * var(--uiS))); }
         #startLang, #musicBtn, #voiceBtn { margin-top: calc(6px * var(--uiS)); min-height: calc(38px * var(--uiS)); }
@@ -4824,6 +4825,34 @@ function stopVoice(){
   duckMusic(false);
 }
 function voIdFor(L){ return (L && L.en) ? VO_MAP[(L.who||'') + '\n' + L.en] : null; }
+/* Chunked base64 -> Blob URL (2026-12-24 recording-stutter fix):
+   decoding a whole radio track (~6.5 MB of base64) with one atob +
+   char loop blocked the main thread for a visible hitch, worst
+   while screen-recording. Decode in 256 KB slices, yielding to
+   the frame loop between slices; Blob takes the chunk array
+   directly, so no second full-size copy. Small voice clips are
+   a single slice and behave exactly as before. */
+function b64BlobUrl(b64, type){
+  return new Promise(function(resolve, reject){
+    try {
+      if (b64.indexOf('\n') >= 0 || b64.indexOf('\r') >= 0 || b64.indexOf(' ') >= 0) b64 = b64.replace(/\s/g, '');
+      var SLICE = 262144, chunks = [], pos = 0;
+      var step = function(){
+        try {
+          var end = Math.min(b64.length, pos + SLICE);
+          var bin = atob(b64.slice(pos, end));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          chunks.push(bytes);
+          pos = end;
+          if (pos < b64.length){ setTimeout(step, 0); return; }
+          resolve(URL.createObjectURL(new Blob(chunks, {type: type})));
+        } catch(e){ reject(e); }
+      };
+      step();
+    } catch(e){ reject(e); }
+  });
+}
 function voLoad(id){
   if (voCache[id]) return Promise.resolve(voCache[id]);
   if (voPending[id]) return voPending[id];
@@ -4832,11 +4861,8 @@ function voLoad(id){
     if (!r.ok) throw new Error('VO-FETCH:' + id + ':http' + r.status);
     return r.text();
   }).then(function(b64){
-    var bin;
-    try { bin = atob(b64.replace(/\s/g, '')); } catch(e){ throw new Error('VO-DECODE:' + id); }
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var u = URL.createObjectURL(new Blob([bytes], {type: 'audio/mpeg'}));
+    return b64BlobUrl(b64, 'audio/mpeg').catch(function(){ throw new Error('VO-DECODE:' + id); });
+  }).then(function(u){
     voCache[id] = u; voCacheOrder.push(id);
     if (voCacheOrder.length > 60){
       var old = voCacheOrder.shift();
@@ -4852,8 +4878,8 @@ function voLoad(id){
 function voPrefetchId(id){ if (id && voiceOn) voLoad(id).catch(function(){}); }
 function voPrefetchLine(L){ voPrefetchId(voIdFor(L)); }
 function voPrefetchDialogue(fromIdx){
-  /* current + next two lines, so advancing never waits on the network */
-  try { for (var i=fromIdx; i<Math.min(dlgLines.length, fromIdx+3); i++) voPrefetchLine(dlgLines[i]); } catch(e){}
+  /* current + next four lines, so advancing never waits on the network */
+  try { for (var i=fromIdx; i<Math.min(dlgLines.length, fromIdx+5); i++) voPrefetchLine(dlgLines[i]); } catch(e){}
 }
 function playVoiceLine(L){
   if (!voiceOn || !L || !L.en) return;
@@ -4988,10 +5014,8 @@ function radioFetchTrack(idx){
     }));
   }
   var p = Promise.all(reqs).then(function(parts){ return parts.join(''); }).then(function(t){
-    var bin = atob(t.replace(/\s+/g, ''));
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mp4' }));
+    return b64BlobUrl(t, 'audio/mp4');
+  }).then(function(url){
     radioBlobCache[idx] = url;
     delete radioFetchCache[idx];
     return url;
@@ -5058,9 +5082,22 @@ function radioEnsureEl(){
   });
   return radioAudio;
 }
+var radioPreloadTimer = 0;
 function radioPreloadNext(){
-  /* Warm the decode cache for the next track so switching is instant. */
-  try { radioFetchTrack((radioTrack + 1) % RADIO_TRACKS.length).catch(function(){}); } catch(e){}
+  /* Warm the decode cache for the next track so switching is
+     instant — but NOT immediately: fetching+decoding a whole
+     second track right as the current one starts competed with
+     gameplay (and screen recording) for bandwidth/main thread.
+     Wait 25 s into the track, then preload at idle. Switching
+     earlier still works, it just loads on demand (chunked). */
+  try {
+    if (radioPreloadTimer) clearTimeout(radioPreloadTimer);
+    radioPreloadTimer = setTimeout(function(){
+      radioPreloadTimer = 0;
+      var go = function(){ try { radioFetchTrack((radioTrack + 1) % RADIO_TRACKS.length).catch(function(){}); } catch(e){} };
+      if (window.requestIdleCallback) requestIdleCallback(go, {timeout: 5000}); else go();
+    }, 25000);
+  } catch(e){}
 }
 function radioPlayCurrent(announce){
   if (!radioOn) return;
@@ -10125,18 +10162,18 @@ function loop(ts){
   var dt = Math.min(0.033, rawDt/1000 || 0.016); lastT = ts;
   perfNow = ts;
   frameNo++;
-  /* Adaptive resolution: average the RAW frame time over ~4 s
+  /* Adaptive resolution: average the RAW frame time over ~2 s
      windows; if the phone is sustaining slow frames, step the
      canvas DPR cap down (see resize()). Only while actually
      playing, only downwards, at most twice — a struggling phone
      sheds up to ~55% of its canvas memory and fill-rate load,
      which is what stops iOS killing the page mid-session. */
   if (gameOn && !paused && !dlgOpen && rawDt<250){
-    slowFrameMs += rawDt; slowFrameN++;
-    if (slowFrameN>=240){
+    slowFrameMs += Math.min(rawDt, 50); slowFrameN++;
+    if (slowFrameN>=120){
       var avgMs = slowFrameMs/slowFrameN;
       slowFrameMs = 0; slowFrameN = 0;
-      if (avgMs>26 && dprCap>1.0){
+      if (avgMs>20.5 && dprCap>1.0){
         dprCap = dprCap>1.3 ? 1.25 : 1.0;
         forceResize = true; resize();
       }
@@ -10574,12 +10611,24 @@ function saveGame(manual){
    (visibility hidden / pagehide / TapTap onHide). Never writes
    from the main menu (gameOn false — the default player state
    must not overwrite a real save) and never while dead. */
-var _autoSaveLastAt = 0, _tapHideHooked = false;
-function autoSaveGame(reason){
+var _autoSaveLastAt = 0, _tapHideHooked = false, _autoSaveQueued = false;
+function autoSaveGame(reason, _now){
   try {
     if (!gameOn || !player || player.dead || !(player.hp > 0)) return false;
     var now = Date.now();
     var force = (reason === 'mission' || reason === 'hidden' || reason === 'pagehide' || reason === 'menu');
+    /* Non-urgent autosaves (step/periodic) wait for an idle slot so
+       the synchronous localStorage write never lands mid-combat or
+       mid-recording-frame; content and triggers are unchanged.
+       Forced saves (mission complete / leaving) stay immediate. */
+    if (!force && !_now){
+      if (_autoSaveQueued) return true;
+      _autoSaveQueued = true;
+      var runIdle = function(){ _autoSaveQueued = false; autoSaveGame(reason, true); };
+      if (window.requestIdleCallback) requestIdleCallback(runIdle, {timeout: 2500});
+      else setTimeout(runIdle, 800);
+      return true;
+    }
     if (!force && now - _autoSaveLastAt < 2000) return false;   /* step advances can burst */
     _autoSaveLastAt = now;
     saveGame(false);   /* local override writes the single local slot; dead-guarded there too */
