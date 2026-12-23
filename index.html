@@ -1396,6 +1396,8 @@ var engOsc=null, engGain=null, sirenOsc=null, sirenGain=null, sirenTimer=0;
 var ambGain=null, ambTrafficGain=null, ambTimer=0;   /* city ambience bed (see startAmbientNodes) */
 var sfxGainMul = 1;   /* v20261208.18 — spatial-audio multiplier, set by sfxAt() per call */
 var audioVoices = 0;   /* v20261208.18 — live beep/noise nodes, capped so auto-fire can't pile up */
+var audioVoiceGen = 0; /* bumped on graph rebuild so stale node releases can't decrement the new graph's count */
+var pendingPrioritySfx = null; /* explosion/mission queued while AC is not running; replayed once on recovery/next touch */
 function initAudio(){
   if (AC) {
     /* iOS can park the context in 'interrupted' (not just 'suspended')
@@ -1406,6 +1408,7 @@ function initAudio(){
     tryResumeAC(true, 'init'); return;
   }
   try {
+    audioVoiceGen++; audioVoices = 0;   /* fresh graph: no live beep/noise nodes carry over */
     AC = new (window.AudioContext||window.webkitAudioContext)();
     try {
       var _ctx0 = AC;
@@ -1457,12 +1460,14 @@ function initAudio(){
       }, function(){ audioNeedsGestureRecovery = true; audioLastRecovery = '新建被拒·等待触摸'; if (typeof updateAudioDiag==='function') updateAudioDiag(); });
     } else audioNeedsGestureRecovery = false;
     if (typeof updateAudioDiag==='function') updateAudioDiag();
-  } catch(e){ AC = null; masterGain = null; masterComp = null; musicBus = null; audioNeedsGestureRecovery = true; audioLastRecovery = '创建失败·等待触摸'; }
+  } catch(e){ AC = null; masterGain = null; masterComp = null; musicBus = null; audioVoiceGen++; audioVoices = 0; audioNeedsGestureRecovery = true; audioLastRecovery = '创建失败·等待触摸'; }
 }
-function beep(freq, dur, type, vol, slideTo){
-  if (!AC || muted) return;
-  if (audioVoices>16) return;   /* voice cap tightened 28->16 (2026-12-23): stacked auto-fire was turning to mush */
+function beep(freq, dur, type, vol, slideTo, priority){
+  if (!AC || muted || !masterGain) return;
+  if (!priority && audioVoices>16) return;   /* voice cap tightened 28->16 (2026-12-23): stacked auto-fire was turning to mush. Priority sounds (explosion/mission) always land — a car blowing up in a gunfight must never be the layer the cap eats. */
   audioVoices++;
+  var _gen = audioVoiceGen, _done = false;
+  var _release = function(){ if (_done) return; _done = true; if (_gen===audioVoiceGen) audioVoices = Math.max(0, audioVoices-1); };
   var o = AC.createOscillator(), g = AC.createGain();
   o.type = type||'square'; o.frequency.value = freq;
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), AC.currentTime+dur);
@@ -1474,12 +1479,18 @@ function beep(freq, dur, type, vol, slideTo){
      over a long session of automatic fire they pile up in the
      audio graph and pressure the web view. Explicit disconnect
      frees them immediately. Sound is unchanged. */
-  o.onended = function(){ audioVoices = Math.max(0, audioVoices-1); try { o.disconnect(); g.disconnect(); } catch(e){} };
+  o.onended = function(){ _release(); try { o.disconnect(); g.disconnect(); } catch(e){} };
+  /* Leak guard: if iOS parks the context, onended may never fire and
+     the count would pin at the cap, silencing every later SFX. The
+     timer releases the voice regardless (done-flag prevents doubles). */
+  setTimeout(_release, dur*1000+250);
 }
-function noiseBurst(dur, vol, freq){
-  if (!AC || muted || !noiseBuf) return;
-  if (audioVoices>16) return;   /* voice cap, see beep() */
+function noiseBurst(dur, vol, freq, priority){
+  if (!AC || muted || !noiseBuf || !masterGain) return;
+  if (!priority && audioVoices>16) return;   /* voice cap, see beep() */
   audioVoices++;
+  var _gen = audioVoiceGen, _done = false;
+  var _release = function(){ if (_done) return; _done = true; if (_gen===audioVoiceGen) audioVoices = Math.max(0, audioVoices-1); };
   var src = AC.createBufferSource(); src.buffer = noiseBuf;
   src.playbackRate.value = 0.85 + Math.random()*0.3;
   var f = AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq||1200;
@@ -1488,7 +1499,8 @@ function noiseBurst(dur, vol, freq){
   g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
   src.connect(f); f.connect(g); g.connect(masterGain);
   src.start(AC.currentTime, Math.random()*0.4, dur+0.05);
-  src.onended = function(){ audioVoices = Math.max(0, audioVoices-1); try { src.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
+  src.onended = function(){ _release(); try { src.disconnect(); f.disconnect(); g.disconnect(); } catch(e){} };
+  setTimeout(_release, dur*1000+250);   /* leak guard, see beep() */
 }
 /* Footsteps (David): the old 'step' blip was 0.03 s at volume
    0.05 — buried under the ambient bed, effectively silent. A real
@@ -1579,8 +1591,29 @@ function sfxScream(female, death, volMul){
   o1.onended = function(){ try { o1.disconnect(); o2.disconnect(); lfo.disconnect(); lfoG.disconnect(); shaper.disconnect(); formant.disconnect(); g.disconnect(); ns.disconnect(); nf.disconnect(); ng.disconnect(); } catch(e){} };
 }
 var sfxLastAt = {};
-function sfx(name){
-  if (!AC || muted) return;
+function flushPendingPrioritySfx(){
+  if (!pendingPrioritySfx || muted) { if (muted) pendingPrioritySfx = null; return; }
+  if (Date.now() - pendingPrioritySfx.at > 15000){ pendingPrioritySfx = null; return; }   /* too stale to replay */
+  if (!AC || AC.state!=='running' || !masterGain || (pendingPrioritySfx.name==='explosion' && !noiseBuf)) return;
+  var p = pendingPrioritySfx; pendingPrioritySfx = null;
+  var _m = sfxGainMul; sfxGainMul = p.mul; sfx(p.name, p.scale); sfxGainMul = _m;
+}
+function sfx(name, scale){
+  if (muted) return;
+  /* Priority sounds must not vanish because the context is parked
+     (iOS interruption / app switch) or the graph is mid-rebuild:
+     queue the latest one, kick recovery, and replay it once the
+     context runs again — checked on a short ladder here, and again
+     on the next touch via audioRecoveryGesture(). */
+  if ((name==='explosion' || name==='mission') &&
+      (!AC || AC.state!=='running' || !masterGain || (name==='explosion' && !noiseBuf))){
+    pendingPrioritySfx = {name:name, mul:sfxGainMul, scale:scale||1, at:Date.now()};
+    try { if (typeof resumeAudio==='function') resumeAudio({gesture:false, reason:'priority-sfx'}); else initAudio(); } catch(e){}
+    [300, 800, 2000].forEach(function(ms){ setTimeout(flushPendingPrioritySfx, ms); });
+    if (!AC || AC.state!=='running' || !masterGain || (name==='explosion' && !noiseBuf)) return;
+    pendingPrioritySfx = null;   /* recovery was synchronous: play now, below */
+  }
+  if (!AC) return;
   /* per-sound throttle: the same gunshot/hit/flame retriggering every
      frame from several NPCs stacks into noise; one instance per
      ~45-70ms per type keeps it readable. Explosions/mission stingers
@@ -1612,17 +1645,18 @@ function sfx(name){
          so the blast echoes off the blocks instead of stopping
          dead. The echo callbacks are safe after the fact because
          noiseBurst/beep re-check AC and muted themselves. */
-      noiseBurst(0.16,0.65,3400);
-      noiseBurst(0.95,1.0,420);
-      beep(46,0.95,'sine',0.9,23);
-      beep(74,0.5,'triangle',0.38,30);
-      setTimeout(function(){ noiseBurst(0.55,0.38,300); beep(50,0.55,'sine',0.30,25); },170);
-      setTimeout(function(){ noiseBurst(0.45,0.16,220); beep(44,0.4,'sine',0.14,24); },380);
+      var _sc = scale||1, _heavy = _sc>1;   /* tank/heli/plane: ~1.3x gain, lower rumble/sub; master compressor keeps it from clipping */
+      noiseBurst(0.16,0.65*_sc,3400,true);
+      noiseBurst(0.95,1.0*_sc,_heavy?300:420,true);
+      beep(_heavy?38:46,0.95,'sine',0.9*_sc,_heavy?19:23,true);
+      beep(_heavy?60:74,0.5,'triangle',0.38*_sc,_heavy?24:30,true);
+      setTimeout(function(){ noiseBurst(0.55,0.38*_sc,_heavy?220:300,true); beep(_heavy?42:50,0.55,'sine',0.30*_sc,_heavy?21:25,true); },170);
+      setTimeout(function(){ noiseBurst(0.45,0.16*_sc,_heavy?160:220,true); beep(_heavy?36:44,0.4,'sine',0.14*_sc,_heavy?18:24,true); },380);
       break;
     case 'eat': beep(420,0.06,'sine',0.18,300); setTimeout(function(){beep(500,0.06,'sine',0.18,340);},90); break;
     case 'buy': beep(880,0.06,'sine',0.2); setTimeout(function(){beep(1174,0.1,'sine',0.2);},60); break;
     case 'hurt': beep(140,0.1,'sawtooth',0.2,90); break;
-    case 'mission': [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){beep(f,0.16,'triangle',0.25);}, i*110); }); break;
+    case 'mission': [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){beep(f,0.16,'triangle',0.25,null,true);}, i*110); }); break;
     case 'fail': [400,340,280,200].forEach(function(f,i){ setTimeout(function(){beep(f,0.18,'triangle',0.22);}, i*120); }); break;
     case 'step': noiseBurst(0.03,0.05,600); break;
     case 'throw': beep(280,0.16,'sine',0.14,620); break;
@@ -1636,11 +1670,11 @@ function sfx(name){
 /* v20261208.18 — spatial audio: a sound's volume falls with its
    distance from the player — a gunfight two blocks away is a murmur,
    one next to you is a bang. sfxGainMul is reset after every call. */
-function sfxAt(name, x, y){
-  if (!player){ sfx(name); return; }
+function sfxAt(name, x, y, scale){
+  if (!player){ sfx(name, scale); return; }
   var d = Math.hypot(x-player.x, y-player.y);
   sfxGainMul = d<120 ? 1 : Math.max(0.12, 1 - (d-120)/780);
-  sfx(name);
+  sfx(name, scale);
   sfxGainMul = 1;
 }
 function startEngineNodes(){
@@ -3285,7 +3319,10 @@ function drawBlasts(){
   }
 }
 function explodeCar(c){
-  sfx('explosion');
+  /* Every vehicle death funnels here via damageCar (fire ticks too);
+     heavy air/armour types boom bigger: tank, heli, plane/prop/jet. */
+  var _heavy = c.vtype==='tank' || c.vtype==='heli' || c.copHeli || c.copTank || (typeof isPlane==='function' && isPlane(c));
+  sfx('explosion', _heavy ? 1.3 : 1);
   detonateFX(c.x, c.y, 1.25, 6);
   var wasDead = peds.map(function(p){ return p.dead; });
   hurtRadius(c.x, c.y, 95, 65, null);
@@ -11046,6 +11083,7 @@ window.__slAudioDiag = function(){
 function audioMarkRecovered(how){
   audioNeedsGestureRecovery = false; audioWasHidden = false; audioFrozenChecks = 0;
   audioLastRecovery = how; updateAudioDiag();
+  if (typeof flushPendingPrioritySfx==='function') flushPendingPrioritySfx();   /* replay a queued explosion/mission once audio is back */
 }
 function audioMarkPending(how){
   audioNeedsGestureRecovery = true; audioLastRecovery = how; updateAudioDiag();
@@ -11062,6 +11100,7 @@ function rebuildAudioGraph(reason, inGesture, force){
   var old = AC;
   try { if (ambTimer){ clearInterval(ambTimer); ambTimer = 0; } } catch(e){}
   AC = null; masterGain = null; masterComp = null; musicBus = null; noiseBuf = null;
+  audioVoiceGen++; audioVoices = 0;   /* dead graph's nodes will never fire onended; don't carry their count */
   engOsc = null; engGain = null; sirenOsc = null; sirenGain = null;
   ambGain = null; ambTrafficGain = null;
   audioLastCtxTime = -1; audioFrozenChecks = 0;
@@ -11233,8 +11272,9 @@ function audioRecoveryGesture(e){
   if (window.__slAdAudioSuspended) return;
   if (!AC && !gameOn && !audioNeedsGestureRecovery) return;  /* menu taps before first start: unlockAudioGesture owns those */
   var voiceStuck = (typeof voPlayingId!=='undefined' && voPlayingId && typeof voAudio!=='undefined' && voAudio && voAudio.paused);
-  if (AC && AC.state === 'running' && !audioGraphStale() && !audioNeedsGestureRecovery && !audioWasHidden && !voiceStuck) return;
+  if (AC && AC.state === 'running' && !audioGraphStale() && !audioNeedsGestureRecovery && !audioWasHidden && !voiceStuck && !pendingPrioritySfx) return;
   resumeAudio({gesture:true, reason:(e && e.type) || 'gesture'});
+  if (typeof flushPendingPrioritySfx==='function') flushPendingPrioritySfx();
   /* HARD RULE (real-device verdict 2026-12-23: tap after return did
      not restore sound, only a game restart did): if 300ms after this
      first touch the context is not running, or the ambient gain is
@@ -11258,6 +11298,7 @@ function audioRecoveryGesture(e){
     } else if (voiceStuck && typeof voAudio!=='undefined' && voAudio && voAudio.paused && voPlayingId){
       resetVoiceElementHard();
     }
+    if (typeof flushPendingPrioritySfx==='function') flushPendingPrioritySfx();
     updateAudioDiag();
   }, 300);
 }
