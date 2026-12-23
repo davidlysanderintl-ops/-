@@ -10835,10 +10835,23 @@ function showSplash(){
      only on the tap. If the load fails, the tap still runs the silent
      fade; if it finishes after the tap, play it while the intro is live. */
   if (musicOn && !muted){
-    fetch('audio/arcaden-audio-logo.mp3.b64').then(function(r){
-      if (!r.ok) throw new Error('http ' + r.status);
-      return r.text();
-    }).then(function(b64){
+    /* The public site serves the clip from audio/; the Muse card
+       build only serves index.html + assets/, so it carries its own
+       copy under assets/audio/. Pick by host, fall back to the
+       other path, so neither build logs a failed fetch. */
+    var splashAudioPaths = /(^|\.)github\.io$/.test(location.hostname)
+      ? ['audio/arcaden-audio-logo.mp3.b64', 'assets/audio/arcaden-audio-logo.mp3.b64']
+      : ['assets/audio/arcaden-audio-logo.mp3.b64', 'audio/arcaden-audio-logo.mp3.b64'];
+    var fetchSplashAudio = function(i){
+      return fetch(splashAudioPaths[i]).then(function(r){
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.text();
+      }).catch(function(e){
+        if (i + 1 < splashAudioPaths.length) return fetchSplashAudio(i + 1);
+        throw e;
+      });
+    };
+    fetchSplashAudio(0).then(function(b64){
       try {
         var bin = atob(b64.replace(/\s/g, ''));
         var bytes = new Uint8Array(bin.length);
